@@ -146,6 +146,10 @@ Every sample is a real, de-identified scan that was published for research. Brai
 - Open colour images or video.
 - See a name that is burned into the picture itself. The doctor is asked to check.
 
+## Contributing
+
+Corrections, new models and the opinion of people who read scans are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, [VERSIONING.md](VERSIONING.md) which version number a change gets, and [CHANGELOG.md](CHANGELOG.md) what changed.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The sample scans and the models keep their own licences.
