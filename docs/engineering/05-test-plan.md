@@ -4,7 +4,7 @@ Three kinds of checks. The first two run by themselves. The third needs eyes.
 
 | Layer | Where | What it proves | Run it |
 |---|---|---|---|
-| Unit | [`tests/unit`](../../tests/unit) | Scans are rebuilt correctly, measurements are right, saved results follow the contract | `npm test` |
+| Unit | [`tests/unit`](../../tests/unit) | Scans are rebuilt correctly, measurements are right, saved results follow the contract, wrong version numbers are refused | `npm test` |
 | Whole site | [`tests/api`](../../tests/api) | Accounts, privacy between hospitals, uploads, signing, models | `npm run dev`, then `npm run test:api` |
 | Model server | [`models/tests`](../../models/tests) | The Python side of the contract, and the brain model's orientation | `python -m pytest` in `models` |
 | Browser | Checklist below | Layout, reading, touch, both languages | By hand |
