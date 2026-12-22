@@ -19,7 +19,7 @@ from .adapters import load
 from .contract import AnalyzeRequest, Health, Result
 
 log = logging.getLogger("voxa")
-MAX_BYTES = 200 * 1024 * 1024
+MAX_BYTES = 1024 * 1024 * 1024
 gpu = threading.Lock()  # one scan at a time, so two doctors never exhaust the memory
 
 
@@ -55,7 +55,7 @@ def download(url: str, target: Path) -> None:
         for chunk in response.iter_bytes():
             size += len(chunk)
             if size > MAX_BYTES:
-                raise ValueError("The file is larger than 200 MB.")
+                raise ValueError("The file is larger than 1 GB.")
             out.write(chunk)
 
 

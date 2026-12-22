@@ -88,12 +88,17 @@ class BratsSegResNet(Adapter):
     def predict(self, files: dict[str, Path], variant: str = "fast") -> Result:
         import nibabel as nib
 
-        scans = [nib.load(files[role]) for role in self.roles]
+        # The network learned from scans stored right, front, head. A scan may arrive in any order.
+        stored = nib.load(files[self.roles[0]])
+        scans = [nib.as_closest_canonical(nib.load(files[role])) for role in self.roles]
         if len({scan.shape for scan in scans}) != 1:
             raise ValueError("The four scans must be aligned and have the same size.")
         spacing = tuple(float(v) for v in scans[0].header.get_zooms()[:3])
         mask = self.segment(np.stack([np.asarray(scan.dataobj, np.float32) for scan in scans]), variant)
-        return self.report(mask, spacing, variant)
+        back = nib.orientations.ornt_transform(nib.io_orientation(scans[0].affine), nib.io_orientation(stored.affine))
+        result = self.report(mask, spacing, variant)
+        result.mask = Mask.from_array(nib.apply_orientation(mask, back).astype(np.uint8), LABELS)
+        return result
 
     def report(self, mask: np.ndarray, spacing: tuple[float, float, float], variant: str) -> Result:
         ml = float(np.prod(spacing)) / 1000
