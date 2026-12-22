@@ -1,0 +1,17 @@
+# Pushing a tag such as v1.0.0 publishes a release with the notes from CHANGELOG.md.
+name: Release
+on: { push: { tags: ["v*.*.*"] } }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME"
+          node tools/version.mjs
+          awk -v v="## [$version]" 'index($0, v) == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
+          case "$version" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" $pre --title "Voxa $version" --notes-file notes.md
+        env: { GH_TOKEN: "${{ github.token }}" }
