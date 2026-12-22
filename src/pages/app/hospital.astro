@@ -1,0 +1,215 @@
+---
+import Field from '~/components/Field.astro';
+import Icon from '~/components/Icon.astro';
+import App from '~/layouts/App.astro';
+import { all, one } from '~/lib/db';
+import { formatDate, formatNumber, localPath, translator } from '~/lib/i18n';
+import { PLANS } from '~/lib/plans';
+import { TASKS, type Task } from '~/lib/tasks';
+
+const { lang } = Astro.locals;
+const t = translator(lang);
+const user = Astro.locals.user!;
+if (user.role !== 'admin') return Astro.redirect(localPath(lang, '/app'));
+const team = user.hospitalKind === 'hospital';
+const tabs = [...(team ? [['doctors', t('Doctors', 'الأطباء')]] : []), ['models', t('Models', 'النماذج')], ['plan', t('Plan', 'الخطة')], ['activity', t('Activity', 'السجل')]] as [string, string][];
+const wanted = Astro.url.searchParams.get('tab');
+const tab = tabs.some(([id]) => id === wanted) ? wanted! : tabs[0]![0];
+const now = new Date();
+const month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+
+const members = tab === 'doctors' ? await all<{ id: string; name: string; email: string; role: string; status: string; last_seen_at: number | null; scans: number }>(
+  `SELECT u.id, u.name, u.email, u.role, u.status, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
+const invites = tab === 'doctors' ? await all<{ id: string; name: string; email: string; expires_at: number }>('SELECT id, name, email, expires_at FROM invites WHERE hospital_id = ? AND expires_at > ? ORDER BY created_at DESC', user.hospitalId, Date.now()) : [];
+const models = tab === 'models' ? await all<{ id: string; name: string; version: string; task: Task; base_url: string; checked_at: number; variants: string }>('SELECT * FROM models WHERE hospital_id = ? ORDER BY created_at DESC', user.hospitalId) : [];
+// How often doctors agreed with each model they answered. "Partly" is counted on its own, not as agreement.
+const rates = tab === 'models' ? await all<{ name: string; n: number; agree: number; partly: number }>(
+  `SELECT r.model_name AS name, COUNT(*) AS n, SUM(o.verdict = 'agree') AS agree, SUM(o.verdict = 'partly') AS partly
+   FROM opinions o JOIN runs r ON r.id = o.run_id JOIN cases c ON c.id = r.case_id WHERE c.hospital_id = ? AND r.variant != 'reference' GROUP BY r.model_name ORDER BY n DESC`, user.hospitalId) : [];
+const usage = tab === 'plan' ? await one<{ scans: number; doctors: number }>(
+  `SELECT (SELECT COUNT(*) FROM cases WHERE hospital_id = ?1 AND created_at >= ?2) AS scans, (SELECT COUNT(*) FROM users WHERE hospital_id = ?1 AND status != 'suspended') AS doctors`, user.hospitalId, month) : null;
+const activity = tab === 'activity' ? await all<{ user_name: string; action: string; target: string; created_at: number }>('SELECT user_name, action, target, created_at FROM activity WHERE hospital_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100', user.hospitalId) : [];
+const DID: Record<string, [string, string]> = {
+  signed_in: ['signed in', 'سجّل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
+  run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a patient to a scan', 'ربط مريضًا بأشعة'],
+  patient_opened: ['opened a patient file', 'فتح ملف مريض'], patient_deleted: ['deleted a patient file', 'حذف ملف مريض'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
+  invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'],
+};
+const planNames = { solo: t('Solo', 'فردي'), clinic: t('Clinic', 'عيادة'), hospital: t('Hospital', 'مستشفى') };
+const plan = PLANS[user.plan];
+const percent = (a: number, b: number) => Math.round((a / b) * 100);
+---
+<App title={user.hospitalName} active="hospital">
+  <h1 class="text-3xl sm:text-4xl">{user.hospitalName}</h1>
+  <nav class="mt-5 flex gap-1 overflow-x-auto border-b-[1.5px] border-line" style="scrollbar-width:none" aria-label={t('Sections', 'الأقسام')}>
+    {tabs.map(([id, name]) => <a href={`?tab=${id}`} aria-current={tab === id ? 'page' : undefined} class:list={['inline-flex min-h-12 items-center border-b-[3px] px-4 whitespace-nowrap', tab === id ? 'border-ink font-medium' : 'border-transparent text-muted hover:text-ink']}>{name}</a>)}
+  </nav>
+
+  {tab === 'doctors' && (
+    <section class="mt-6">
+      <button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Add a doctor', 'أضف طبيبًا')}</button>
+      <ul class="mt-5 grid grid-cols-1 gap-2">
+        {members.map((m) => (
+          <li class="row">
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{m.email.endsWith('@demo.invalid') ? t('Demo account', 'حساب تجريبي') : m.email}</bdi></span>
+            <span class="text-sm max-sm:hidden">{m.status === 'suspended' ? t('Paused', 'موقوف') : m.role === 'admin' ? t('Admin', 'مدير') : t('Doctor', 'طبيب')}</span>
+            <span class="w-24 text-end text-sm text-muted max-sm:hidden">{t(`${m.scans} this month`, `${m.scans} هذا الشهر`)}</span>
+            {m.id === user.id || m.status === 'pending' ? <span class="w-11"></span> : (
+              <details class="menu relative"><summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t(`Options for ${m.name}`, `خيارات ${m.name}`)}><Icon name="more" /></summary>
+                <div class="pop">
+                  <button type="button" data-member={m.id} data-change={JSON.stringify({ role: m.role === 'admin' ? 'doctor' : 'admin' })}>{m.role === 'admin' ? t('Make a doctor only', 'اجعله طبيبًا فقط') : t('Make an admin', 'اجعله مديرًا')}</button>
+                  <button type="button" data-member={m.id} data-change={JSON.stringify({ status: m.status === 'suspended' ? 'active' : 'suspended' })}>{m.status === 'suspended' ? t('Open the account again', 'أعد فتح الحساب') : t('Pause the account', 'أوقف الحساب')}</button>
+                </div></details>
+            )}
+          </li>
+        ))}
+        {invites.map((i) => (
+          <li class="row bg-paper">
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{i.name}</span><bdi class="block truncate text-sm text-muted">{i.email}</bdi></span>
+            <span class="text-sm text-muted">{t('Invited', 'مدعو')}</span>
+            <button type="button" class="btn btn-small btn-quiet bg-white" data-invite={i.id}>{t('Cancel', 'إلغاء')}</button>
+          </li>
+        ))}
+      </ul>
+      <dialog id="invite" class="dialog">
+        <form data-send="/api/invites">
+          <h2 class="text-2xl">{t('Add a doctor', 'أضف طبيبًا')}</h2>
+          <div class="mt-5 grid gap-5">
+            <Field label={t('Name', 'الاسم')} name="name" minlength="2" />
+            <Field label={t('Work email', 'بريد العمل')} name="email" type="email" />
+            <label class="field"><span>{t('Access', 'الصلاحية')}</span><select name="role" class="input"><option value="doctor">{t('Doctor: reads scans', 'طبيب: يقرأ الأشعات')}</option><option value="admin">{t('Admin: also runs this page', 'مدير: يدير هذه الصفحة أيضًا')}</option></select></label>
+          </div>
+          <p class="error mt-4" role="alert" hidden></p>
+          <div class="mt-6 flex gap-3"><button class="btn btn-main flex-1">{t('Create the link', 'أنشئ الرابط')}</button><button type="button" class="btn btn-quiet" data-close>{t('Cancel', 'إلغاء')}</button></div>
+        </form>
+        <div id="made" hidden>
+          <h2 class="text-2xl">{t('Send this link to the doctor', 'أرسل هذا الرابط للطبيب')}</h2>
+          <p class="mt-2 text-muted">{t('It works once, for a week. It is not shown again.', 'يعمل مرة واحدة لمدة أسبوع، ولن يظهر مرة أخرى.')}</p>
+          <input id="link" class="input mt-4" dir="ltr" readonly aria-label={t('Link', 'الرابط')} />
+          <div class="mt-6 flex gap-3"><button type="button" id="copy" class="btn btn-main flex-1"><Icon name="copy" />{t('Copy', 'نسخ')}</button><button type="button" class="btn btn-quiet" data-done>{t('Done', 'تم')}</button></div>
+        </div>
+      </dialog>
+    </section>
+  )}
+
+  {tab === 'models' && (
+    <section class="mt-6">
+      <div class="flex flex-wrap gap-3"><button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Connect a model', 'اربط نموذجًا')}</button><a class="btn btn-quiet" href={localPath(lang, '/connect')}>{t('Hosting guide', 'دليل الاستضافة')}</a></div>
+      {models.length > 0 && <ul class="mt-5 grid grid-cols-1 gap-2">
+        {models.map((m) => (
+          <li class="row">
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name} <span class="font-normal text-muted">{m.version}</span></span><span class="block truncate text-sm text-muted">{t(TASKS[m.task].name)}، <bdi>{new URL(m.base_url).host}</bdi></span></span>
+            <span class="text-sm text-muted max-sm:hidden">{t(`Answered ${formatDate(lang, m.checked_at)}`, `آخر رد ${formatDate(lang, m.checked_at)}`)}</span>
+            <button type="button" class="btn btn-small btn-quiet" data-test={m.id}>{t('Test', 'اختبر')}</button>
+            <button type="button" class="grid size-11 place-items-center rounded-lg hover:bg-paper" data-drop={m.id} data-name={m.name} aria-label={t(`Remove ${m.name}`, `أزل ${m.name}`)} data-tip={t('Remove', 'إزالة')}><Icon name="trash" /></button>
+          </li>
+        ))}
+      </ul>}
+      {!models.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-10 text-center text-muted">{t('No model is connected. Doctors can still open scans, measure them and write reports.', 'لا يوجد نموذج مرتبط. يستطيع الأطباء فتح الأشعات وقياسها وكتابة التقارير بدونه.')}</p>}
+      {rates.length > 0 && (
+        <div class="mt-10">
+          <h2 class="text-2xl">{t('Do doctors agree with it?', 'هل يوافقه الأطباء؟')}</h2>
+          <ul class="mt-4 grid gap-5">
+            {rates.map((r) => (
+              <li>
+                <p class="flex justify-between gap-4"><span class="font-medium">{r.name}</span><span class="text-muted">{r.n === 1 ? t('1 answer', 'رد واحد') : t(`${r.n} answers`, `${r.n} ردود`)}</span></p>
+                <div class="mt-2 flex h-4 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
+                  {r.agree > 0 && <span class="bg-beam" style={`flex:${r.agree}`}></span>}{r.partly > 0 && <span class="bg-film" style={`flex:${r.partly}`}></span>}{r.n - r.agree - r.partly > 0 && <span class="bg-ink-3" style={`flex:${r.n - r.agree - r.partly}`}></span>}
+                </div>
+                <p class="mt-2 flex flex-wrap gap-x-5 text-sm"><span><i class="key bg-beam"></i>{t('Agree', 'موافق')} {percent(r.agree, r.n)}%</span><span><i class="key bg-film"></i>{t('Partly', 'جزئيًا')} {percent(r.partly, r.n)}%</span><span><i class="key bg-ink-3"></i>{t('Disagree', 'غير موافق')} {percent(r.n - r.agree - r.partly, r.n)}%</span></p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <dialog id="connect" class="dialog">
+        <form data-send="/api/models">
+          <h2 class="text-2xl">{t('Connect a model', 'اربط نموذجًا')}</h2>
+          <div class="mt-5 grid gap-5">
+            <Field label={t('Address', 'العنوان')} name="address" type="url" placeholder="https://" />
+            <Field label={t('Key', 'المفتاح')} name="key" type="password" minlength="16" autocomplete="off" hint={t('The VOXA_KEY you set on the model server', 'قيمة VOXA_KEY التي وضعتها في سيرفر النموذج')} />
+          </div>
+          <p class="error mt-4" role="alert" hidden></p>
+          <div class="mt-6 flex gap-3"><button class="btn btn-main flex-1">{t('Test and connect', 'اختبر واربط')}</button><button type="button" class="btn btn-quiet" data-close>{t('Cancel', 'إلغاء')}</button></div>
+        </form>
+      </dialog>
+    </section>
+  )}
+
+  {tab === 'plan' && usage && (
+    <section class="mt-6">
+      <div class="grid gap-6 rounded-2xl bg-paper p-6 sm:grid-cols-2">
+        {[[t('Scans this month', 'أشعات هذا الشهر'), usage.scans, plan.scans], [t('Doctors', 'الأطباء'), usage.doctors, plan.doctors]].map(([name, used, max]) => (
+          <div><p class="flex justify-between"><span>{name}</span><span class="tabular-nums" dir="ltr">{formatNumber(lang, used as number)} / {formatNumber(lang, max as number)}</span></p>
+            <div class="mt-2 h-3 overflow-hidden rounded-sm bg-line"><div class="h-full bg-beam" style={`inline-size:${Math.min(100, percent(used as number, max as number))}%`}></div></div></div>
+        ))}
+      </div>
+      <p class="mt-6 text-muted">{t('This is a prototype, so nothing is charged.', 'هذا نموذج أولي، فلا يُسحب أي مبلغ.')}</p>
+      <div class="mt-3 grid gap-3 md:grid-cols-3">
+        {Object.values(PLANS).map((x) => (
+          <div class:list={['flex flex-col rounded-2xl p-5', x.id === user.plan ? 'bg-ink text-white' : 'shadow-[inset_0_0_0_1.5px_var(--color-line)]']}>
+            <h2 class="text-2xl">{planNames[x.id]}</h2>
+            <p class="mt-3 text-3xl font-medium">{x.price ? `$${x.price}` : t('Free', 'مجانًا')}</p>
+            <p class:list={['mt-3 mb-5', x.id === user.plan ? 'text-mist' : 'text-muted']}>{x.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${x.doctors} doctors`, `${x.doctors} ${x.doctors > 10 ? 'طبيبًا' : 'أطباء'}`)}<br />{t(`${formatNumber(lang, x.scans)} scans a month`, `${formatNumber(lang, x.scans)} أشعة شهريًا`)}</p>
+            {x.id === user.plan ? <p class="mt-auto flex min-h-12 items-center gap-2 font-medium"><Icon name="check" />{t('Your plan', 'خطتك')}</p> : <button type="button" class="btn btn-quiet mt-auto" data-plan={x.id}>{t('Switch', 'انتقل إليها')}</button>}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {tab === 'activity' && (
+    <ol class="mt-6 grid">
+      {activity.map((a) => (
+        <li class="flex flex-wrap items-baseline justify-between gap-x-6 border-b-[1.5px] border-line py-3">
+          <span><strong class="font-medium">{a.user_name}</strong> {t(DID[a.action] ?? [a.action, a.action])} {a.target && <bdi class="text-muted">{a.action === 'plan_changed' ? planNames[a.target as 'solo'] : a.target}</bdi>}</span>
+          <time class="text-sm text-muted">{formatDate(lang, a.created_at, true)}</time>
+        </li>
+      ))}
+    </ol>
+  )}
+</App>
+<style>
+  .row { display: flex; align-items: center; gap: 1rem; min-block-size: 4.5rem; border-radius: 0.75rem; padding: 0.5rem 0.5rem 0.5rem 1.25rem; box-shadow: inset 0 0 0 1.5px var(--color-line); }
+  .row:dir(rtl) { padding: 0.5rem 1.25rem 0.5rem 0.5rem; }
+  .key { display: inline-block; inline-size: 0.8rem; block-size: 0.8rem; margin-inline-end: 0.4rem; border-radius: 2px; }
+  .menu > summary { list-style: none; }
+  .pop { position: absolute; inset-inline-end: 0; inset-block-start: 3rem; z-index: 20; display: grid; inline-size: 14rem; border-radius: 0.75rem; padding: 0.4rem; background: #fff; box-shadow: 0 0 0 1.5px var(--color-line), 0 16px 40px rgb(11 18 32 / 0.16); }
+  .pop button { min-block-size: 2.75rem; border-radius: 0.5rem; padding-inline: 0.75rem; text-align: start; }
+  .pop button:hover { background: var(--color-paper); }
+</style>
+<script>
+  import { confirmDialog } from '~/client/dialogs';
+  import { api, busy, t, toast } from '~/client/dom';
+  import { wire } from '~/client/forms';
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.dialog');
+  document.getElementById('open')?.addEventListener('click', () => dialog?.showModal());
+  dialog?.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+  dialog?.querySelector('[data-done]')?.addEventListener('click', () => location.reload());
+  const form = dialog?.querySelector('form');
+  if (form && dialog!.id === 'invite')
+    wire<{ link: string }>(form, ({ link }) => {
+      form.hidden = true;
+      document.getElementById('made')!.hidden = false;
+      (document.getElementById('link') as HTMLInputElement).value = link;
+      dialog!.addEventListener('close', () => location.reload());
+    });
+  else if (form) wire<{ name: string }>(form, () => location.reload());
+  document.getElementById('copy')?.addEventListener('click', async () => {
+    const link = document.getElementById('link') as HTMLInputElement;
+    link.select();
+    await navigator.clipboard.writeText(link.value).then(() => toast(t('Copied', 'تم النسخ')), () => {});
+  });
+
+  const each = (name: string, work: (button: HTMLButtonElement, value: string) => Promise<unknown>) =>
+    document.querySelectorAll<HTMLButtonElement>(`[data-${name}]`).forEach((b) => b.addEventListener('click', () => busy(b, async () => { if ((await work(b, b.dataset[name]!)) !== false) location.reload(); })));
+  each('member', (b, id) => api('PATCH', `/api/members/${id}`, JSON.parse(b.dataset.change!)));
+  each('invite', (_, id) => api('DELETE', `/api/invites/${id}`));
+  each('plan', (_, plan) => api('PUT', '/api/plan', { plan }));
+  each('test', async (_, id) => { await api('POST', `/api/models/${id}`); toast(t('The model answered.', 'النموذج رد.')); return false; });
+  each('drop', async (b, id) => {
+    if (!(await confirmDialog(t(`Remove ${b.dataset.name}?`, `إزالة ${b.dataset.name}؟`), t('Doctors can no longer ask it. Its earlier opinions stay in the scans.', 'لن يستطيع الأطباء سؤاله، وتبقى آراؤه السابقة في الأشعات.'), t('Remove', 'أزل')))) return false;
+    return api('DELETE', `/api/models/${id}`);
+  });
+</script>

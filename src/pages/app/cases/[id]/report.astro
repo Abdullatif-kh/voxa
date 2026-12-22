@@ -5,12 +5,13 @@ import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
 import { one } from '~/lib/db';
 import { formatDate, localPath, translator } from '~/lib/i18n';
-import { TASKS } from '~/lib/tasks';
+import { TASKS, titleOf } from '~/lib/tasks';
 const { lang } = Astro.locals;
 const t = translator(lang);
 const user = Astro.locals.user!;
 const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
 if (!item) return Astro.rewrite('/404');
+const title = t(titleOf(item.task, item.title));
 const runs = (await getRuns(item.id)).filter((r) => r.status === 'done');
 const run = [...runs].reverse().find((r) => r.verdict) ?? runs.at(-1);
 const report = await one<{ body: string; signed_by: string | null; signed_at: number | null }>('SELECT body, signed_by, signed_at FROM reports WHERE case_id = ?', item.id);
@@ -20,14 +21,14 @@ const signed = report?.signed_at;
 const marks = JSON.parse(item.marks) as { text: string; series: string; plane: string; slice: number }[];
 const PLANES: Record<string, [string, string]> = { axial: ['axial', 'محوري'], coronal: ['coronal', 'إكليلي'], sagittal: ['sagittal', 'سهمي'] };
 const edit = mine && !signed;
-const data = { id: item.id, task: item.task, title: item.title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code, drafted: Boolean(report) };
+const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code, drafted: Boolean(report) };
 ---
 <App title={t('Report', 'التقرير')} active="cases" caseId={item.id}>
   <div class="mx-auto max-w-3xl">
     <a href={localPath(lang, `/app/cases/${item.id}`)} class="no-print inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Back to the scan', 'العودة إلى الأشعة')}</a>
     <article class="report mt-2 rounded-2xl bg-white p-6 sm:p-12">
       <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-ink pb-6">
-        <div><h1 class="text-3xl">{item.title}</h1><p class="mt-1 text-muted">{user.hospitalName}</p></div>
+        <div><h1 class="text-3xl">{title}</h1><p class="mt-1 text-muted">{user.hospitalName}</p></div>
         <Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} />
       </header>
       <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">

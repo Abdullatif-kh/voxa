@@ -39,10 +39,4 @@ const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/conn
     </div>
   </footer>
 </Base>
-<script>
-  import { api, busy, local } from '~/client/dom';
-  // Any button with data-demo opens a private demo.
-  document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) =>
-    button.addEventListener('click', () => busy(button, async () => { location.href = local((await api<{ next: string }>('POST', '/api/demo')).next); })),
-  );
-</script>
+<script>import '~/client/demo';</script>

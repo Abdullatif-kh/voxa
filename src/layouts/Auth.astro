@@ -1,0 +1,22 @@
+---
+import Base from './Base.astro';
+import Logo from '~/components/Logo.astro';
+import { localPath, translator } from '~/lib/i18n';
+interface Props { title: string }
+const { lang, path } = Astro.locals;
+const t = translator(lang);
+const other = (lang === 'ar' ? path : localPath('ar', path)) + Astro.url.search;
+---
+<Base title={`${Astro.props.title} · Voxa`} noindex>
+  <div class="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
+    <div class="flex min-h-dvh flex-col px-5 sm:px-10">
+      <header class="flex h-20 items-center justify-between">
+        <a href={localPath(lang, '/')} aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-9' : 'h-6'} /></a>
+        <a href={other} class="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-paper" lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? 'English' : 'العربية'}</a>
+      </header>
+      <main id="main" class="mx-auto grid w-full max-w-md flex-1 content-center py-8"><slot /></main>
+    </div>
+    <div class="hidden bg-film lg:grid lg:place-items-center" aria-hidden="true"><img src="/images/voxel-brain-light.webp" width="1876" height="1652" alt="" class="w-[88%]" /></div>
+  </div>
+</Base>
+<script>import '~/client/forms';</script>

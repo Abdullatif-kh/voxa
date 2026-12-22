@@ -1,0 +1,34 @@
+---
+import Field from '~/components/Field.astro';
+import Auth from '~/layouts/Auth.astro';
+import { sha256 } from '~/lib/crypto';
+import { one } from '~/lib/db';
+import { translator } from '~/lib/i18n';
+const { lang } = Astro.locals;
+const t = translator(lang);
+const token = Astro.params.token!;
+const invite = await one<{ name: string; email: string; hospital: string }>(
+  'SELECT i.name, i.email, h.name AS hospital FROM invites i JOIN hospitals h ON h.id = i.hospital_id WHERE i.token_hash = ? AND i.expires_at > ?', await sha256(token), Date.now());
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+<Auth title={t('Join', 'انضم')}>
+  {invite ? (
+    <Fragment>
+      <h1 class="text-4xl">{t(`Join ${invite.hospital}`, `انضم إلى ${invite.hospital}`)}</h1>
+      <p class="mt-4 text-muted">{t('You will sign in with', 'ستسجّل الدخول بالبريد')} <bdi class="font-medium text-ink">{invite.email}</bdi></p>
+      <form data-go data-send="/api/auth/join" class="mt-8 grid gap-5">
+        <input type="hidden" name="token" value={token} />
+        <Field label={t('Your name', 'اسمك')} name="name" autocomplete="name" value={invite.name} minlength="2" />
+        <Field label={t('Phone', 'رقم الجوال')} name="phone" type="tel" autocomplete="tel" placeholder="+966 5" pattern={String.raw`\+?[\d\s\(\)\-]{8,20}`} />
+        <Field label={t('Choose a password', 'اختر كلمة مرور')} name="password" type="password" autocomplete="new-password" minlength="10" hint={t('At least 10 characters', '10 أحرف على الأقل')} />
+        <p class="error" role="alert" hidden></p>
+        <button class="btn btn-main">{t('Join', 'انضم')}</button>
+      </form>
+    </Fragment>
+  ) : (
+    <Fragment>
+      <h1 class="text-4xl">{t('This link no longer works', 'هذا الرابط لم يعد يعمل')}</h1>
+      <p class="mt-4 text-muted">{t('An invitation works once, and for a week. Ask your hospital for a new one.', 'الدعوة تعمل مرة واحدة ولمدة أسبوع. اطلب من المستشفى دعوة جديدة.')}</p>
+    </Fragment>
+  )}
+</Auth>

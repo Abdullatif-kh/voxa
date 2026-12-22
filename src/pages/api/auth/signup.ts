@@ -38,6 +38,9 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   ]);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');
   // The account exists even if the email fails, and the next page can send the code again.
-  await sendCode(user, 'verify', lang).catch((error) => console.error('verification email failed', error));
-  return { next: '/verify' };
+  const sent = await sendCode(user, 'verify', lang).catch((error) => {
+    console.error('verification email failed', error);
+    return { unsent: true };
+  });
+  return { ...sent, next: '/verify' };
 });

@@ -1,7 +1,7 @@
 ---
 import { formatDate, localPath, translator } from '~/lib/i18n';
 import type { CaseLine } from '~/lib/lists';
-import { TASKS } from '~/lib/tasks';
+import { TASKS, titleOf } from '~/lib/tasks';
 interface Props { cases: CaseLine[]; show: 'patient' | 'doctor' }
 const { cases, show } = Astro.props;
 const { lang } = Astro.locals;
@@ -12,7 +12,7 @@ const state = (c: CaseLine) => (c.signed_at ? t('Signed', 'موقّعة') : c.ve
   {cases.map((c) => (
     <li><a href={localPath(lang, `/app/cases/${c.id}`)} class="line flex items-center gap-4 rounded-xl p-2.5 pe-5">
       <img src={`/images/exam-${TASKS[c.task].sample ?? c.task}.webp`} width="56" height="56" alt="" class="size-14 rounded-lg object-cover" loading="lazy" />
-      <span class="min-w-0 flex-1"><span class="block truncate font-medium">{c.title}</span><span class="block truncate text-sm text-muted">{show === 'doctor' ? c.doctor : c.code ? <bdi>{c.code}</bdi> : t('No patient yet', 'بدون مريض')}</span></span>
+      <span class="min-w-0 flex-1"><span class="block truncate font-medium">{t(titleOf(c.task, c.title))}</span><span class="block truncate text-sm text-muted">{show === 'doctor' ? c.doctor : c.code ? <bdi>{c.code}</bdi> : t('No patient yet', 'بدون مريض')}</span></span>
       <span class="shrink-0 text-end text-sm"><span class:list={['block font-medium', !c.signed_at && !c.verdict && 'text-beam']}>{state(c)}</span><span class="block text-muted">{formatDate(lang, c.created_at)}</span></span>
     </a></li>
   ))}

@@ -1,4 +1,5 @@
 ---
+import { titleOf, type Task } from '~/lib/tasks';
 import Base from './Base.astro';
 import Icon from '~/components/Icon.astro';
 import Logo from '~/components/Logo.astro';
@@ -10,8 +11,8 @@ const { lang, path } = Astro.locals;
 const user = Astro.locals.user!;
 const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
-const recent = await all<{ id: string; title: string; code: string | null; signed: number | null }>(
-  `SELECT c.id, c.title, p.code, r.signed_at AS signed FROM cases c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
+const recent = await all<{ id: string; title: string; task: Task; code: string | null; signed: number | null }>(
+  `SELECT c.id, c.title, c.task, p.code, r.signed_at AS signed FROM cases c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
    WHERE c.doctor_id = ? ORDER BY c.updated_at DESC LIMIT 12`, user.id);
 const hospital = user.role === 'admin';
 const tabs = [
@@ -36,7 +37,7 @@ const tabs = [
         <ul class="min-h-0 overflow-y-auto">
           {recent.map((c) => (
             <li><a href={p(`/app/cases/${c.id}`)} class:list={['side-link', caseId === c.id && 'is-on']} aria-current={caseId === c.id ? 'page' : undefined}>
-              <span class="min-w-0 flex-1 truncate">{c.title}</span>
+              <span class="min-w-0 flex-1 truncate">{t(titleOf(c.task, c.title))}</span>
               {c.code && <bdi class="text-sm text-muted">{c.code}</bdi>}
             </a></li>
           ))}

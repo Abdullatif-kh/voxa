@@ -1,0 +1,64 @@
+---
+import Site from '~/layouts/Site.astro';
+import { translator } from '~/lib/i18n';
+const { lang } = Astro.locals;
+const t = translator(lang);
+const scans = [
+  { image: 'brain', name: t('Brain MRI', 'رنين الدماغ'), set: 'Medical Segmentation Decathlon, Task01', href: 'http://medicaldecathlon.com', licence: 'CC BY-SA 4.0',
+    who: t('A person with a glioma. Four scans, already aligned and with the skull removed.', 'شخص لديه ورم دبقي. أربع أشعات متطابقة أزيلت منها الجمجمة.'),
+    result: t('BraTS SegResNet drew the tumour. “Specialists” shows the drawing published with the scan.', 'نموذج BraTS SegResNet رسم الورم. وخيار «المختصون» يعرض الرسم المنشور مع الأشعة.') },
+  { image: 'chest', name: t('Chest CT', 'أشعة الصدر المقطعية'), set: 'LIDC-IDRI, case 0078', href: 'https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX', licence: 'CC BY 3.0',
+    who: t('87 slices, 3 mm apart. To open quickly on the web, the pictures were compressed about 14 times. The values move by about 6 HU on average, so use a file of your own for exact values.', '87 مقطعًا بينها 3 مم. ضُغطت الصور نحو 14 مرة لتفتح بسرعة على الويب، فتتغير القيم نحو 6 HU في المتوسط. استخدم ملفًا من عندك للقيم الدقيقة.'),
+    result: t('No model. Four radiologists marked the nodules, and the scan shows the area at least two of them drew.', 'بدون نموذج. أربعة أطباء أشعة حددوا العقيدات، ونعرض المساحة التي رسمها اثنان منهم على الأقل.') },
+  { image: 'breast', name: t('Mammogram', 'أشعة الثدي'), set: 'CBIS-DDSM, P_01617', href: 'https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY', licence: 'CC BY 3.0',
+    who: t('Two views of a left breast, scanned from film.', 'صورتان للثدي الأيسر، مُسحتا من أفلام.'),
+    result: t('Mammoscreen gave the score and the density. It does not say where, so the orange line is the radiologist’s own.', 'نموذج Mammoscreen أعطى الدرجة والكثافة. ولأنه لا يحدد المكان، فالخط البرتقالي رسمه طبيب الأشعة.') },
+  { image: 'spine', name: t('Lower back MRI', 'رنين أسفل الظهر'), set: 'SPIDER, case 223', href: 'https://zenodo.org/records/10159290', licence: 'CC BY 4.0',
+    who: t('T2 slices from the side.', 'مقاطع T2 جانبية.'),
+    result: t('No model. The discs and their grades come from the specialists who published the scan.', 'بدون نموذج. الأقراص وتقييماتها من المختصين الذين نشروا الأشعة.') },
+];
+const cases = [['BRATS_241', 79, 85, 78], ['BRATS_341', 86, 93, 85], ['BRATS_369', 93, 95, 76], ['BRATS_314', 90, 86, 67]] as const;
+---
+<Site title={t('Data and credits · Voxa', 'البيانات والمصادر · فوكسا')}>
+  <div class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
+    <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('Data and credits', 'البيانات والمصادر')}</h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted">{t('Every scan here belongs to a real person who cannot be named, and was published for research. Every result was really produced, by a model or by specialists.', 'كل أشعة هنا لشخص حقيقي لا يمكن معرفته، ونُشرت للبحث. وكل نتيجة حقيقية، من نموذج أو من مختصين.')}</p>
+
+    <ul class="mt-14 grid gap-12">
+      {scans.map((s) => (
+        <li class="grid gap-5 sm:grid-cols-[11rem_1fr] sm:gap-8">
+          <img src={`/images/exam-${s.image}.webp`} width="176" height="176" alt="" class="size-28 rounded-2xl object-cover sm:size-44" />
+          <div>
+            <h2 class="text-3xl">{s.name}</h2>
+            <p class="mt-1"><a class="link" href={s.href}><bdi>{s.set}</bdi></a> <span class="text-muted"><bdi>{s.licence}</bdi></span></p>
+            <p class="mt-3 max-w-2xl">{s.who}</p>
+            <p class="mt-2 max-w-2xl">{s.result}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <section class="mt-20">
+      <h2 class="text-3xl sm:text-4xl">{t('How close is the brain model?', 'ما مدى دقة نموذج الدماغ؟')}</h2>
+      <p class="mt-3 max-w-2xl text-muted">{t('We ran it on four people and compared it with the specialists’ drawing. 100% means both drew exactly the same area. The second row is the scan on this site.', 'شغّلناه على أربعة أشخاص وقارناه برسم المختصين. 100% تعني أن الرسمين متطابقان تمامًا. الصف الثاني هو الأشعة المعروضة هنا.')}</p>
+      <div class="mt-6 overflow-x-auto">
+        <table class="w-full min-w-120 text-start tabular-nums">
+          <thead><tr class="border-b-2 border-ink text-start">{[t('Person', 'الشخص'), t('Whole tumour', 'الورم كاملًا'), t('Core', 'اللب'), t('Bright part', 'الجزء المضيء')].map((h) => <th class="py-3 pe-4 text-start font-medium">{h}</th>)}</tr></thead>
+          <tbody>{cases.map(([id, ...values]) => <tr class="border-b-[1.5px] border-line"><td class="py-3 pe-4"><bdi>{id}</bdi></td>{values.map((v) => <td class="py-3 pe-4">{v}%</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      <p class="mt-4 max-w-2xl text-sm text-muted">{t('Four people are too few to judge a model. This only shows that it runs correctly here.', 'أربعة أشخاص لا يكفون للحكم على نموذج. هذا يوضح فقط أنه يعمل هنا بشكل صحيح.')}</p>
+    </section>
+
+    <section class="mt-20">
+      <h2 class="text-3xl sm:text-4xl">{t('Papers and pictures', 'الأبحاث والصور')}</h2>
+      <ul class="mt-6 grid gap-4 text-muted" dir="ltr">
+        <li>Antonelli et al. The Medical Segmentation Decathlon. <i>Nature Communications</i>, 2022.</li>
+        <li>Armato et al. The Lung Image Database Consortium and Image Database Resource Initiative (LIDC-IDRI). <i>Medical Physics</i>, 2011.</li>
+        <li>Lee et al. A curated mammography data set for use in computer-aided detection and diagnosis research. <i>Scientific Data</i>, 2017.</li>
+        <li>van der Graaf et al. Lumbar spine segmentation in MR images: a dataset and a public benchmark. <i>Scientific Data</i>, 2024.</li>
+        <li>The brain in the drawing is the ICBM 2009 average brain, <a class="link" href="https://www.bic.mni.mcgill.ca/ServicesAtlases/ICBM152NLin2009">McConnell Brain Imaging Centre, McGill University</a>. Copyright 1993–2009 Louis Collins.</li>
+      </ul>
+    </section>
+  </div>
+</Site>

@@ -1,0 +1,9 @@
+---
+interface Props { label: string; name: string; type?: string; hint?: string; [key: string]: unknown }
+const { label, name, type = 'text', hint, ...rest } = Astro.props;
+const ltr = ['email', 'tel', 'password', 'url'].includes(type);
+---
+<label class="field"><span>{label}</span>
+  <input class:list={['input', ltr && 'rtl:text-right']} name={name} type={type} dir={ltr ? 'ltr' : 'auto'} required {...rest} />
+  {hint && <span class="text-sm text-muted">{hint}</span>}
+</label>

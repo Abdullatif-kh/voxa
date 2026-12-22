@@ -5,13 +5,14 @@ import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
 import { all } from '~/lib/db';
 import { formatDate, localPath, translator } from '~/lib/i18n';
-import { RECORDED, TASKS } from '~/lib/tasks';
+import { RECORDED, TASKS, titleOf } from '~/lib/tasks';
 
 const { lang } = Astro.locals;
 const t = translator(lang);
 const user = Astro.locals.user!;
 const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
 if (!item) return Astro.rewrite('/404');
+const title = t(titleOf(item.task, item.title));
 const [runs, files, models] = await Promise.all([
   getRuns(item.id),
   all<{ id: string; role: string; name: string }>('SELECT id, role, name FROM files WHERE case_id = ?', item.id),
@@ -27,11 +28,11 @@ const p = (to: string) => localPath(lang, to);
 const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? [r.variant_name, r.variant_name]) : r.variant_name);
 const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, runs: runs.map((r) => ({ id: r.id, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : `${r.model_name}, ${nameOf(r)}` })) };
 ---
-<App title={item.title} active="cases" caseId={item.id} wide>
+<App title={title} active="cases" caseId={item.id} wide>
   <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
     <div class="min-w-0">
       <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 pb-3">
-        <h1 id="title" class="me-auto text-2xl">{item.title}</h1>
+        <h1 id="title" class="me-auto text-2xl">{title}</h1>
         {!mine && <span class="text-sm text-muted">{item.doctor_name}</span>}
         {open
           ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name">{item.patient_code ?? t('Add patient', 'أضف المريض')}</bdi></button>
@@ -62,7 +63,7 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
       <div class="card flex flex-1 flex-col">
         <div id="opinion" aria-live="polite"></div>
 
-        {open && choices.length > 0 && (
+        {open && choices.length > (runs.length ? 1 : 0) && (
           <details id="again" class="mt-4" open={runs.length === 0}>
             <summary class="flex min-h-11 w-fit items-center gap-2 font-medium text-beam"><Icon name="redo" size={20} />{runs.length ? t('Ask another version', 'اسأل نسخة أخرى') : t('Choose a model', 'اختر نموذجًا')}</summary>
             <div class="mt-1 grid gap-2">
@@ -107,6 +108,7 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
   const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; sample: boolean; marks: Mark[]; open: boolean; files: { id: string; role: string; name: string }[]; runs: Run[] };
   let saveMarks = 0;
   const viewer = new Viewer(get('viewer'), data.task, {
+    keys: true, // this page is about the scan, so its shortcuts always work
     onMarks: data.open ? (marks) => { clearTimeout(saveMarks); saveMarks = window.setTimeout(() => void api('PATCH', `/api/cases/${data.id}`, { marks }).catch((e: Error) => toast(e.message)), 500); } : undefined,
   });
   const opened = (async () => viewer.open(data.sample ? await sampleStudy(data.task) : uploadedStudy(data.files), data.marks))();
