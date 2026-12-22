@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local work. Never commit .dev.vars.
+# 32 random bytes in base64:  openssl rand -base64 32
+ENCRYPTION_KEY=
+# Shows verification codes on screen, because no email is sent locally.
+SHOW_CODES=true
+# Lets you connect a model server that runs on this computer.
+ALLOW_LOCAL_MODELS=true

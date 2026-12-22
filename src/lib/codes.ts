@@ -1,0 +1,56 @@
+/** Six-digit email codes, for confirming an address and for resetting a password. */
+import { env } from 'cloudflare:workers';
+import { batch, one, run, sql } from './db';
+import { randomCode, sameText, sha256 } from './crypto';
+import { Problem } from './http';
+import type { Lang } from './i18n';
+
+type Purpose = 'verify' | 'reset';
+const MINUTE = 60_000;
+
+const canSend = () => Boolean(env.EMAIL && env.EMAIL_FROM);
+
+async function email(to: string, code: string, purpose: Purpose, lang: Lang) {
+  const ar = lang === 'ar';
+  const subject = purpose === 'verify'
+    ? (ar ? `رمز فوكسا: ${code}` : `Your Voxa code: ${code}`)
+    : (ar ? `رمز تغيير كلمة المرور: ${code}` : `Your Voxa password code: ${code}`);
+  const line = ar ? 'الرمز صالح لمدة 15 دقيقة. إذا لم تطلبه، تجاهل هذه الرسالة.' : 'It works for 15 minutes. If you did not ask for it, ignore this email.';
+  await env.EMAIL.send({
+    to,
+    from: { email: env.EMAIL_FROM, name: 'Voxa' },
+    subject,
+    text: `${code}\n\n${line}`,
+    html: `<div dir="${ar ? 'rtl' : 'ltr'}" style="font-family:Arial,sans-serif;color:#0B1220"><p style="font-size:36px;letter-spacing:6px;font-weight:bold;margin:24px 0">${code}</p><p style="font-size:16px">${line}</p></div>`,
+  });
+}
+
+/** Sends a new code. Returns it only in local work, where SHOW_CODES is on and no email leaves the machine. */
+export async function sendCode(user: { id: string; email: string }, purpose: Purpose, lang: Lang): Promise<{ shown?: string }> {
+  const show = env.SHOW_CODES === 'true';
+  if (!canSend() && !show)
+    throw new Problem(503, ['Email is not set up on this site yet.', 'لم يتم إعداد البريد في هذا الموقع بعد.'], 'no_email');
+  const last = await one<{ sent_at: number }>('SELECT sent_at FROM codes WHERE user_id = ? AND purpose = ?', user.id, purpose);
+  if (last && Date.now() - last.sent_at < MINUTE / 2)
+    throw new Problem(429, ['Wait 30 seconds before asking for another code.', 'انتظر 30 ثانية قبل طلب رمز آخر.'], 'too_soon');
+  const code = randomCode();
+  const now = Date.now();
+  await run(
+    `INSERT INTO codes (user_id, purpose, code_hash, attempts, sent_at, expires_at) VALUES (?, ?, ?, 0, ?, ?)
+     ON CONFLICT (user_id, purpose) DO UPDATE SET code_hash = excluded.code_hash, attempts = 0, sent_at = excluded.sent_at, expires_at = excluded.expires_at`,
+    user.id, purpose, await sha256(`${user.id}:${code}`), now, now + 15 * MINUTE,
+  );
+  if (canSend()) await email(user.email, code, purpose, lang);
+  return show && !canSend() ? { shown: code } : {};
+}
+
+/** Checks a code and uses it up. Five wrong tries make it useless. */
+export async function useCode(userId: string, purpose: Purpose, code: string): Promise<void> {
+  const wrong = new Problem(400, ['That code is wrong or too old.', 'الرمز غير صحيح أو انتهت صلاحيته.'], 'bad_code');
+  const row = await one<{ code_hash: string }>(
+    `UPDATE codes SET attempts = attempts + 1 WHERE user_id = ? AND purpose = ? AND attempts < 5 AND expires_at > ? RETURNING code_hash`,
+    userId, purpose, Date.now(),
+  );
+  if (!row || !sameText(row.code_hash, await sha256(`${userId}:${code}`))) throw wrong;
+  await batch([sql('DELETE FROM codes WHERE user_id = ? AND purpose = ?', userId, purpose)]);
+}

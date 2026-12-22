@@ -1,0 +1,51 @@
+import { defineMiddleware } from 'astro:middleware';
+import { readSession } from '~/lib/auth';
+import { localPath, type Lang } from '~/lib/i18n';
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { url, request, cookies, locals } = context;
+  const isApi = url.pathname.startsWith('/api/');
+  const arabic = url.pathname === '/ar' || url.pathname.startsWith('/ar/');
+
+  const lang: Lang = arabic || (isApi && cookies.get('lang')?.value === 'ar') ? 'ar' : 'en';
+  locals.lang = lang;
+  locals.path = arabic ? url.pathname.slice(3) || '/' : url.pathname;
+  locals.user = null;
+
+  // Model servers call back without cookies. Every other change must come from this site.
+  if (isApi && !['GET', 'HEAD'].includes(request.method) && !url.pathname.startsWith('/api/callback/')) {
+    if (request.headers.get('origin') !== url.origin) return Response.json({ error: 'Wrong origin' }, { status: 403 });
+  }
+
+  locals.user = await readSession(cookies);
+  const inApp = locals.path === '/app' || locals.path.startsWith('/app/');
+  if (inApp && !locals.user) return context.redirect(localPath(lang, '/signin'));
+  if (inApp && locals.user?.status === 'pending') return context.redirect(localPath(lang, '/verify'));
+
+  if (!isApi && request.method === 'GET') {
+    cookies.set('lang', lang, { path: '/', maxAge: 31_536_000, sameSite: 'lax', secure: url.protocol === 'https:' });
+  }
+
+  const response = arabic ? await next(new URL(locals.path + url.search, url)) : await next();
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'same-origin');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (!import.meta.env.DEV) headers.set('Content-Security-Policy', CSP);
+  if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if (inApp || isApi) headers.set('Cache-Control', headers.get('Cache-Control') ?? 'no-store');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+});
