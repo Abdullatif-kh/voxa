@@ -153,5 +153,6 @@ The code is under the [MIT licence](LICENSE). The sample scans and the models ke
 ## Authors
 
 - **Abdullatif Al-Khanbashi**
-- **Taha**
+- **Taha Alshatiri**
 - **Abdulkarim Aljandabi**
+- **Kayed Alharthi**
