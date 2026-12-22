@@ -1,0 +1,65 @@
+# 5. Test plan
+
+Three kinds of checks. The first two run by themselves. The third needs eyes.
+
+| Layer | Where | What it proves | Run it |
+|---|---|---|---|
+| Unit | [`tests/unit`](../../tests/unit) | Scans are rebuilt correctly, measurements are right, saved results follow the contract | `npm test` |
+| Whole site | [`tests/api`](../../tests/api) | Accounts, privacy between hospitals, uploads, signing, models | `npm run dev`, then `npm run test:api` |
+| Model server | [`models/tests`](../../models/tests) | The Python side of the contract, and the brain model's orientation | `python -m pytest` in `models` |
+| Browser | Checklist below | Layout, reading, touch, both languages | By hand |
+
+The tests build their own small DICOM files, so the repository holds no private scan.
+
+## Each requirement and its check
+
+| Requirement | Check | Layer |
+|---|---|---|
+| FR-01, FR-02 | Sign-up, a wrong code, the right code. Nothing opens before the email is confirmed | Site |
+| FR-03 | A doctor joins by invitation, and the link works once | Site |
+| FR-04 | A doctor cannot do what an admin does | Site |
+| FR-05 | A new password signs out the old devices. A wrong password and an unknown email look the same | Site |
+| FR-06, FR-16, FR-19, FR-28 | Plan, search, rename, delete, activity log | Browser |
+| FR-07 | DICOM order, spacing, position and window. Files that are cut short are refused | Unit |
+| FR-08 | No name, number or free text from the original stays in the new file | Unit |
+| FR-09, FR-31 | Length, angle, area and value, on pixels that are not square | Unit |
+| FR-09, FR-32, FR-33 | Marks on and off, keys, planes, compare, MIP, play, 3D, button notes | Browser |
+| FR-10 to FR-13 | A connected model answers, fails, and sends nonsense. The doctor answers it | Site |
+| FR-14 | The draft leaves out a model the doctor disagreed with, and includes measurements | Unit |
+| FR-15, FR-27 | No signature without a health file. Nothing changes after signing | Site |
+| FR-17 | Wrong key, private address, and a key that never appears on a page | Site |
+| FR-18 | How often doctors agree | Browser |
+| FR-20 | The demo is private, and cannot store scans | Site |
+| FR-21 to FR-26 | A file is created and found by its number, only inside its hospital | Site |
+| FR-24, NFR-06 | Another hospital gets "not found" on every route | Site |
+| FR-29 | Deleting a health file | Browser |
+| FR-30 | CT, MRI and X-ray are recognised, and a report is written with no model | Unit |
+| NFR-07 | Callback links work once. Guessed scan links are refused | Site |
+| NFR-09 | The same shapes on both sides of the Model API | Site, Model server |
+
+## Browser checklist
+
+Every page, at 375, 820 and 1440 pixels wide, in English and Arabic:
+
+- [ ] Nothing is wider than the screen
+- [ ] No text under 14 px, and no button under 40 px on a phone
+- [ ] No error in the console
+- [ ] Arabic reads from the right, and scans, numbers and codes keep their direction
+- [ ] The main button is easy to find
+
+With a real CT folder:
+
+- [ ] The number of slices, the pixel size and the values match another DICOM viewer
+- [ ] A measurement is still there after the page is opened again
+- [ ] The report prints on white paper, without buttons
+
+## Compared with another reader
+
+One chest CT of 87 DICOM files (LIDC-IDRI, case 0078) was opened in Voxa and in [pydicom](https://pydicom.github.io). All 87 slices had the same values. Twelve of its slices were then compressed again in four ways:
+
+| Compression | Result |
+|---|---|
+| RLE | Identical |
+| JPEG 2000, lossless | Identical |
+| JPEG-LS, lossless | Identical |
+| JPEG Lossless | Identical, except the last corner pixel in 2 of the 12 slices |

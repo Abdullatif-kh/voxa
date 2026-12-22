@@ -11,21 +11,21 @@ flowchart LR
   admin([Hospital admin])
   engineer([Model engineer])
   model([Model server])
-  patient([Patient])
+  person([The person<br/>in the scan])
 
   subgraph voxa [Voxa]
     demo(Try the demo)
     signup(Sign up a hospital or a doctor)
     upload(Upload a scan)
-    link(Link the scan to a patient)
+    link(Link the scan to a health file)
     ask(Ask a model for its opinion)
     again(Ask again with another version)
     answer(Agree or disagree)
     sign(Sign the report)
-    file(Open a patient file)
+    file(Open a health file)
     team(Manage doctors)
     connect(Connect a model)
-    erase(Delete a patient file)
+    erase(Delete a health file)
     watch(See the activity log)
   end
 
@@ -37,11 +37,11 @@ flowchart LR
   admin --- team & connect & erase & watch
   engineer --- connect
   ask --- model
-  erase --- patient
+  erase --- person
 ```
 
 An admin is also a doctor, so an admin can do everything a doctor can.
-The patient never signs in. The patient appears here because every use case that touches their data must protect them.
+The person in the scan never signs in. They appear here because every use case that touches their data must protect them.
 
 ## UC-1: Read a scan
 
@@ -56,7 +56,7 @@ The patient never signs in. The patient appears here because every use case that
 **Main path**
 
 1. The doctor drops the files on the start screen.
-2. The browser reads them, removes the patient's details, and works out the kind of scan.
+2. The browser reads them, removes personal details, and works out the kind of scan.
 3. The doctor checks the guess and presses **Read this scan**.
 4. The model answers. The doctor sees the scan and the opinion side by side.
 5. The doctor chooses *agree*, *partly* or *disagree*, and can write a note.
@@ -64,23 +64,23 @@ The patient never signs in. The patient appears here because every use case that
 **Other paths**
 
 - 2a. The file cannot be read. Voxa says why and what to try, and nothing is uploaded.
-- 3a. No model is connected for this kind of scan. The scan is still saved and can be viewed. Voxa never invents an opinion.
+- 3a. No model is connected for this kind of scan. The scan is still saved, and the doctor can view it, measure it and write the report. Voxa never invents an opinion.
 - 4a. The model server is asleep or fails. The case shows the failure in plain words with **Try again**.
 - 4b. The doctor wants another view. They pick another version, and both opinions stay in the case.
 
-## UC-2: Link a scan to a patient
+## UC-2: Link a scan to a health file
 
 | | |
 |---|---|
 | **Actor** | Doctor |
-| **Goal** | Put the scan in the right patient's file |
+| **Goal** | Put the scan in the right person's file |
 | **Before** | The case exists and is not signed |
-| **After** | The scan appears in the patient file, for every doctor in the hospital |
+| **After** | The scan appears in the health file, for every doctor in the hospital |
 | **Covers** | FR-21, FR-22, FR-26, FR-27 |
 
 **Main path**
 
-1. In the case, the doctor presses **Add patient** and types a file number.
+1. In the case, the doctor presses **Add health file** and types a file number.
 2. Voxa shows matching files as they type.
 3. The doctor picks one. The scan joins that file.
 
@@ -97,26 +97,27 @@ The patient never signs in. The patient appears here because every use case that
 |---|---|
 | **Actor** | Doctor of the case |
 | **Goal** | A final report under the doctor's name |
-| **Before** | At least one opinion, and a linked patient |
+| **Before** | The scan is linked to a health file |
 | **After** | The report and the whole case are locked |
 | **Covers** | FR-14, FR-15, FR-27 |
 
 **Main path**
 
-1. The doctor opens the report. A draft is already written from the opinion and the doctor's answer.
+1. The doctor opens the report. A draft is already written from the opinion, the doctor's answer and the doctor's measurements.
 2. The doctor edits it and presses **Sign**.
 3. Voxa asks once more, then locks the case. The report can be printed or saved as PDF.
 
 **Other paths**
 
-- 2a. The scan has no patient. Voxa asks for the file number in the same place, then continues.
+- 2a. The scan has no health file. Voxa asks for the file number in the same place, then continues.
+- 2b. A `[blank]` from the draft is still in the text. Voxa points to it and does not sign.
 
-## UC-4: Follow a patient over time
+## UC-4: Follow a person over time
 
 | | |
 |---|---|
 | **Actor** | Any doctor in the hospital |
-| **Goal** | See everything about one patient in one place |
+| **Goal** | See everything about one person in one place |
 | **After** | The visit to the file is in the activity log |
 | **Covers** | FR-23, FR-24, FR-28 |
 

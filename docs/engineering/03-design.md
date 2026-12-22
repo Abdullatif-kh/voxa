@@ -26,12 +26,12 @@ The website and the model are separate on purpose. The website is small, always 
 | Astro with plain TypeScript, no UI framework | Pages arrive ready to read, with little JavaScript | Interactive parts are written by hand |
 | D1 (SQLite) | The data is relational, and it needs no server | One write at a time, fine at this size |
 | Results come back by callback | A model can take minutes, longer than a web request should stay open | The page has to ask if the answer is ready |
-| DICOM is rewritten in the browser | Only pixels and sizes leave the computer. What is not sent cannot leak | Compressed DICOM is refused with a clear message |
+| DICOM is rewritten in the browser | Only pixels and sizes leave the computer. What is not sent cannot leak | The browser has to open every kind of compression itself. Rare ones are refused with a clear message |
 | Recorded results for the open samples | The demo is instant and needs no GPU, and the numbers are real | They cannot be used for a real upload, by design |
 
 ## Classes
 
-The words used in the code, in the database and on the screens are the same.
+The code and the database use the same words. Screens use them too, except `Patient`: see [the words we chose](04-interface.md#the-words-we-chose).
 
 ```mermaid
 classDiagram
@@ -139,7 +139,7 @@ erDiagram
   }
 ```
 
-Full definition: [`migrations/0001_init.sql`](../../migrations/0001_init.sql). There is no column for a patient's name.
+Full definition: [`migrations/0001_init.sql`](../../migrations/0001_init.sql). There is no column for a person's name.
 
 ## Sequence: reading a scan
 
@@ -171,7 +171,7 @@ sequenceDiagram
   D->>V: Agree, partly or disagree
 ```
 
-## Sequence: linking a patient and signing
+## Sequence: linking a health file and signing
 
 ```mermaid
 sequenceDiagram
@@ -183,9 +183,9 @@ sequenceDiagram
   V->>DB: Search in this hospital only
   DB-->>D: Matching files, or "create a new file"
   D->>V: Confirms
-  V->>DB: Find or create the patient, link the case
+  V->>DB: Find or create the health file, link the case
   D->>V: Signs the report
-  alt No patient linked
+  alt No health file linked
     V-->>D: Asks for the file number
   else Linked
     V->>DB: Save, sign and lock
@@ -202,11 +202,12 @@ stateDiagram-v2
   Reading --> Answered: result arrives
   Reading --> Failed: error, or 30 minutes pass
   Failed --> Reading: try again
+  Waiting --> Signed: read without a model
   Answered --> Reading: another version
   Answered --> Decided: doctor agrees or disagrees
   Decided --> Reading: another version
-  Decided --> Signed: patient linked, report signed
-  Answered --> Signed: patient linked, report signed
+  Decided --> Signed: file linked, report signed
+  Answered --> Signed: file linked, report signed
   Signed --> [*]: locked
 ```
 
@@ -220,15 +221,40 @@ stateDiagram-v2
 
 One function, [`getCase`](../../src/lib/cases.ts), decides this for every page and API route.
 
-## Protecting the patient
+## The scan viewer
+
+A radiologist should not have to learn it. It behaves like the programs hospitals already use.
+
+| Habit | In Voxa |
+|---|---|
+| Left button | The chosen tool. Window and level by default |
+| Right button, or `Ctrl` and wheel | Zoom |
+| Middle button | Move |
+| Wheel, arrows, Page Up and Down | Slices |
+| `1` to `5` on a CT | Soft tissue, lung, liver, bone, brain |
+| Double-click on a plane | Enlarge it, and go back |
+| Two fingers on a phone | Zoom and move |
+
+**From DICOM to pixels.** The browser groups the files by series, sorts slices by their real position in space (not by file name or number), opens the compression, applies slope and intercept, and builds one volume in millimetres. CT values stay in Hounsfield units. Then it writes a new NIfTI file, or a 16-bit PNG for a single picture. That new file is the only thing sent.
+
+**Large scans.** Files over 20 MB are sent in parts, up to 1 GB.
+
+**Known limits**
+
+- Colour images, video and enhanced multi-frame files with a rare compression are refused with a message.
+- On an X-ray without a calibrated pixel size, lengths come from the detector, so an object far from it looks larger than it is.
+- Slices of a tilted scan are stacked without correcting the tilt.
+- In JPEG Lossless files, the last corner pixel of some slices can be wrong. Every other pixel is exact.
+
+## Protecting the person
 
 | Risk | What Voxa does |
 |---|---|
-| The patient's name leaves the hospital inside a DICOM file | The browser builds a new file from the pixels alone |
+| The person's name leaves the hospital inside a DICOM file | The browser builds a new file from the pixels alone |
 | The name is in the file name | The file name is dropped, and the server makes its own |
-| A scan lands in the wrong file | The doctor sees "new" or "existing" before confirming, and signing needs a linked patient |
-| Someone looks through patient files | Each visit is in the activity log |
+| A scan lands in the wrong file | The doctor sees "new" or "existing" before confirming, and signing needs a linked file |
+| Someone looks through health files | Each visit is in the activity log |
 | A signed report changes later | The database refuses it, not only the button |
 | The model is wrong | The opinion is never final. The doctor answers it, and both stay in the case |
-| The patient asks to be forgotten | An admin deletes the file, its scans and results together |
+| The person asks to be forgotten | An admin deletes the file, its scans and results together |
 | Text burned into the picture itself | Voxa cannot see it. The upload screen asks the doctor to check |

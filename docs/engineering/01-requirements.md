@@ -37,8 +37,8 @@ Priority: **M** must have, **S** should have.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-07 | A doctor can upload DICOM, NIfTI, PNG or JPEG, or start from an open sample scan | M |
-| FR-08 | Patient names and ID numbers are removed from DICOM files in the browser, before upload | M |
-| FR-09 | A doctor can scroll slices, zoom, change contrast, and show or hide each region | M |
+| FR-08 | Names and ID numbers are removed from DICOM files in the browser, before upload | M |
+| FR-09 | A doctor can scroll slices, zoom, move and change the window with the same mouse habits as hospital viewers, and show or hide each region | M |
 | FR-10 | A doctor can choose which model and which version reads the scan | M |
 | FR-11 | The model's opinion shows measurements, scores and regions in plain words | M |
 | FR-12 | A doctor can run the same scan again with another version, and compare the answers | M |
@@ -46,20 +46,24 @@ Priority: **M** must have, **S** should have.
 | FR-14 | Voxa drafts a report from the opinion. The doctor edits and signs it, then prints it or saves it as PDF | M |
 | FR-15 | A signed report cannot be changed | M |
 | FR-16 | A doctor can find, rename and delete their past cases | M |
+| FR-30 | A doctor can open a full CT, MRI or X-ray study, not only the exams a model reads, and finish a report with no model at all | M |
+| FR-31 | A doctor can measure length, angle, area and the value at a point. Measurements are saved with the case and copied into the report | M |
+| FR-32 | A volume can be seen in three linked planes, as thick slices (MIP), as solid shapes, and beside its other series | S |
+| FR-33 | Every viewer button says what it does when the mouse rests on it, with its key | M |
 
-### Patients
+### People and their files
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-21 | A doctor can upload first and link the scan to a patient afterwards. No patient form stands before the upload | M |
-| FR-22 | A doctor links a scan by typing a file number or code. If it is new, the patient file is created in the same step | M |
-| FR-23 | A patient file gathers every scan, opinion and report of that patient, for all doctors of the same hospital | M |
-| FR-24 | A colleague can read a case in the patient file, but only its own doctor can change or sign it | M |
-| FR-25 | A patient file holds a number or code, and never asks for a name during the trial | M |
-| FR-26 | While linking, the doctor sees if the code is a new file or an existing one, so a typing mistake does not land on the wrong patient | M |
-| FR-27 | A report cannot be signed until its scan is linked to a patient. After signing, the link is locked too | M |
-| FR-28 | Opening a patient file is recorded in the activity log | M |
-| FR-29 | An admin can delete a patient file with all its scans, when the patient asks for it | M |
+| FR-21 | A doctor can upload first and link the scan to a health file afterwards. No form stands before the upload | M |
+| FR-22 | A doctor links a scan by typing a file number or code. If it is new, the health file is created in the same step | M |
+| FR-23 | A health file gathers every scan, opinion and report of one person, for all doctors of the same hospital | M |
+| FR-24 | A colleague can read a case in the health file, but only its own doctor can change or sign it | M |
+| FR-25 | A health file holds a number or code, and never asks for a name during the trial | M |
+| FR-26 | While linking, the doctor sees if the code is a new file or an existing one, so a typing mistake does not land in the wrong file | M |
+| FR-27 | A report cannot be signed until its scan is linked to a health file. After signing, the link is locked too | M |
+| FR-28 | Opening a health file is recorded in the activity log | M |
+| FR-29 | An admin can delete a health file with all its scans, when the person asks for it | M |
 
 ### Models and administration
 
@@ -90,7 +94,7 @@ Priority: **M** must have, **S** should have.
 
 - Diagnosis without a doctor. Voxa is not a medical device and has no regulatory clearance.
 - Real payments.
-- A direct link to hospital systems (PACS, HL7, FHIR). Each hospital needs its own integration, so this is a later phase. The patient table already has a place for the outside system's ID.
+- A direct link to hospital systems (PACS, HL7, FHIR). Each hospital needs its own integration, so this is a later phase. The `patients` table already has a place for the outside system's ID.
 - Training models.
 
 ## Acceptance
