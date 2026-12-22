@@ -1,0 +1,6 @@
+---
+import { translator } from '~/lib/i18n';
+interface Props { class?: string }
+const t = translator(Astro.locals.lang);
+---
+<button type="button" data-demo class:list={['btn', Astro.props.class]}><slot>{t('Try it now', 'جرّبه الآن')}</slot></button>

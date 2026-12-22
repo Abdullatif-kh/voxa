@@ -1,0 +1,29 @@
+---
+import Empty from '~/components/Empty.astro';
+import Icon from '~/components/Icon.astro';
+import Search from '~/components/Search.astro';
+import App from '~/layouts/App.astro';
+import { formatDate, localPath, translator } from '~/lib/i18n';
+import { patientsOf } from '~/lib/lists';
+const { lang } = Astro.locals;
+const t = translator(lang);
+const q = Astro.url.searchParams.get('q') ?? '';
+const patients = await patientsOf(Astro.locals.user!.hospitalId, q);
+const scans = (n: number) => (n === 1 ? t('1 scan', 'أشعة واحدة') : n === 2 ? t('2 scans', 'أشعتان') : t(`${n} scans`, `${n} أشعات`));
+---
+<App title={t('Patients', 'المرضى')} active="patients">
+  <h1 class="text-3xl sm:text-4xl">{t('Patients', 'المرضى')}</h1>
+  {(q || patients.length > 0) && <Search label={t('Search by file number', 'ابحث برقم الملف')} value={q} />}
+  {patients.length ? (
+    <ul class="mt-4 grid gap-2">
+      {patients.map((x) => (
+        <li><a href={localPath(lang, `/app/patients/${x.id}`)} class="flex min-h-18 items-center gap-4 rounded-xl px-5 shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-paper">
+          <bdi class="flex-1 text-lg font-medium">{x.code}</bdi>
+          <span class="text-end text-sm"><span class="block">{scans(x.scans)}</span>{x.latest && <span class="block text-muted">{formatDate(lang, x.latest)}</span>}</span>
+          <Icon name="next" size={20} class="text-muted" />
+        </a></li>
+      ))}
+    </ul>
+  ) : q ? <Empty title={t('No file with this number', 'لا يوجد ملف بهذا الرقم')} />
+    : <Empty title={t('No patient files yet', 'لا توجد ملفات مرضى بعد')} text={t('A file is created when you add a patient to a scan.', 'يُنشأ الملف عندما تضيف مريضًا إلى أشعة.')}><a href={localPath(lang, '/app')} class="btn btn-main">{t('Read a scan', 'اقرأ أشعة')}</a></Empty>}
+</App>

@@ -1,7 +1,8 @@
 /** The Voxa Model API, version 1. The Python side of it is models/voxa_models/contract.py. */
 import { z } from 'zod';
+import { TASK_IDS } from './tasks';
 
-const task = z.enum(['brain_mri', 'mammogram', 'lumbar_mri']);
+const task = z.enum(TASK_IDS);
 const short = z.string().min(1).max(80);
 
 export const Health = z.object({

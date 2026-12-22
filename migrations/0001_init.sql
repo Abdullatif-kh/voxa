@@ -60,7 +60,7 @@ CREATE TABLE models (
   hospital_id TEXT NOT NULL REFERENCES hospitals (id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   version TEXT NOT NULL,
-  task TEXT NOT NULL CHECK (task IN ('brain_mri', 'mammogram', 'lumbar_mri')),
+  task TEXT NOT NULL CHECK (task IN ('brain_mri', 'ct', 'mammogram', 'lumbar_mri', 'mri', 'xray')),
   base_url TEXT NOT NULL,
   key_encrypted TEXT NOT NULL,
   roles TEXT NOT NULL,     -- JSON array
@@ -87,8 +87,9 @@ CREATE TABLE cases (
   doctor_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   patient_id TEXT REFERENCES patients (id) ON DELETE SET NULL,
   title TEXT NOT NULL,
-  task TEXT NOT NULL CHECK (task IN ('brain_mri', 'mammogram', 'lumbar_mri')),
+  task TEXT NOT NULL CHECK (task IN ('brain_mri', 'ct', 'mammogram', 'lumbar_mri', 'mri', 'xray')),
   sample TEXT,             -- key of an open sample scan, or NULL for an upload
+  marks TEXT NOT NULL DEFAULT '[]', -- JSON array of the doctor's measurements
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );

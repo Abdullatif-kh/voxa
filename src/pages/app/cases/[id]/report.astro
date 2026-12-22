@@ -1,0 +1,117 @@
+---
+import Icon from '~/components/Icon.astro';
+import Logo from '~/components/Logo.astro';
+import App from '~/layouts/App.astro';
+import { getCase, getRuns } from '~/lib/cases';
+import { one } from '~/lib/db';
+import { formatDate, localPath, translator } from '~/lib/i18n';
+import { TASKS } from '~/lib/tasks';
+const { lang } = Astro.locals;
+const t = translator(lang);
+const user = Astro.locals.user!;
+const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
+if (!item) return Astro.rewrite('/404');
+const runs = (await getRuns(item.id)).filter((r) => r.status === 'done');
+const run = [...runs].reverse().find((r) => r.verdict) ?? runs.at(-1);
+const report = await one<{ body: string; signed_by: string | null; signed_at: number | null }>('SELECT body, signed_by, signed_at FROM reports WHERE case_id = ?', item.id);
+const mine = item.doctor_id === user.id;
+if (!report && !mine) return Astro.redirect(localPath(lang, `/app/cases/${item.id}`));
+const signed = report?.signed_at;
+const marks = JSON.parse(item.marks) as { text: string; series: string; plane: string; slice: number }[];
+const PLANES: Record<string, [string, string]> = { axial: ['axial', 'محوري'], coronal: ['coronal', 'إكليلي'], sagittal: ['sagittal', 'سهمي'] };
+const edit = mine && !signed;
+const data = { id: item.id, task: item.task, title: item.title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code, drafted: Boolean(report) };
+---
+<App title={t('Report', 'التقرير')} active="cases" caseId={item.id}>
+  <div class="mx-auto max-w-3xl">
+    <a href={localPath(lang, `/app/cases/${item.id}`)} class="no-print inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Back to the scan', 'العودة إلى الأشعة')}</a>
+    <article class="report mt-2 rounded-2xl bg-white p-6 sm:p-12">
+      <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-ink pb-6">
+        <div><h1 class="text-3xl">{item.title}</h1><p class="mt-1 text-muted">{user.hospitalName}</p></div>
+        <Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} />
+      </header>
+      <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">
+        <div><dt class="text-sm text-muted">{t('Patient file', 'ملف المريض')}</dt><dd class="font-medium">{edit
+          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{item.patient_code ?? t('Add patient', 'أضف المريض')}</bdi></button>
+          : <bdi>{item.patient_code ?? t('Not linked', 'غير مرتبط')}</bdi>}</dd></div>
+        <div><dt class="text-sm text-muted">{t('Date', 'التاريخ')}</dt><dd class="font-medium sm:py-2">{formatDate(lang, item.created_at)}</dd></div>
+        <div><dt class="text-sm text-muted">{t('Doctor', 'الطبيب')}</dt><dd class="font-medium sm:py-2">{item.doctor_name}</dd></div>
+      </dl>
+      {edit
+        ? <textarea id="body" class="report-body" maxlength="20000" aria-label={t('Report text', 'نص التقرير')}>{report?.body}</textarea>
+        : <div class="whitespace-pre-line">{report?.body}</div>}
+      <footer class="mt-8 border-t-[1.5px] border-line pt-5 text-sm text-muted">
+        {signed && <p class="mb-3 text-base font-medium text-ink">{t(`Signed by ${report!.signed_by}, ${formatDate(lang, signed, true)}`, `وقّعه ${report!.signed_by}، ${formatDate(lang, signed, true)}`)}</p>}
+        {run && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيًا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
+      </footer>
+    </article>
+    <div class="no-print sticky bottom-20 z-20 mt-4 flex gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1.5px_var(--color-line),0_10px_30px_rgb(11_18_32/0.12)] lg:bottom-4">
+      {edit && <button id="sign" type="button" class="btn btn-main flex-1">{t('Sign the report', 'وقّع التقرير')}</button>}
+      <button id="print" type="button" class:list={['btn', edit ? 'btn-quiet' : 'btn-main flex-1']}><Icon name="print" />{edit ? <span class="max-sm:sr-only">{t('Print', 'طباعة')}</span> : t('Print or save as PDF', 'اطبع أو احفظ PDF')}</button>
+    </div>
+  </div>
+  <script type="application/json" id="data" set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />
+</App>
+<style>
+  .report { box-shadow: 0 0 0 1.5px var(--color-line); }
+  .report-body { inline-size: 100%; resize: none; overflow: hidden; border-radius: 0.5rem; padding: 0.75rem; margin-inline: -0.75rem; box-sizing: content-box; max-inline-size: 100%; background: var(--color-paper); line-height: 1.75; field-sizing: content; min-block-size: 20rem; }
+  @media print {
+    .report { box-shadow: none; padding: 0; }
+    .report-body { background: none; padding: 0; margin: 0; }
+    .report :global(#patient) { display: inline !important; color: inherit; }
+  }
+</style>
+<script>
+  import { askPatient, confirmDialog } from '~/client/dialogs';
+  import { api, busy, t, toast } from '~/client/dom';
+  import type { ModelResult } from '~/lib/contract';
+  import { draftReport } from '~/lib/summary';
+  import type { Task } from '~/lib/tasks';
+
+  const data = JSON.parse(document.getElementById('data')!.textContent!) as { id: string; task: Task; title: string; run?: string; marks: { text: string; where: string }[]; verdict: 'agree' | 'partly' | 'disagree' | null; note: string; patient: string | null; drafted: boolean };
+  const body = document.getElementById('body') as HTMLTextAreaElement | null;
+  document.getElementById('print')!.addEventListener('click', () => print());
+
+  if (body) {
+    const grow = () => { body.style.blockSize = 'auto'; body.style.blockSize = `${body.scrollHeight}px`; };
+    if (!data.drafted) body.value = draftReport({ ...data, result: data.run ? await api<ModelResult>('GET', `/api/runs/${data.run}/result`) : null }, t);
+    grow();
+    let timer = 0;
+    let unsaved = false;
+    const save = async () => {
+      clearTimeout(timer);
+      if (!unsaved || !body.value.trim()) return;
+      unsaved = false;
+      await api('PUT', `/api/cases/${data.id}/report`, { body: body.value }).catch(() => (unsaved = true));
+    };
+    body.addEventListener('input', () => { grow(); unsaved = true; clearTimeout(timer); timer = window.setTimeout(save, 900); });
+    body.addEventListener('blur', save);
+    addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
+
+    const link = async () => {
+      const code = await askPatient();
+      if (!code) return false;
+      await api('PATCH', `/api/cases/${data.id}`, { patient: code });
+      data.patient = code;
+      document.getElementById('patient-name')!.textContent = code;
+      return true;
+    };
+    document.getElementById('patient')!.addEventListener('click', () => void link());
+    const sign = document.getElementById('sign') as HTMLButtonElement;
+    sign.addEventListener('click', () => busy(sign, async () => {
+      if (/\[[^\]]+\]/.test(body.value)) {
+        toast(t('Finish the parts in [brackets] first.', 'أكمل الأجزاء التي بين [قوسين] أولًا.'));
+        const at = body.value.indexOf('[');
+        body.focus();
+        body.setSelectionRange(at, body.value.indexOf(']', at) + 1);
+        return;
+      }
+      if (!data.patient && !(await link())) return;
+      if (!(await confirmDialog(t('Sign this report?', 'توقيع هذا التقرير؟'), t(`It goes into file ${data.patient}. After signing, nothing can be changed.`, `سيُحفظ في الملف ${data.patient}. بعد التوقيع لا يمكن تغيير أي شيء.`), t('Sign', 'وقّع')))) return;
+      clearTimeout(timer);
+      unsaved = false;
+      await api('PUT', `/api/cases/${data.id}/report`, { body: body.value, sign: true });
+      location.reload();
+    }));
+  }
+</script>

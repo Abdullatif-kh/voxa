@@ -1,0 +1,73 @@
+---
+import Base from './Base.astro';
+import Icon from '~/components/Icon.astro';
+import Logo from '~/components/Logo.astro';
+import { all } from '~/lib/db';
+import { localPath, translator } from '~/lib/i18n';
+interface Props { title: string; wide?: boolean; active?: 'new' | 'cases' | 'patients' | 'hospital' | 'account'; caseId?: string }
+const { title, active, caseId, wide } = Astro.props;
+const { lang, path } = Astro.locals;
+const user = Astro.locals.user!;
+const t = translator(lang);
+const p = (to: string) => localPath(lang, to);
+const recent = await all<{ id: string; title: string; code: string | null; signed: number | null }>(
+  `SELECT c.id, c.title, p.code, r.signed_at AS signed FROM cases c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
+   WHERE c.doctor_id = ? ORDER BY c.updated_at DESC LIMIT 12`, user.id);
+const hospital = user.role === 'admin';
+const tabs = [
+  ['new', '/app', 'plus', t('New scan', 'أشعة جديدة')],
+  ['cases', '/app/cases', 'file', t('Scans', 'الأشعات')],
+  ['patients', '/app/patients', 'people', t('Patients', 'المرضى')],
+  hospital ? ['hospital', '/app/hospital', 'hospital', user.hospitalKind === 'hospital' ? t('Hospital', 'المستشفى') : t('Workspace', 'المساحة')] : ['account', '/app/account', 'user', t('Account', 'الحساب')],
+] as const;
+---
+<Base title={`${title} · Voxa`} noindex>
+  <div class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+    <aside class="no-print sticky top-0 hidden h-dvh flex-col bg-paper px-4 pt-6 pb-4 lg:flex">
+      <a href={p('/app')} class="px-3" aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} /></a>
+      <a href={p('/app')} class:list={['btn mt-7 justify-start px-4', active === 'new' ? 'btn-ink' : 'btn-quiet bg-white']}><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
+      <nav class="mt-3 grid" aria-label={t('Main', 'الرئيسية')}>
+        {tabs.filter(([id]) => id === 'patients' || id === 'hospital').map(([id, href, icon, name]) => (
+          <a href={p(href)} class:list={['side-link', active === id && 'is-on']}><Icon name={icon} />{name}</a>
+        ))}
+      </nav>
+      <div class="mt-6 flex min-h-0 flex-1 flex-col">
+        <a href={p('/app/cases')} class="flex min-h-11 items-center justify-between px-3 text-sm text-muted hover:text-ink">{t('Recent scans', 'آخر الأشعات')}<Icon name="next" size={18} /></a>
+        <ul class="min-h-0 overflow-y-auto">
+          {recent.map((c) => (
+            <li><a href={p(`/app/cases/${c.id}`)} class:list={['side-link', caseId === c.id && 'is-on']} aria-current={caseId === c.id ? 'page' : undefined}>
+              <span class="min-w-0 flex-1 truncate">{c.title}</span>
+              {c.code && <bdi class="text-sm text-muted">{c.code}</bdi>}
+            </a></li>
+          ))}
+        </ul>
+      </div>
+      <a href={p('/app/account')} class:list={['side-link mt-3', active === 'account' && 'is-on']}>
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-film font-medium">{user.name.replace(/^(dr\.?|د\.?)\s*/i, '').charAt(0).toUpperCase()}</span>
+        <span class="min-w-0"><span class="block truncate leading-5">{user.name}</span><span class="block truncate text-sm leading-5 text-muted">{user.hospitalName}</span></span>
+      </a>
+    </aside>
+
+    <div class="flex min-w-0 flex-col pb-20 lg:pb-0">
+      {user.isDemo && (
+        <div class="no-print flex flex-wrap items-center justify-center gap-x-4 bg-film px-4 py-1 text-center text-sm">
+          <span class="py-2">{t('You are in a private demo. It is deleted after a day.', 'أنت في تجربة خاصة بك، وتُحذف بعد يوم.')}</span>
+          <a href={p('/signup')} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{t('Create an account', 'أنشئ حسابًا')}</a>
+        </div>
+      )}
+      <header class="no-print flex h-16 items-center justify-between px-4 lg:hidden">
+        <a href={p('/app')} aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-7' : 'h-5'} /></a>
+        <a href={p('/app/account')} class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Account', 'الحساب')}><Icon name="user" /></a>
+      </header>
+      <main id="main" class:list={['mx-auto w-full flex-1 px-4 pb-10 sm:px-8 lg:py-8', wide ? 'lg:px-6' : 'max-w-5xl']}><slot /></main>
+    </div>
+
+    <nav class="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t-[1.5px] border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t('Main', 'الرئيسية')}>
+      {tabs.map(([id, href, icon, name]) => (
+        <a href={p(href)} class:list={['flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm', active === id ? 'font-medium text-ink' : 'text-muted']} aria-current={path === href ? 'page' : undefined}>
+          <span class:list={['grid h-7 w-12 place-items-center rounded-lg', active === id && 'bg-film']}><Icon name={icon} /></span>{name}
+        </a>
+      ))}
+    </nav>
+  </div>
+</Base>

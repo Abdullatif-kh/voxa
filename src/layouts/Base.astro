@@ -1,0 +1,39 @@
+---
+import '~/styles/global.css';
+import { localPath, translator } from '~/lib/i18n';
+interface Props { title: string; description?: string; bodyClass?: string; noindex?: boolean }
+const { title, description, bodyClass, noindex } = Astro.props;
+const { lang, path } = Astro.locals;
+const t = translator(lang);
+const about = description ?? t('Voxa gives doctors a second opinion on scans, from an AI model their hospital controls.', 'فوكسا يعطي الأطباء رأيًا ثانيًا في الأشعة، من نموذج ذكاء اصطناعي يتحكم به المستشفى.');
+const origin = Astro.url.origin;
+---
+<!doctype html>
+<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={about} />
+    <meta name="theme-color" content="#bbd6f8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={lang === 'ar' ? '/fonts/alexandria-arabic-500.woff2' : '/fonts/geologica-latin-500.woff2'} as="font" type="font/woff2" crossorigin />
+    {noindex ? <meta name="robots" content="noindex" /> : (
+      <Fragment>
+        <link rel="canonical" href={origin + localPath(lang, path)} />
+        <link rel="alternate" hreflang="en" href={origin + path} />
+        <link rel="alternate" hreflang="ar" href={origin + localPath('ar', path)} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={about} />
+        <meta property="og:image" content={`${origin}/images/share.png`} />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Fragment>
+    )}
+  </head>
+  <body class={bodyClass}>
+    <slot />
+    <script>import '~/client/tips';</script>
+  </body>
+</html>

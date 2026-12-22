@@ -9,7 +9,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-Task = Literal["brain_mri", "mammogram", "lumbar_mri"]
+Task = Literal["brain_mri", "ct", "mammogram", "lumbar_mri", "mri", "xray"]
 
 
 class InputFile(BaseModel):

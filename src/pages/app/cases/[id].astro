@@ -1,0 +1,246 @@
+---
+import Icon from '~/components/Icon.astro';
+import Viewer from '~/components/Viewer.astro';
+import App from '~/layouts/App.astro';
+import { getCase, getRuns } from '~/lib/cases';
+import { all } from '~/lib/db';
+import { formatDate, localPath, translator } from '~/lib/i18n';
+import { RECORDED, TASKS } from '~/lib/tasks';
+
+const { lang } = Astro.locals;
+const t = translator(lang);
+const user = Astro.locals.user!;
+const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
+if (!item) return Astro.rewrite('/404');
+const [runs, files, models] = await Promise.all([
+  getRuns(item.id),
+  all<{ id: string; role: string; name: string }>('SELECT id, role, name FROM files WHERE case_id = ?', item.id),
+  all<{ id: string; name: string; variants: string }>('SELECT id, name, variants FROM models WHERE hospital_id = ? AND task = ? ORDER BY created_at DESC', user.hospitalId, item.task),
+]);
+const mine = item.doctor_id === user.id;
+const open = mine && !item.signed_at;
+const recorded = item.sample ? RECORDED[item.task] : undefined;
+const choices = recorded
+  ? recorded.variants.map((v) => ({ value: `recorded|${v.id}`, name: t(v.name), text: t(v.description) }))
+  : models.flatMap((m) => (JSON.parse(m.variants) as { id: string; name: string; description: string }[]).map((v) => ({ value: `${m.id}|${v.id}`, name: `${m.name}, ${v.name}`, text: v.description })));
+const p = (to: string) => localPath(lang, to);
+const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? [r.variant_name, r.variant_name]) : r.variant_name);
+const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, runs: runs.map((r) => ({ id: r.id, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : `${r.model_name}, ${nameOf(r)}` })) };
+---
+<App title={item.title} active="cases" caseId={item.id} wide>
+  <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
+    <div class="min-w-0">
+      <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 pb-3">
+        <h1 id="title" class="me-auto text-2xl">{item.title}</h1>
+        {!mine && <span class="text-sm text-muted">{item.doctor_name}</span>}
+        {open
+          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name">{item.patient_code ?? t('Add patient', 'أضف المريض')}</bdi></button>
+          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/patients/${item.patient_id}`)}><Icon name="people" size={20} /><bdi>{item.patient_code}</bdi></a>}
+        {open && (
+          <details class="menu relative">
+            <summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('More', 'المزيد')}><Icon name="more" /></summary>
+            <div class="absolute end-0 top-12 z-30 grid w-56 rounded-xl bg-white p-1.5 shadow-[0_0_0_1.5px_var(--color-line),0_16px_40px_rgb(11_18_32/0.16)]">
+              {item.patient_id && <a class="menu-item" href={p(`/app/patients/${item.patient_id}`)}>{t('Open patient file', 'افتح ملف المريض')}</a>}
+              <button type="button" class="menu-item" id="rename">{t('Rename', 'غيّر الاسم')}</button>
+              <button type="button" class="menu-item text-[#a52a0c]" id="remove">{t('Delete scan', 'احذف الأشعة')}</button>
+            </div>
+          </details>
+        )}
+      </div>
+      <Viewer id="viewer" class="h-[min(66svh,36rem)] xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]" />
+    </div>
+
+    <section class="flex flex-col xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto" aria-label={t('Opinion', 'الرأي')}>
+      <div id="pager" class="flex min-h-14 items-center gap-1 pb-3" hidden>
+        <p id="model-name" class="min-w-0 flex-1 truncate text-sm text-muted"></p>
+        <div id="pages" class="flex items-center" hidden>
+          <button type="button" id="before" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Earlier opinion', 'الرأي السابق')}><Icon name="next" class="rotate-180" /></button>
+          <span id="page" class="min-w-10 text-center text-sm tabular-nums" dir="ltr"></span>
+          <button type="button" id="after" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Later opinion', 'الرأي التالي')}><Icon name="next" /></button>
+        </div>
+      </div>
+      <div class="card flex flex-1 flex-col">
+        <div id="opinion" aria-live="polite"></div>
+
+        {open && choices.length > 0 && (
+          <details id="again" class="mt-4" open={runs.length === 0}>
+            <summary class="flex min-h-11 w-fit items-center gap-2 font-medium text-beam"><Icon name="redo" size={20} />{runs.length ? t('Ask another version', 'اسأل نسخة أخرى') : t('Choose a model', 'اختر نموذجًا')}</summary>
+            <div class="mt-1 grid gap-2">
+              {choices.map((c) => <button type="button" data-choice={c.value} class="verdict justify-between"><span><span class="block">{c.name}</span><span class="block text-sm font-normal text-muted">{c.text}</span></span><Icon name="next" size={20} /></button>)}
+            </div>
+          </details>
+        )}
+
+        <div id="answer" class="mt-6" hidden>
+          <h2 class="text-xl">{open ? t('What do you think?', 'ما رأيك؟') : t('The doctor’s answer', 'رد الطبيب')}</h2>
+          <div class="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={t('Your answer', 'ردك')}>
+            {[['agree', 'check', t('Agree', 'أوافق')], ['partly', 'half', t('Partly', 'جزئيًا')], ['disagree', 'cross', t('Disagree', 'لا أوافق')]].map(([id, icon, name]) => (
+              <button type="button" class="verdict flex-col gap-1 px-1 py-2.5 text-center text-sm" data-verdict={id} aria-pressed="false" disabled={!open}><Icon name={icon as 'check'} />{name}</button>
+            ))}
+          </div>
+          <label id="note-field" class="field mt-3" hidden={!open}><span>{t('Your reading', 'قراءتك')}</span><textarea id="note" class="input min-h-28" maxlength="4000" placeholder={t('Write what you see', 'اكتب ما تراه')} readonly={!open}></textarea></label>
+        </div>
+        {(open || item.signed_at) && <a id="report" href={p(`/app/cases/${item.id}/report`)} class="btn btn-main mt-6 w-full">{item.signed_at ? t('Open the signed report', 'افتح التقرير الموقّع') : t('Write the report', 'اكتب التقرير')}</a>}
+        {item.signed_at && <p class="mt-3 flex items-center gap-2 text-sm text-muted"><Icon name="lock" size={18} />{t(`Signed ${formatDate(lang, item.signed_at)}`, `وُقّع في ${formatDate(lang, item.signed_at)}`)}</p>}
+      </div>
+    </section>
+  </div>
+  <script type="application/json" id="data" set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />
+</App>
+<style>
+  .menu > summary { list-style: none; }
+  .menu-item { display: flex; min-block-size: 2.75rem; align-items: center; border-radius: 0.5rem; padding-inline: 0.75rem; text-align: start; }
+  .menu-item:hover { background: var(--color-paper); }
+</style>
+<script>
+  import { ask, askPatient, confirmDialog } from '~/client/dialogs';
+  import { api, busy, el, local, t, toast } from '~/client/dom';
+  import { showOpinion } from '~/client/opinion';
+  import { sampleStudy, uploadedStudy } from '~/client/study';
+  import type { Mark } from '~/client/marks';
+  import { Viewer } from '~/client/viewer';
+  import type { ModelResult } from '~/lib/contract';
+  import type { Task } from '~/lib/tasks';
+
+  interface Run { id: string; status: 'running' | 'done' | 'failed'; error: string | null; verdict: string | null; note: string; model: string }
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; sample: boolean; marks: Mark[]; open: boolean; files: { id: string; role: string; name: string }[]; runs: Run[] };
+  let saveMarks = 0;
+  const viewer = new Viewer(get('viewer'), data.task, {
+    onMarks: data.open ? (marks) => { clearTimeout(saveMarks); saveMarks = window.setTimeout(() => void api('PATCH', `/api/cases/${data.id}`, { marks }).catch((e: Error) => toast(e.message)), 500); } : undefined,
+  });
+  const opened = (async () => viewer.open(data.sample ? await sampleStudy(data.task) : uploadedStudy(data.files), data.marks))();
+  const results = new Map<string, Promise<ModelResult>>();
+  const note = get<HTMLTextAreaElement>('note');
+  const host = get('opinion');
+  let index = data.runs.length - 1;
+  let turn = 0;
+
+  const message = (title: string, text: string) => host.replaceChildren(el('h2', { class: 'opinion-title' }, title), el('p', { class: 'opinion-text' }, text));
+  const REASONS: Record<string, string> = {
+    unreachable: t('The model server did not answer. It may be asleep.', 'سيرفر النموذج لم يرد. ربما يكون متوقفًا.'),
+    bad_answer: t('The model sent an answer Voxa does not understand.', 'أرسل النموذج إجابة لا يفهمها فوكسا.'),
+  };
+
+  async function show(): Promise<void> {
+    const mine = ++turn;
+    const run = data.runs[index];
+    get('pager').hidden = !run;
+    get('answer').hidden = !run || run.status !== 'done' || (!data.open && !run.verdict);
+    if (!run) return document.querySelector('[data-choice]')
+      ? message(t('No opinion yet', 'لا يوجد رأي بعد'), t('Choose a model, or read the scan yourself and write the report.', 'اختر نموذجًا، أو اقرأ الأشعة بنفسك واكتب التقرير.'))
+      : message(t('Your reading', 'قراءتك'), t('View and measure the scan, then write the report. No AI model is connected for this exam.', 'اعرض الأشعة وقِس عليها ثم اكتب التقرير. لا يوجد نموذج مرتبط لهذا الفحص.'));
+    get('model-name').textContent = run.model;
+    get('pages').hidden = data.runs.length < 2;
+    get('page').textContent = `${index + 1} / ${data.runs.length}`;
+    get<HTMLButtonElement>('before').disabled = index === 0;
+    get<HTMLButtonElement>('after').disabled = index === data.runs.length - 1;
+    if (run.status === 'running') {
+      message(t('Reading the scan…', 'جارٍ قراءة الأشعة…'), t('This can take a few minutes. You can leave this page.', 'قد يستغرق دقائق. يمكنك مغادرة الصفحة.'));
+      await opened;
+      if (mine === turn) await viewer.setResult(null);
+      return watch(run);
+    }
+    if (run.status === 'failed') {
+      message(t('No opinion this time', 'لم يصل رأي هذه المرة'), REASONS[run.error ?? ''] ?? run.error ?? t('The model took too long.', 'تأخر النموذج كثيرًا.'));
+      const again = document.getElementById('again') as HTMLDetailsElement | null;
+      if (again) again.open = true;
+      return;
+    }
+    drawAnswer(run);
+    if (!results.has(run.id)) results.set(run.id, api<ModelResult>('GET', `/api/runs/${run.id}/result`));
+    const result = await results.get(run.id)!;
+    if (mine !== turn) return;
+    showOpinion(host, data.task, result, viewer, data.sample);
+    await opened;
+    if (mine === turn) await viewer.setResult(result);
+  }
+
+  function watch(run: Run): void {
+    const check = async () => {
+      if (data.runs[index] !== run) return;
+      const now = await api<{ status: Run['status']; error: string | null }>('GET', `/api/runs/${run.id}`).catch(() => null);
+      if (!now || now.status === 'running') return void setTimeout(check, 3000);
+      Object.assign(run, now);
+      void show();
+    };
+    setTimeout(check, 2000);
+  }
+
+  function drawAnswer(run: Run): void {
+    document.querySelectorAll<HTMLElement>('[data-verdict]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verdict === run.verdict)));
+    note.value = run.note;
+    get('note-field').hidden = data.open ? !run.verdict : !run.note;
+  }
+  const save = () => {
+    const run = data.runs[index]!;
+    return api('PUT', `/api/runs/${run.id}/opinion`, { verdict: run.verdict, note: run.note });
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach((b) =>
+    b.addEventListener('click', () => busy(b, async () => {
+      const run = data.runs[index]!;
+      const old = run.verdict;
+      run.verdict = b.dataset.verdict!;
+      drawAnswer(run);
+      try { await save(); } catch (error) { run.verdict = old; drawAnswer(run); throw error; }
+    })),
+  );
+  // The note saves itself shortly after the doctor stops typing, and always before leaving.
+  let timer = 0;
+  let unsaved = false;
+  const saveNote = async () => {
+    clearTimeout(timer);
+    if (!unsaved) return;
+    unsaved = false;
+    await save().catch(() => (unsaved = true));
+  };
+  note.addEventListener('input', () => {
+    data.runs[index]!.note = note.value;
+    unsaved = true;
+    clearTimeout(timer);
+    timer = window.setTimeout(saveNote, 900);
+  });
+  note.addEventListener('blur', saveNote);
+  document.getElementById('report')?.addEventListener('click', (e) => {
+    if (!unsaved) return;
+    e.preventDefault();
+    void saveNote().then(() => (location.href = (e.currentTarget as HTMLAnchorElement | null)?.href ?? local(`/app/cases/${data.id}/report`)));
+  });
+  addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
+
+  const turnPage = async (by: number) => { await saveNote(); index += by; void show(); };
+  get('before').addEventListener('click', () => void turnPage(-1));
+  get('after').addEventListener('click', () => void turnPage(1));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
+    b.addEventListener('click', () => busy(b, async () => {
+      await saveNote();
+      const [model, variant] = b.dataset.choice!.split('|');
+      const { id } = await api<{ id: string }>('POST', `/api/cases/${data.id}/runs`, { model, variant });
+      const now = await api<{ status: Run['status']; error: string | null }>('GET', `/api/runs/${id}`);
+      data.runs.push({ id, verdict: null, note: '', model: `${data.sample ? data.runs[0]!.model.split(', ')[0] + ', ' : ''}${b.querySelector('span span')!.textContent}`, ...now });
+      index = data.runs.length - 1;
+      (get('again') as HTMLDetailsElement).open = false;
+      await show();
+    })),
+  );
+
+  document.getElementById('patient')?.addEventListener('click', async () => {
+    const button = get('patient-name');
+    const code = await askPatient();
+    if (!code) return;
+    await api('PATCH', `/api/cases/${data.id}`, { patient: code });
+    button.textContent = code;
+  });
+  document.getElementById('rename')?.addEventListener('click', async () => {
+    const title = await ask(t('Name of this scan', 'اسم هذه الأشعة'), get('title').textContent!, 120);
+    if (!title) return;
+    await api('PATCH', `/api/cases/${data.id}`, { title });
+    get('title').textContent = title;
+  });
+  document.getElementById('remove')?.addEventListener('click', async () => {
+    if (!(await confirmDialog(t('Delete this scan?', 'حذف هذه الأشعة؟'), t('The scan, its opinions and its report are deleted for good.', 'ستُحذف الأشعة وآراؤها وتقريرها نهائيًا.'), t('Delete', 'احذف')))) return;
+    location.href = local((await api<{ next: string }>('DELETE', `/api/cases/${data.id}`)).next);
+  });
+  void show();
+</script>

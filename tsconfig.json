@@ -2,5 +2,5 @@
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist", "models"],
-  "compilerOptions": { "types": ["@cloudflare/workers-types", "astro/client"], "paths": { "~/*": ["./src/*"] } }
+  "compilerOptions": { "types": ["astro/client"], "paths": { "~/*": ["./src/*"] } }
 }

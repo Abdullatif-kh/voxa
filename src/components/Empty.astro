@@ -1,0 +1,8 @@
+---
+interface Props { title: string; text?: string }
+---
+<div class="mt-4 grid justify-items-center rounded-2xl bg-paper px-6 py-14 text-center">
+  <p class="text-xl font-medium">{Astro.props.title}</p>
+  {Astro.props.text && <p class="mt-2 max-w-md text-muted">{Astro.props.text}</p>}
+  <div class="mt-6 empty:hidden"><slot /></div>
+</div>

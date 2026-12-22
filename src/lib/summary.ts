@@ -1,0 +1,123 @@
+/** Turns a model's result into words. The case page, the demo and the report all use the same ones. */
+import type { ModelResult } from './contract';
+import { labelOf, nameOf, RECALL_LEVEL, unitOf, valueOf } from './labels';
+import type { Task, Text } from './tasks';
+
+type Say = (en: string | Text, ar?: string) => string;
+
+export const measure = (result: ModelResult, key: string) => result.measurements.find((m) => m.key === key)?.value;
+export const score = (result: ModelResult, key: string) => result.scores.find((s) => s.key === key)?.value;
+
+export interface Level { level: string; findings: string[]; focus?: string }
+
+/** The spine levels that have at least one abnormal grade. */
+export function abnormalLevels(result: ModelResult, t: Say): Level[] {
+  const levels = new Map<string, Level>();
+  for (const g of result.grades) {
+    if (!g.abnormal) continue;
+    const level = levels.get(g.level) ?? { level: g.level, findings: [], focus: result.mask?.labels.find((l) => l.label === `Disc ${g.level}`)?.key };
+    const name = t(labelOf(g.key, g.label));
+    level.findings.push(g.key === 'pfirrmann' ? t(`${name}, grade ${g.value} of 5`, `${name} درجة ${g.value} من 5`) : g.value === 'Yes' ? name : `${name}: ${t(valueOf(g.value))}`);
+    levels.set(g.level, level);
+  }
+  return [...levels.values()];
+}
+
+export function headline(task: Task, result: ModelResult, t: Say): { title: string; text: string; alert: boolean } {
+  if (task === 'brain_mri') {
+    const whole = measure(result, 'whole') ?? 0;
+    if (whole <= 0) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('The model did not mark any area.', 'لم يحدد النموذج أي منطقة.'), alert: false };
+    const width = measure(result, 'diameter');
+    return {
+      title: t('An area to review', 'منطقة تحتاج مراجعة'),
+      text: width
+        ? t(`It looks like a tumour. It fills ${whole.toFixed(0)} mL, and its bright part is ${(width / 10).toFixed(1)} cm wide.`, `تبدو كورم. حجمها ${whole.toFixed(0)} مل، وعرض جزئها المضيء ${(width / 10).toFixed(1)} سم.`)
+        : t(`It looks like a tumour and fills ${whole.toFixed(0)} mL.`, `تبدو كورم وحجمها ${whole.toFixed(0)} مل.`),
+      alert: true,
+    };
+  }
+  if (task === 'ct') {
+    const nodules = result.measurements.filter((m) => m.unit === 'mm');
+    const n = nodules.length;
+    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('Nothing was marked.', 'لم يُحدَّد أي شيء.'), alert: false };
+    const largest = Math.max(...nodules.map((m) => m.value));
+    return {
+      title: n === 1 ? t('1 nodule to review', 'عقيدة واحدة للمراجعة') : t(`${n} nodules to review`, n === 2 ? 'عقيدتان للمراجعة' : `${n} عقيدات للمراجعة`),
+      text: t(`The largest is ${largest.toFixed(0)} mm wide.`, `عرض أكبرها ${largest.toFixed(0)} مم.`),
+      alert: true,
+    };
+  }
+  if (task === 'mri' || task === 'xray') return plain(result, t);
+  if (task === 'mammogram') {
+    const cancer = score(result, 'cancer') ?? 0;
+    const limit = RECALL_LEVEL[result.model.name];
+    const shown = cancer < 0.1 ? (cancer * 100).toFixed(1) : (cancer * 100).toFixed(0);
+    if (limit === undefined) return { title: t(`Score ${shown} of 100`, `الدرجة ${shown} من 100`), text: t('A higher score means more suspicion.', 'كلما زادت الدرجة زاد الاشتباه.'), alert: false };
+    const high = cancer >= limit;
+    return {
+      title: high ? t('Suspicious', 'مشتبه بها') : t('Low suspicion', 'اشتباه منخفض'),
+      text: t(`Score ${shown} of 100. The model's authors call a patient back from ${(limit * 100).toFixed(1)}.`, `الدرجة ${shown} من 100. مطوّرو النموذج يستدعون المريضة ابتداءً من ${(limit * 100).toFixed(1)}.`),
+      alert: high,
+    };
+  }
+  const levels = abnormalLevels(result, t);
+  const n = levels.length;
+  return n
+    ? {
+        title: n === 1 ? t('1 disc to review', 'قرص واحد للمراجعة') : t(`${n} discs to review`, n === 2 ? 'قرصان للمراجعة' : `${n} أقراص للمراجعة`),
+        text: t(`Findings at ${levels.map((l) => l.level).join(', ')}.`, `ملاحظات عند ${levels.map((l) => l.level).join('، ')}.`),
+        alert: true,
+      }
+    : { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('No disc was graded as abnormal.', 'لا يوجد قرص بتقييم غير طبيعي.'), alert: false };
+}
+
+/** For exams without their own wording: how many areas and numbers the model returned. */
+function plain(result: ModelResult, t: Say): { title: string; text: string; alert: boolean } {
+  const n = result.mask?.labels.length ?? 0;
+  return n
+    ? { title: t('Marked areas', 'مناطق محددة'), text: t(`The model marked ${n}.`, `حدّد النموذج ${n}.`), alert: true }
+    : { title: t('The model answered', 'أجاب النموذج'), text: t('It marked no area.', 'لم يحدد أي منطقة.'), alert: false };
+}
+
+/** Density as the letter with the highest score. */
+export function density(result: ModelResult): string | undefined {
+  const given = result.grades.find((g) => g.key === 'density')?.value;
+  return given;
+}
+
+export interface DraftInput {
+  task: Task;
+  title: string;
+  result: ModelResult | null; // null when the doctor read the scan without a model
+  verdict: 'agree' | 'partly' | 'disagree' | null;
+  note: string;
+  marks?: { text: string; where: string }[]; // what the doctor measured
+}
+
+/** A first version of the report. The doctor edits it before signing. */
+export function draftReport({ task, title, result, verdict, note, marks = [] }: DraftInput, t: Say): string {
+  const lines: string[] = [t('Exam', 'الفحص'), title, '', t('Findings', 'النتائج')];
+  if (!result) lines.push(note || t('[Write your findings]', '[اكتب نتائجك]'));
+  else if (verdict === 'disagree') lines.push(note || t('[Write your findings]', '[اكتب نتائجك]'));
+  else {
+    if (task === 'brain_mri') {
+      if ((measure(result, 'whole') ?? 0) > 0) for (const m of result.measurements) lines.push(`- ${t(labelOf(m.key, m.label))}: ${m.value} ${t(unitOf(m.unit))}`);
+      else lines.push(t('No area was marked.', 'لم تُحدَّد أي منطقة.'));
+    } else if (task === 'mammogram') {
+      const letter = density(result);
+      if (letter) lines.push(`- ${t('Breast density', 'كثافة الثدي')}: ${letter}`);
+      lines.push(`- ${t(labelOf('cancer', 'Cancer score'))}: ${((score(result, 'cancer') ?? 0) * 100).toFixed(1)} / 100`);
+    } else if (task !== 'lumbar_mri') {
+      for (const m of result.measurements) lines.push(`- ${t(labelOf(m.key, nameOf(m.label)[t('en', 'ar') === 'ar' ? 1 : 0]))}: ${m.value} ${t(unitOf(m.unit))}`);
+      for (const s of result.scores) lines.push(`- ${t(labelOf(s.key, s.label))}: ${(s.value * 100).toFixed(1)} / 100`);
+    } else {
+      const levels = abnormalLevels(result, t);
+      if (levels.length) for (const l of levels) lines.push(`- ${l.level}: ${l.findings.join(t(', ', '، '))}`);
+      else lines.push(t('No abnormal disc.', 'لا يوجد قرص غير طبيعي.'));
+    }
+    if (note) lines.push('', note);
+  }
+  if (marks.length) lines.push('', t('Measured by the doctor', 'قياسات الطبيب'), ...marks.map((m) => `- ${m.where}: ${m.text.replace(/\n/g, ', ')}`));
+  lines.push('', t('Impression', 'الخلاصة'), t('[Write your conclusion]', '[اكتب خلاصتك]'));
+  return lines.join('\n');
+}

@@ -46,7 +46,7 @@ export async function createDemo(lang: Lang): Promise<string> {
     const id = newId('cas');
     const title = pick(...(TASKS[task].name as unknown as [string, string]));
     statements.push(
-      sql('INSERT INTO cases (id, hospital_id, doctor_id, patient_id, title, task, sample, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, hospital, doctor.id, patients[patient]!.id, title, task, TASKS[task].sample, at, at),
+      sql('INSERT INTO cases (id, hospital_id, doctor_id, patient_id, title, task, sample, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, hospital, doctor.id, patients[patient]!.id, title, task, TASKS[task].sample!, at, at),
     );
     runs.forEach((variant, i) => {
       const { id: runId, statement } = recordedRun(id, task, variant, at + i * 60_000);
@@ -60,6 +60,7 @@ export async function createDemo(lang: Lang): Promise<string> {
   add('mammogram', second, 1, now - 4 * DAY, ['single', 'ensemble'], 'partly', pick('The mass is clear in both views. I would grade it higher.', 'الكتلة واضحة في الصورتين. أرى أن درجتها أعلى.'));
   add('lumbar_mri', you, 2, now - 2 * DAY, ['reference']);
   add('mammogram', you, 1, now - DAY, ['ensemble']);
+  add('ct', you, 2, now - 5 * 3_600_000, ['reference']);
   add('brain_mri', you, 0, now - 3_600_000, ['fast']);
   statements.push(logActivity(hospital, you.name, 'signed_in'));
   await batch(statements);

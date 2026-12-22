@@ -18,6 +18,7 @@ export interface CaseRow {
   title: string;
   task: Task;
   sample: string | null;
+  marks: string;
   created_at: number;
   signed_at: number | null;
 }
@@ -84,7 +85,7 @@ export async function checkScanLimit(user: SessionUser): Promise<void> {
 }
 
 export const recordedRun = (caseId: string, task: Task, variantId: string, at = Date.now()) => {
-  const recorded = RECORDED[task];
+  const recorded = RECORDED[task]!;
   const variant = recorded.variants.find((v) => v.id === variantId) ?? recorded.variants[0]!;
   const id = newId('run');
   const statement = sql(

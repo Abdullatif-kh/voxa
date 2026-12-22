@@ -1,0 +1,8 @@
+---
+import Icon from './Icon.astro';
+interface Props { label: string; value: string }
+---
+<form class="relative mt-6" role="search">
+  <Icon name="search" class="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
+  <input class="input min-h-14 ps-13" type="search" name="q" value={Astro.props.value} placeholder={Astro.props.label} aria-label={Astro.props.label} autocomplete="off" />
+</form>

@@ -1,1 +1,233 @@
-<p>ok</p>
+---
+import DemoButton from '~/components/DemoButton.astro';
+import Icon from '~/components/Icon.astro';
+import Viewer from '~/components/Viewer.astro';
+import Site from '~/layouts/Site.astro';
+import { formatNumber, localPath, translator } from '~/lib/i18n';
+import { PLANS } from '~/lib/plans';
+import { TASKS, type Task } from '~/lib/tasks';
+
+const { lang } = Astro.locals;
+const t = translator(lang);
+const p = (to: string) => localPath(lang, to);
+const exams = (Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][]).filter(([, info]) => info.sample);
+const plans = [
+  { ...PLANS.solo, name: t('Solo', 'فردي'), who: t('For one doctor', 'لطبيب واحد'), href: '/signup?kind=individual' },
+  { ...PLANS.clinic, name: t('Clinic', 'عيادة'), who: t('For a small team', 'لفريق صغير'), href: '/signup?kind=hospital&plan=clinic' },
+  { ...PLANS.hospital, name: t('Hospital', 'مستشفى'), who: t('For many departments', 'لعدة أقسام'), href: '/signup?kind=hospital&plan=hospital' },
+];
+const tags = [
+  [t('Patient name', 'اسم المريض'), 'AL-HARBI^SAMI', false],
+  [t('ID number', 'رقم الهوية'), '1098 442 317', false],
+  [t('Date of birth', 'تاريخ الميلاد'), '1971-03-08', false],
+  [t('Hospital', 'المستشفى'), 'City Hospital', false],
+  [t('Pixel size', 'حجم النقطة'), '0.49 mm', true],
+  [t('Image', 'الصورة'), '512 × 512', true],
+] as const;
+---
+<Site title={t('Voxa: find the voxel that matters', 'فوكسا: اعثر على النقطة التي تهمّ')} tone="film">
+  <section class="relative overflow-hidden bg-film">
+    <div class="mx-auto grid max-w-7xl px-5 sm:px-8 lg:min-h-[calc(100svh-5rem)] lg:max-h-[56rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
+      <div class="relative z-10 pt-8 lg:py-16">
+        <h1 class="text-[clamp(2.9rem,7.2vw,6rem)]">{t('Find the voxel that matters.', 'اعثر على النقطة التي تهمّ.')}</h1>
+        <p class="mt-6 max-w-md text-lg sm:text-xl">{t('A second opinion on every scan, from an AI model your hospital controls.', 'رأي ثانٍ في كل أشعة، من نموذج ذكاء اصطناعي يتحكم به مستشفاك.')}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <DemoButton class="btn-ink min-h-14 px-8 text-lg" />
+          <a href={p('/signup')} class="btn btn-white min-h-14 px-7 text-lg">{t('Create an account', 'أنشئ حسابًا')}</a>
+        </div>
+      </div>
+      <div id="hero" class="hero relative -mx-5 mt-4 aspect-[1.05] sm:mx-0 lg:mt-0 lg:-me-16 lg:aspect-auto lg:h-full lg:min-h-[36rem]" dir="ltr">
+        <img src="/images/voxel-brain-light.webp" width="1876" height="1652" alt={t('A brain scan that breaks into cubes. One cube is orange.', 'أشعة دماغ تتفكك إلى مكعبات، وأحدها برتقالي.')} class="absolute inset-0 size-full object-contain p-6 lg:p-10" fetchpriority="high" />
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" class="on-ink scroll-mt-4 bg-ink py-16 text-white sm:py-24">
+    <div class="mx-auto max-w-7xl px-5 sm:px-8">
+      <h2 class="max-w-3xl text-4xl sm:text-6xl">{t('Open a real scan', 'افتح أشعة حقيقية')}</h2>
+      <div class="mt-8 flex gap-2 overflow-x-auto pb-2" style="scrollbar-width:none" role="group" aria-label={t('Kind of scan', 'نوع الأشعة')}>
+        {exams.map(([task, info], i) => (
+          <button type="button" data-exam={task} aria-pressed={i === 0 ? 'true' : 'false'} class="exam flex min-h-16 shrink-0 items-center gap-3 rounded-xl bg-ink-2 p-2 pe-6 font-medium">
+            <img src={`/images/exam-${info.sample}.webp`} width="48" height="48" alt="" class="size-12 rounded-lg object-cover" />{t(info.name)}
+          </button>
+        ))}
+      </div>
+      <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <Viewer id="demo-viewer" class="h-[min(78svh,40rem)] bg-ink-2 lg:h-[42rem]" />
+        <div class="flex flex-col rounded-2xl bg-white p-6 text-ink">
+          <p id="demo-model" class="mb-2 text-sm text-muted"></p>
+          <div id="demo-variants" class="mb-6 flex gap-1 rounded-xl bg-paper p-1" role="group" aria-label={t('Model version', 'نسخة النموذج')}></div>
+          <div id="demo-opinion" class="min-h-64" aria-live="polite"></div>
+          <DemoButton class="btn-main mt-auto w-full">{t('Read it as a doctor', 'اقرأها كطبيب')}</DemoButton>
+        </div>
+      </div>
+      <p class="mt-5 max-w-3xl text-sm text-mist">{t('These are open scans of real people, published for research without their names. The brain and breast results come from the models themselves, saved once. The chest and the back were read by specialists.', 'هذه أشعة مفتوحة لأشخاص حقيقيين، نُشرت للبحث بدون أسمائهم. نتائج الدماغ والثدي من النماذج نفسها وحُفظت مرة واحدة. أما الصدر والظهر فقرأهما مختصون.')} <a class="underline underline-offset-4 hover:text-white" href={p('/data')}>{t('Where the scans come from', 'مصدر الأشعة')}</a></p>
+    </div>
+  </section>
+
+  <section class="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-20">
+    <div>
+      <h2 class="text-4xl sm:text-6xl">{t('The doctor decides', 'القرار للطبيب')}</h2>
+      <p class="mt-5 max-w-md text-lg text-muted">{t('The model gives an opinion. You answer it, and the report follows your answer.', 'النموذج يعطي رأيًا، وأنت ترد عليه، والتقرير يتبع ردك.')}</p>
+      <div id="answers" class="mt-8 grid max-w-sm gap-2">
+        {[['agree', 'check', t('I agree', 'أوافق')], ['partly', 'half', t('I partly agree', 'أوافق جزئيًا')], ['disagree', 'cross', t('I disagree', 'لا أوافق')]].map(([id, icon, name], i) => (
+          <button type="button" class="verdict" data-verdict={id} aria-pressed={i === 0 ? 'true' : 'false'}><Icon name={icon as 'check'} />{name}</button>
+        ))}
+      </div>
+    </div>
+    <div class="relative rounded-2xl bg-film p-5 sm:p-10">
+      <div class="min-h-112 bg-white p-6 sm:p-9">
+        <p class="text-sm text-muted">{t('Report draft', 'مسودة التقرير')}</p>
+        <div id="draft" class="mt-4 whitespace-pre-line"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-paper py-20 sm:py-28">
+    <div class="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-20">
+      <div class="grid gap-px overflow-hidden rounded-2xl bg-line lg:order-none">
+        <div class="grid grid-cols-[1fr_1.2fr_auto] gap-4 bg-white px-5 py-4 text-sm font-medium sm:px-7"><span>{t('In the file', 'داخل الملف')}</span><span></span><span>{t('Sent?', 'يُرسل؟')}</span></div>
+        {tags.map(([name, value, sent]) => (
+          <div class="grid min-h-15 grid-cols-[1fr_1.2fr_auto] items-center gap-4 bg-white px-5 py-3 sm:px-7">
+            <span class="text-muted">{name}</span>
+            <span dir="ltr" class:list={['text-start rtl:text-end', !sent && 'text-muted line-through decoration-ink decoration-2']}>{value}</span>
+            <span class="w-9 font-medium">{sent ? t('Yes', 'نعم') : t('No', 'لا')}</span>
+          </div>
+        ))}
+      </div>
+      <div>
+        <h2 class="text-4xl sm:text-6xl">{t('Names stay with you', 'الأسماء تبقى عندك')}</h2>
+        <p class="mt-5 max-w-md text-lg text-muted">{t('A scan file carries the patient’s details. Your browser takes only the picture and its size, and builds a clean file before anything is sent.', 'ملف الأشعة يحمل بيانات المريض. متصفحك يأخذ الصورة ومقاسها فقط، ويصنع ملفًا نظيفًا قبل إرسال أي شيء.')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+    <h2 class="max-w-3xl text-4xl sm:text-6xl">{t('Your hospital, your model', 'مستشفاك ونموذجك')}</h2>
+    <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-20">
+      <ol class="grid content-start gap-8">
+        {[
+          [t('Start the model', 'شغّل النموذج'), t('On your own computer, or on a rented GPU.', 'على جهازك، أو على معالج رسومي مستأجر.')],
+          [t('Paste its address', 'الصق عنوانه'), t('Voxa asks the model what it reads, then tests it.', 'فوكسا يسأل النموذج عمّا يقرؤه، ثم يختبره.')],
+          [t('Invite your doctors', 'ادعُ أطباءك'), t('Each one gets an account, and sees one simple screen.', 'لكل طبيب حساب، وشاشة واحدة بسيطة.')],
+        ].map(([title, text], i) => (
+          <li class="grid grid-cols-[3rem_1fr] gap-4">
+            <span class="grid size-12 place-items-center rounded-lg bg-film text-xl font-medium">{i + 1}</span>
+            <div><h3 class="text-2xl">{title}</h3><p class="mt-1.5 text-muted">{text}</p></div>
+          </li>
+        ))}
+        <li><a href={p('/connect')} class="btn btn-quiet">{t('Hosting guide', 'دليل الاستضافة')}</a></li>
+      </ol>
+      <pre dir="ltr" class="on-ink overflow-x-auto rounded-2xl bg-ink p-6 text-[0.9375rem] leading-7 text-mist sm:p-8" tabindex="0"><code><span class="text-film">class</span> <span class="text-white">YourModel</span>(Adapter):
+    name = <span class="text-film">"Brain lesions"</span>
+    task = <span class="text-film">"brain_mri"</span>
+    roles = [<span class="text-film">"t1c"</span>, <span class="text-film">"flair"</span>]
+
+    <span class="text-film">def</span> <span class="text-white">predict</span>(self, files, variant):
+        mask = self.net(read(files))
+        <span class="text-film">return</span> Result(
+            mask=Mask.from_array(mask, LABELS),
+            measurements=measure(mask),
+        )</code></pre>
+    </div>
+  </section>
+
+  <section id="plans" class="bg-film py-20 sm:py-28">
+    <div class="mx-auto max-w-7xl px-5 sm:px-8">
+      <h2 class="text-4xl sm:text-6xl">{t('Plans', 'الخطط')}</h2>
+      <p class="mt-4 text-lg">{t('This is a prototype, so nothing is charged.', 'هذا نموذج أولي، فلا يُسحب أي مبلغ.')}</p>
+      <div class="mt-10 grid gap-4 lg:grid-cols-3">
+        {plans.map((plan) => (
+          <div class:list={['flex flex-col rounded-2xl p-7', plan.id === 'clinic' ? 'on-ink bg-ink text-white' : 'bg-white']}>
+            <h3 class="text-3xl">{plan.name}</h3>
+            <p class:list={['mt-1', plan.id === 'clinic' ? 'text-mist' : 'text-muted']}>{plan.who}</p>
+            <p class="mt-8 text-5xl font-medium tracking-tight">{plan.price ? `$${plan.price}` : t('Free', 'مجانًا')}{plan.price > 0 && <span class="text-lg font-normal tracking-normal"> {t('a month', 'شهريًا')}</span>}</p>
+            <ul class="mt-8 mb-8 grid gap-3">
+              <li>{plan.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${plan.doctors} doctors`, `${plan.doctors} ${plan.doctors > 10 ? 'طبيبًا' : 'أطباء'}`)}</li>
+              <li>{t(`${formatNumber(lang, plan.scans)} scans a month`, `${formatNumber(lang, plan.scans)} أشعة شهريًا`)}</li>
+              <li>{t('Your own models', 'نماذجك الخاصة')}</li>
+            </ul>
+            <a href={p(plan.href)} class:list={['btn mt-auto', plan.id === 'clinic' ? 'btn-white' : 'btn-quiet']}>{t('Start', 'ابدأ')}</a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</Site>
+
+<style>
+  .exam[aria-pressed='true'] { background: var(--color-film); color: var(--color-ink); }
+  .exam:not([aria-pressed='true']):hover { background: var(--color-ink-3); }
+  .hero :global(canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; animation: appear 0.9s ease-out; }
+  .hero img { transition: opacity 0.6s; }
+  .hero:global(.is-live) img { opacity: 0; }
+  @keyframes appear { from { opacity: 0; } }
+</style>
+
+<script>
+  import { el, t } from '~/client/dom';
+  import { showOpinion } from '~/client/opinion';
+  import { sampleStudy } from '~/client/study';
+  import { Viewer } from '~/client/viewer';
+  import type { ModelResult } from '~/lib/contract';
+  import { draftReport } from '~/lib/summary';
+  import { RECORDED, TASKS, type Task } from '~/lib/tasks';
+
+  const get = (id: string) => document.getElementById(id)!;
+
+  // The 3D brain loads after the page is readable. The picture stays if the device cannot run it.
+  const hero = get('hero');
+  const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (!saver) (window.requestIdleCallback ?? setTimeout)(() => void import('~/client/hero').then(({ startHero }) => startHero(hero)).catch((e) => console.warn('3D is off', e)));
+
+  const results = new Map<string, Promise<ModelResult>>();
+  const load = (task: Task, variant: string) => {
+    const url = `/samples/${TASKS[task].sample}/${variant}.json`;
+    if (!results.has(url)) results.set(url, fetch(url).then((r) => r.json()));
+    return results.get(url)!;
+  };
+
+  const root = get('demo-viewer');
+  let current = 0;
+  async function show(task: Task) {
+    const turn = ++current;
+    document.querySelectorAll<HTMLElement>('[data-exam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.exam === task)));
+    const fresh = root.cloneNode(true) as HTMLElement;
+    (document.getElementById('demo-viewer') ?? root).replaceWith(fresh);
+    const viewer = new Viewer(fresh, task, { wheel: false });
+    const info = RECORDED[task]!;
+    get('demo-model').textContent = info.model === 'Expert reading' ? t('Read by specialists', 'قرأها مختصون') : info.model;
+    const box = get('demo-variants');
+    box.hidden = info.variants.length < 2;
+    const pick = async (id: string) => {
+      box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+      const result = await load(task, id);
+      if (turn !== current) return;
+      showOpinion(get('demo-opinion'), task, result, viewer, true);
+      await opened;
+      if (turn === current) await viewer.setResult(result);
+    };
+    box.replaceChildren(...info.variants.map((v) => {
+      const button = el('button', { type: 'button', class: 'segment', 'data-id': v.id, title: t(v.description) }, t(v.name));
+      button.addEventListener('click', () => void pick(v.id));
+      return button;
+    }));
+    const opened = sampleStudy(task).then((study) => viewer.open(study));
+    await pick(info.variants[0]!.id);
+  }
+  document.querySelectorAll<HTMLElement>('[data-exam]').forEach((b) => b.addEventListener('click', () => void show(b.dataset.exam as Task)));
+  // Scans are a few hundred kilobytes, so they wait until the visitor is close.
+  const near = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) { near.disconnect(); void show('brain_mri'); } }, { rootMargin: '500px' });
+  near.observe(get('demo'));
+
+  const answers = get('answers');
+  const notes = { agree: '', partly: t('The swelling reaches further than marked.', 'التورّم يمتد أكثر من المحدد.'), disagree: t('I read this as an old bleed. A follow-up scan is needed.', 'أقرؤها كنزيف قديم. نحتاج أشعة متابعة.') };
+  const answer = async (verdict: keyof typeof notes) => {
+    answers.querySelectorAll<HTMLElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verdict === verdict)));
+    const result = await load('brain_mri', 'fast');
+    get('draft').textContent = draftReport({ task: 'brain_mri', title: t(TASKS.brain_mri.name), result, verdict, note: notes[verdict] }, t);
+  };
+  answers.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => void answer(b.dataset.verdict as keyof typeof notes)));
+  const later = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) { later.disconnect(); void answer('agree'); } }, { rootMargin: '400px' });
+  later.observe(answers);
+</script>
