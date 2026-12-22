@@ -5,24 +5,25 @@ jobs:
   site:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: node tools/version.mjs
       - run: npm ci
       - run: npm test
       - run: echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" > .dev.vars
       - run: npm run check
+      - run: npm run db:local
       - name: The whole site
         run: |
-          npm run dev > dev.log 2>&1 &
-          curl -s -o /dev/null --retry 60 --retry-delay 2 --retry-all-errors --fail http://localhost:4321/ || { cat dev.log; exit 1; }
+          npx astro dev > dev.log 2>&1 &
+          curl -s -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors --fail http://localhost:4321/ || { cat dev.log; exit 1; }
           npm run test:api || { tail -50 dev.log; exit 1; }
   models:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip, cache-dependency-path: models/requirements.txt }
       - run: pip install -r models/requirements.txt pytest --extra-index-url https://download.pytorch.org/whl/cpu
       - run: python -m pytest -q tests
