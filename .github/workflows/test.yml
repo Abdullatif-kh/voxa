@@ -4,6 +4,7 @@ permissions: { contents: read }
 jobs:
   site:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -14,6 +15,7 @@ jobs:
       - run: echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" > .dev.vars
       - run: npm run check
       - run: npm run db:local
+        timeout-minutes: 2
       - name: The whole site
         run: |
           npx astro dev > dev.log 2>&1 &
@@ -21,6 +23,7 @@ jobs:
           npm run test:api || { tail -50 dev.log; exit 1; }
   models:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

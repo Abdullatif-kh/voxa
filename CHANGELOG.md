@@ -6,6 +6,9 @@ New entries go under **Unreleased** until the next release. How to make a releas
 
 ## [Unreleased]
 
+### Fixed
+- `npm run dev` could wait forever after preparing the local database.
+
 ## [1.0.0-rc.1] - 2026-12-22
 
 The first version of Voxa.
