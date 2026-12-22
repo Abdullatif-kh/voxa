@@ -31,17 +31,17 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
 <App title={title} active="cases" caseId={item.id} wide>
   <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
     <div class="min-w-0">
-      <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 pb-3">
-        <h1 id="title" class="me-auto text-2xl">{title}</h1>
-        {!mine && <span class="text-sm text-muted">{item.doctor_name}</span>}
+      <div class="flex min-h-14 items-center gap-2 pb-3 sm:gap-3">
+        <h1 id="title" class="min-w-0 flex-1 truncate text-xl sm:text-2xl">{title}</h1>
+        {!mine && <span class="max-w-32 truncate text-sm text-muted sm:max-w-none">{item.doctor_name}</span>}
         {open
-          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name">{item.patient_code ?? t('Add patient', 'أضف المريض')}</bdi></button>
-          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/patients/${item.patient_id}`)}><Icon name="people" size={20} /><bdi>{item.patient_code}</bdi></a>}
+          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name">{item.patient_code ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
+          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)}><Icon name="people" size={20} /><bdi>{item.patient_code}</bdi></a>}
         {open && (
-          <details class="menu relative">
+          <details class="menu relative shrink-0">
             <summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('More', 'المزيد')}><Icon name="more" /></summary>
             <div class="absolute end-0 top-12 z-30 grid w-56 rounded-xl bg-white p-1.5 shadow-[0_0_0_1.5px_var(--color-line),0_16px_40px_rgb(11_18_32/0.16)]">
-              {item.patient_id && <a class="menu-item" href={p(`/app/patients/${item.patient_id}`)}>{t('Open patient file', 'افتح ملف المريض')}</a>}
+              {item.patient_id && <a class="menu-item" href={p(`/app/people/${item.patient_id}`)}>{t('Open health file', 'افتح الملف الصحي')}</a>}
               <button type="button" class="menu-item" id="rename">{t('Rename', 'غيّر الاسم')}</button>
               <button type="button" class="menu-item text-[#a52a0c]" id="remove">{t('Delete scan', 'احذف الأشعة')}</button>
             </div>

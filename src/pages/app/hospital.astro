@@ -31,8 +31,8 @@ const usage = tab === 'plan' ? await one<{ scans: number; doctors: number }>(
 const activity = tab === 'activity' ? await all<{ user_name: string; action: string; target: string; created_at: number }>('SELECT user_name, action, target, created_at FROM activity WHERE hospital_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100', user.hospitalId) : [];
 const DID: Record<string, [string, string]> = {
   signed_in: ['signed in', 'سجّل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
-  run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a patient to a scan', 'ربط مريضًا بأشعة'],
-  patient_opened: ['opened a patient file', 'فتح ملف مريض'], patient_deleted: ['deleted a patient file', 'حذف ملف مريض'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
+  run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a health file to a scan', 'ربط ملفًا صحيًا بأشعة'],
+  patient_opened: ['opened a health file', 'فتح ملفًا صحيًا'], patient_deleted: ['deleted a health file', 'حذف ملفًا صحيًا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
   invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'],
 };
 const planNames = { solo: t('Solo', 'فردي'), clinic: t('Clinic', 'عيادة'), hospital: t('Hospital', 'مستشفى') };
@@ -42,7 +42,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
 <App title={user.hospitalName} active="hospital">
   <h1 class="text-3xl sm:text-4xl">{user.hospitalName}</h1>
   <nav class="mt-5 flex gap-1 overflow-x-auto border-b-[1.5px] border-line" style="scrollbar-width:none" aria-label={t('Sections', 'الأقسام')}>
-    {tabs.map(([id, name]) => <a href={`?tab=${id}`} aria-current={tab === id ? 'page' : undefined} class:list={['inline-flex min-h-12 items-center border-b-[3px] px-4 whitespace-nowrap', tab === id ? 'border-ink font-medium' : 'border-transparent text-muted hover:text-ink']}>{name}</a>)}
+    {tabs.map(([id, name]) => <a href={`?tab=${id}`} aria-current={tab === id ? 'page' : undefined} class:list={['inline-flex min-h-12 items-center border-b-[3px] px-3 sm:px-4 whitespace-nowrap', tab === id ? 'border-ink font-medium' : 'border-transparent text-muted hover:text-ink']}>{name}</a>)}
   </nav>
 
   {tab === 'doctors' && (

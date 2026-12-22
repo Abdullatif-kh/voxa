@@ -442,7 +442,8 @@ export class Viewer {
       if (this.study!.series.length > 1) write(this.task === 'mammogram' ? role.toUpperCase() : t(TASKS[this.task].roles[role] ?? [role, role]), left, top, 'left');
     } else {
       const name = this.layout === 'compare' ? t(TASKS[this.task].roles[this.study!.series[pane.series]!.role] ?? ['', '']) : t(PLANE_NAMES[pane.plane]);
-      write(name + (this.thick ? ` · MIP ${this.thick} mm` : ''), left, top, 'left', this.layout === 'planes' ? PLANE_COLORS[pane.plane] : undefined);
+      const title = name + (this.thick ? ` · MIP ${this.thick} mm` : '');
+      write(title, left, top, 'left', this.layout === 'planes' ? PLANE_COLORS[pane.plane] : undefined);
       // The letter on each edge says which side of the patient it is, also after a turn or a flip.
       const { sides } = PLANES[pane.plane];
       const zero = matrix.transformPoint({ x: 0, y: 0 });
@@ -456,7 +457,7 @@ export class Viewer {
       const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
       write(pick(-1, 0), left, cy, 'left', '#BBD6F8');
       write(pick(1, 0), right, cy, 'right', '#BBD6F8');
-      write(pick(0, -1), cx, top, 'center', '#BBD6F8');
+      write(pick(0, -1), Math.max(cx, left + context.measureText(title).width + 16), top, 'center', '#BBD6F8'); // beside a long title, not under it
       write(pick(0, 1), cx, bottom, 'center', '#BBD6F8');
       if (!small) write(`${this.panes.length > 1 ? `${slice.index + 1}/${volume.dims[PLANES[pane.plane].through]} · ` : ''}${volume.spacing[PLANES[pane.plane].through].toFixed(1)} mm`, right, bottom, 'right');
     }

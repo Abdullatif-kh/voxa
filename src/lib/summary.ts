@@ -56,7 +56,7 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
     const high = cancer >= limit;
     return {
       title: high ? t('Suspicious', 'مشتبه بها') : t('Low suspicion', 'اشتباه منخفض'),
-      text: t(`Score ${shown} of 100. The model's authors call a patient back from ${(limit * 100).toFixed(1)}.`, `الدرجة ${shown} من 100. مطوّرو النموذج يستدعون المريضة ابتداءً من ${(limit * 100).toFixed(1)}.`),
+      text: t(`Score ${shown} of 100. The model's authors call a woman back from ${(limit * 100).toFixed(1)}.`, `الدرجة ${shown} من 100. مطوّرو النموذج يستدعون صاحبة الأشعة ابتداءً من ${(limit * 100).toFixed(1)}.`),
       alert: high,
     };
   }

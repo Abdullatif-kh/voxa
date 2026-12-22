@@ -29,7 +29,8 @@ class Person {
 async function hospital(name: string) {
   const person = new Person();
   const email = address();
-  const { data } = await person.ask('POST', '/api/auth/signup', { kind: 'hospital', hospital: name, name: 'Dr. Admin', email, phone: '+966500000000', password });
+  const { status, data } = await person.ask('POST', '/api/auth/signup', { kind: 'hospital', hospital: name, name: 'Dr. Admin', email, phone: '+966500000000', password });
+  if (status === 429) throw new Error('Voxa allows 10 new accounts an hour from one address. Empty the limits table of your local database, or wait.');
   expect((await person.ask('GET', '/app')).status).toBe(302); // nothing opens before the email is confirmed
   expect((await person.ask('POST', '/api/cases', { task: 'ct' })).status).toBe(403);
   expect((await person.ask('POST', '/api/auth/verify', { code: data.shown === '000000' ? '111111' : '000000' })).status).toBe(400);

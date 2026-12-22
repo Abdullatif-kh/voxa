@@ -8,7 +8,7 @@ const body = z.object({ body: z.string().trim().min(1).max(20_000), sign: z.bool
 /** Saves the report. Signing it locks the whole case. */
 export const PUT = route({ access: 'doctor', body }, async ({ body, user, context }) => {
   const item = await getCase(user, context.params.id!, 'write');
-  if (body.sign && !item.patient_id) throw new Problem(409, ['Add the patient before you sign.', 'أضف المريض قبل التوقيع.'], 'no_patient');
+  if (body.sign && !item.patient_id) throw new Problem(409, ['Add the health file before you sign.', 'أضف الملف الصحي قبل التوقيع.'], 'no_patient');
   const now = Date.now();
   await batch([
     // The WHERE keeps a signed report safe even if two requests arrive together.

@@ -12,5 +12,5 @@ export const DELETE = route({ access: 'admin' }, async ({ user, context }) => {
     sql('DELETE FROM patients WHERE id = ?', patient.id),
     logActivity(user.hospitalId, user.name, 'patient_deleted', patient.code),
   ]);
-  return { next: '/app/patients' };
+  return { next: '/app/people' };
 });

@@ -9,7 +9,7 @@ const places = [
   { id: 'own', name: t('Your own computer', 'جهازك'), price: t('Free', 'مجانًا'), text: t('Best for trying it. The tunnel gives your computer an address that starts with https.', 'الأنسب للتجربة. النفق يعطي جهازك عنوانًا يبدأ بـ https.'), code: 'pip install -r requirements.txt\nVOXA_MODEL=mammoscreen VOXA_KEY=choose-a-long-key uvicorn voxa_models.server:app\n\n# in a second window\ncloudflared tunnel --url http://localhost:8000' },
   { id: 'modal', name: 'Modal', price: t('About $0.54 an hour (T4)', 'نحو 0.54$ للساعة (T4)'), text: t('Best for a few scans a day. The GPU starts when a doctor asks, and stops two minutes later. You pay only while it runs.', 'الأنسب لعدد قليل من الأشعات يوميًا. المعالج يعمل عندما يسأل الطبيب ويتوقف بعد دقيقتين، وتدفع وقت التشغيل فقط.'), code: 'pip install modal && modal setup\nmodal secret create voxa-key VOXA_KEY=choose-a-long-key\nVOXA_MODEL=mammoscreen modal deploy modal_app.py' },
   { id: 'runpod', name: 'RunPod', price: t('From about $0.27 an hour (A5000)', 'من نحو 0.27$ للساعة (A5000)'), text: t('Best when scans arrive all day. The GPU stays on until you stop it, and so does the bill.', 'الأنسب عندما تصل الأشعات طوال اليوم. المعالج يبقى يعمل حتى توقفه، والحساب كذلك.'), code: 'docker build -t your-name/voxa-model .\ndocker push your-name/voxa-model\n# then start a pod from this image, with port 8000 open' },
-  { id: 'hospital', name: t('Inside the hospital', 'داخل المستشفى'), price: t('Your own server', 'سيرفر المستشفى'), text: t('Best for real patients. The model stays on a machine you own. Voxa needs an https address to reach it.', 'الأنسب للمرضى الحقيقيين. النموذج يبقى على جهاز تملكه، ويحتاج فوكسا إلى عنوان https للوصول إليه.'), code: 'docker build -t voxa-model .\ndocker run --gpus all -p 8000:8000 \\\n  -e VOXA_MODEL=mammoscreen -e VOXA_KEY=choose-a-long-key voxa-model' },
+  { id: 'hospital', name: t('Inside the hospital', 'داخل المستشفى'), price: t('Your own server', 'سيرفر المستشفى'), text: t('Best for real people. The model stays on a machine you own. Voxa needs an https address to reach it.', 'الأنسب للأشعات الحقيقية. النموذج يبقى على جهاز تملكه، ويحتاج فوكسا إلى عنوان https للوصول إليه.'), code: 'docker build -t voxa-model .\ndocker run --gpus all -p 8000:8000 \\\n  -e VOXA_MODEL=mammoscreen -e VOXA_KEY=choose-a-long-key voxa-model' },
 ];
 const models = [
   ['Mammoscreen', 'https://huggingface.co/ianpan/mammoscreen', t('Mammogram', 'أشعة الثدي'), t('A cancer score and the breast density. It does not say where.', 'درجة اشتباه وكثافة الثدي. لا يحدد المكان.')],
@@ -35,7 +35,7 @@ const models = [
     <section class="mt-16">
       <h2 class="text-3xl sm:text-4xl">{t('2. Choose where it runs', '2. اختر أين يعمل')}</h2>
       <p class="mt-3 max-w-2xl text-muted">{t('Download the project and open its models folder first. Replace the key with one of your own, at least 16 characters.', 'نزّل المشروع وافتح مجلد models أولًا. واستبدل المفتاح بمفتاح من عندك، 16 حرفًا على الأقل.')} <a class="link" href={repo}>{t('Open the folder', 'افتح المجلد')}</a></p>
-      <div class="mt-6 grid gap-3">
+      <div class="mt-6 grid grid-cols-1 gap-3">
         {places.map((x, i) => (
           <details class="place rounded-2xl" open={i === 0} name="place">
             <summary class="flex min-h-18 cursor-pointer flex-wrap items-center justify-between gap-x-6 px-6 py-3"><h3 class="text-2xl">{x.name}</h3><span class="text-muted">{x.price}</span></summary>
@@ -56,7 +56,7 @@ const models = [
       <h2 class="text-3xl sm:text-4xl">{t('What travels', 'ما الذي ينتقل')}</h2>
       <ul class="mt-6 grid gap-6 md:grid-cols-3">
         {[
-          [t('The picture, not the name', 'الصورة وليس الاسم'), t('The browser removes the patient’s details before anything is sent.', 'المتصفح يحذف بيانات المريض قبل إرسال أي شيء.')],
+          [t('The picture, not the name', 'الصورة وليس الاسم'), t('The browser removes personal details before anything is sent.', 'المتصفح يحذف البيانات الشخصية قبل إرسال أي شيء.')],
           [t('Links that expire', 'روابط تنتهي'), t('The model gets a private link to the scan that stops after 30 minutes.', 'يستلم النموذج رابطًا خاصًا للأشعة يتوقف بعد 30 دقيقة.')],
           [t('A locked key', 'مفتاح مقفل'), t('Your key is stored encrypted, and is never shown again.', 'مفتاحك يُحفظ مشفّرًا، ولا يظهر مرة أخرى.')],
         ].map(([title, text]) => <li><h3 class="text-xl">{title}</h3><p class="mt-2 text-muted">{text}</p></li>)}

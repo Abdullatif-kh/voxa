@@ -18,7 +18,7 @@ const hospital = user.role === 'admin';
 const tabs = [
   ['new', '/app', 'plus', t('New scan', 'أشعة جديدة')],
   ['cases', '/app/cases', 'file', t('Scans', 'الأشعات')],
-  ['patients', '/app/patients', 'people', t('Patients', 'المرضى')],
+  ['patients', '/app/people', 'people', t('People', 'الأصحاء')],
   hospital ? ['hospital', '/app/hospital', 'hospital', user.hospitalKind === 'hospital' ? t('Hospital', 'المستشفى') : t('Workspace', 'المساحة')] : ['account', '/app/account', 'user', t('Account', 'الحساب')],
 ] as const;
 ---
@@ -52,7 +52,7 @@ const tabs = [
     <div class="flex min-w-0 flex-col pb-20 lg:pb-0">
       {user.isDemo && (
         <div class="no-print flex flex-wrap items-center justify-center gap-x-4 bg-film px-4 py-1 text-center text-sm">
-          <span class="py-2">{t('You are in a private demo. It is deleted after a day.', 'أنت في تجربة خاصة بك، وتُحذف بعد يوم.')}</span>
+          <span class="py-2">{t('Private demo, for one day.', 'تجربة خاصة ليوم واحد.')}</span>
           <a href={p('/signup')} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{t('Create an account', 'أنشئ حسابًا')}</a>
         </div>
       )}

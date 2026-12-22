@@ -32,8 +32,8 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
         <Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} />
       </header>
       <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">
-        <div><dt class="text-sm text-muted">{t('Patient file', 'ملف المريض')}</dt><dd class="font-medium">{edit
-          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{item.patient_code ?? t('Add patient', 'أضف المريض')}</bdi></button>
+        <div><dt class="text-sm text-muted">{t('Health file', 'الملف الصحي')}</dt><dd class="font-medium">{edit
+          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{item.patient_code ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
           : <bdi>{item.patient_code ?? t('Not linked', 'غير مرتبط')}</bdi>}</dd></div>
         <div><dt class="text-sm text-muted">{t('Date', 'التاريخ')}</dt><dd class="font-medium sm:py-2">{formatDate(lang, item.created_at)}</dd></div>
         <div><dt class="text-sm text-muted">{t('Doctor', 'الطبيب')}</dt><dd class="font-medium sm:py-2">{item.doctor_name}</dd></div>
@@ -43,7 +43,7 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
         : <div class="whitespace-pre-line">{report?.body}</div>}
       <footer class="mt-8 border-t-[1.5px] border-line pt-5 text-sm text-muted">
         {signed && <p class="mb-3 text-base font-medium text-ink">{t(`Signed by ${report!.signed_by}, ${formatDate(lang, signed, true)}`, `وقّعه ${report!.signed_by}، ${formatDate(lang, signed, true)}`)}</p>}
-        {run && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيًا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
+        {run && run.variant !== 'reference' && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيًا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
       </footer>
     </article>
     <div class="no-print sticky bottom-20 z-20 mt-4 flex gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1.5px_var(--color-line),0_10px_30px_rgb(11_18_32/0.12)] lg:bottom-4">

@@ -17,7 +17,7 @@ const plans = [
   { ...PLANS.hospital, name: t('Hospital', 'مستشفى'), who: t('For many departments', 'لعدة أقسام'), href: '/signup?kind=hospital&plan=hospital' },
 ];
 const tags = [
-  [t('Patient name', 'اسم المريض'), 'AL-HARBI^SAMI', false],
+  [t('Full name', 'الاسم الكامل'), 'AL-HARBI^SAMI', false],
   [t('ID number', 'رقم الهوية'), '1098 442 317', false],
   [t('Date of birth', 'تاريخ الميلاد'), '1971-03-08', false],
   [t('Hospital', 'المستشفى'), 'City Hospital', false],
@@ -97,7 +97,7 @@ const tags = [
       </div>
       <div>
         <h2 class="text-4xl sm:text-6xl">{t('Names stay with you', 'الأسماء تبقى عندك')}</h2>
-        <p class="mt-5 max-w-md text-lg text-muted">{t('A scan file carries the patient’s details. Your browser takes only the picture and its size, and builds a clean file before anything is sent.', 'ملف الأشعة يحمل بيانات المريض. متصفحك يأخذ الصورة ومقاسها فقط، ويصنع ملفًا نظيفًا قبل إرسال أي شيء.')}</p>
+        <p class="mt-5 max-w-md text-lg text-muted">{t('A scan file carries personal details. Your browser takes only the picture and its size, and builds a clean file before anything is sent.', 'ملف الأشعة يحمل بيانات شخصية. متصفحك يأخذ الصورة ومقاسها فقط، ويصنع ملفًا نظيفًا قبل إرسال أي شيء.')}</p>
       </div>
     </div>
   </section>
