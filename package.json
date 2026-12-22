@@ -11,10 +11,11 @@
   "scripts": {
     "dev": "npm run db:local && astro dev",
     "build": "astro build",
-    "check": "astro check",
-    "test": "vitest run",
+    "check": "tsc --noEmit -p . && astro build",
+    "test": "vitest run tests/unit",
     "db:local": "cf d1 migrations apply 5d0c1a2e-7b34-4c56-8d90-1a2b3c4d5e6f --local --persist-to .cloudflare/state",
-    "deploy": "astro build && cf deploy"
+    "deploy": "astro build && cf deploy",
+    "test:api": "vitest run tests/api"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -29,7 +30,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
     "@types/three": "^0.188.0",
     "cf": "^0.15.0",
     "typescript": "^5.9.3",

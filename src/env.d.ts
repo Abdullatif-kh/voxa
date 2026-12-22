@@ -14,8 +14,8 @@ declare module 'cloudflare:workers' {
     EMAIL: import('@cloudflare/workers-types').SendEmail;
     EMAIL_FROM: string;
     ENCRYPTION_KEY: string;
-    SHOW_CODES?: string; // local work only, from .dev.vars
-    ALLOW_LOCAL_MODELS?: string; // local work only, from .dev.vars
+    SHOW_CODES?: string; // local work only, see cloudflare.config.ts
+    ALLOW_LOCAL_MODELS?: string; // local work only, see cloudflare.config.ts
   };
 }
 

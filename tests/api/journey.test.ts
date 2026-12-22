@@ -1,0 +1,192 @@
+/** Walks through the running site the way people do. Start it first with `npm run dev`. */
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { gzipSync } from 'node:zlib';
+
+const SITE = process.env.VOXA_URL ?? 'http://localhost:4321';
+const KEY = 'a-test-key-of-enough-length';
+const password = `test-${crypto.randomUUID()}`;
+const address = () => `${crypto.randomUUID()}@example.test`;
+
+class Person {
+  cookies = new Map<string, string>();
+  async ask(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+    const raw = body instanceof Uint8Array;
+    const response = await fetch(SITE + path, {
+      method, redirect: 'manual', body: raw ? (body as Uint8Array<ArrayBuffer>) : body === undefined ? undefined : JSON.stringify(body),
+      headers: { Origin: SITE, Cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; '), ...(raw ? {} : { 'Content-Type': 'application/json' }), ...headers },
+    });
+    for (const line of response.headers.getSetCookie()) {
+      const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!;
+      if (value) this.cookies.set(name!, value);
+      else this.cookies.delete(name!);
+    }
+    const text = await response.text();
+    return { status: response.status, data: text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : text };
+  }
+}
+async function hospital(name: string) {
+  const person = new Person();
+  const email = address();
+  const { data } = await person.ask('POST', '/api/auth/signup', { kind: 'hospital', hospital: name, name: 'Dr. Admin', email, phone: '+966500000000', password });
+  expect((await person.ask('GET', '/app')).status).toBe(302); // nothing opens before the email is confirmed
+  expect((await person.ask('POST', '/api/cases', { task: 'ct' })).status).toBe(403);
+  expect((await person.ask('POST', '/api/auth/verify', { code: data.shown === '000000' ? '111111' : '000000' })).status).toBe(400);
+  expect((await person.ask('POST', '/api/auth/verify', { code: data.shown })).status).toBe(200);
+  return { person, email };
+}
+
+let admin: Person;
+let adminEmail: string;
+let other: Person;
+let doctor: Person;
+let model: Server;
+let modelAddress = '';
+let mode: 'done' | 'failed' | 'nonsense' = 'done';
+let lastJob: { files: { role: string; url: string }[]; callback_url: string } | null = null;
+let scanSeen = 0;
+
+beforeAll(async () => {
+  model = createServer(async (request, response) => {
+    const send = (status: number, body: unknown) => { response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body)); };
+    if (request.headers.authorization !== `Bearer ${KEY}`) return send(401, {});
+    if (request.url === '/v1/health') return send(200, { name: 'Test model', version: '1', task: 'ct', roles: ['s1'], required: ['s1'], variants: [{ id: 'one', name: 'One', description: '' }] });
+    lastJob = JSON.parse(await read(request));
+    send(202, { status: 'accepted' });
+    scanSeen = (await (await fetch(lastJob!.files[0]!.url)).arrayBuffer()).byteLength;
+    const result = { model: { name: 'Test model', version: '1', variant: 'one' }, measurements: [{ key: 'n1', label: 'Nodule 1', value: 12, unit: 'mm' }] };
+    const body = mode === 'done' ? { status: 'done', result } : mode === 'failed' ? { status: 'failed', error: 'Out of memory' } : { hello: 1 };
+    await fetch(lastJob!.callback_url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  });
+  await new Promise<void>((ready) => model.listen(0, '127.0.0.1', ready));
+  modelAddress = `http://127.0.0.1:${(model.address() as AddressInfo).port}`;
+  ({ person: admin, email: adminEmail } = await hospital('First hospital'));
+  ({ person: other } = await hospital('Second hospital'));
+}, 30_000);
+afterAll(() => void model.close());
+const read = async (request: IncomingMessage) => { let text = ''; for await (const part of request) text += part; return text; };
+
+const scan = new Uint8Array(gzipSync(Buffer.alloc(400)));
+async function newCase(person: Person) {
+  const { data } = await person.ask('POST', '/api/cases', { task: 'ct' });
+  expect((await person.ask('PUT', `/api/cases/${data.id}/files?role=s1`, scan)).status).toBe(200);
+  return data.id as string;
+}
+async function finished(person: Person, id: string) {
+  for (let i = 0; i < 40; i++) {
+    const { data } = await person.ask('GET', `/api/runs/${id}`);
+    if (data.status !== 'running') return data as { status: string; error: string | null };
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error('The run never ended.');
+}
+
+describe('accounts', () => {
+  test('a request from another website is refused', async () => {
+    expect((await admin.ask('POST', '/api/cases', { task: 'ct' }, { Origin: 'https://evil.example' })).status).toBe(403);
+  });
+  test('a wrong password and an unknown email look the same', async () => {
+    const a = await new Person().ask('POST', '/api/auth/signin', { email: adminEmail, password: 'wrong-password' });
+    const b = await new Person().ask('POST', '/api/auth/signin', { email: address(), password: 'wrong-password' });
+    expect([a.status, a.data]).toEqual([b.status, b.data]);
+  });
+  test('a doctor joins by invitation, and the link works once', async () => {
+    const email = address();
+    const { data } = await admin.ask('POST', '/api/invites', { name: 'Dr. Sara', email, role: 'doctor' });
+    const token = data.link.split('/').at(-1);
+    doctor = new Person();
+    expect((await doctor.ask('POST', '/api/auth/join', { token, name: 'Dr. Sara', phone: '+966500000001', password })).status).toBe(200);
+    expect((await new Person().ask('POST', '/api/auth/join', { token, name: 'Dr. X', phone: '+966500000002', password })).status).toBe(410);
+  });
+  test('a doctor cannot run the hospital', async () => {
+    for (const [method, path, body] of [['POST', '/api/invites', { name: 'Dr. B', email: address(), role: 'admin' }], ['PUT', '/api/plan', { plan: 'hospital' }], ['POST', '/api/models', { address: modelAddress, key: KEY }]] as const)
+      expect((await doctor.ask(method, path, body)).status).toBe(403);
+  });
+  test('a forgotten password is replaced, and old devices are signed out', async () => {
+    const { person, email } = await hospital('Third hospital');
+    const { data } = await new Person().ask('POST', '/api/auth/reset', { email });
+    expect((await new Person().ask('PUT', '/api/auth/reset', { email, code: data.shown, password: `${password}-new` })).status).toBe(200);
+    expect((await person.ask('GET', '/api/patients?q=')).status).toBe(401);
+    expect((await new Person().ask('POST', '/api/auth/signin', { email, password: `${password}-new` })).status).toBe(200);
+  });
+});
+
+describe('scans', () => {
+  test('one hospital never sees the scans of another', async () => {
+    const id = await newCase(admin);
+    const file = /"id":"(fil_[^"]+)"/.exec(JSON.stringify((await admin.ask('GET', `/app/cases/${id}`)).data).replaceAll('\\', ''))![1];
+    expect((await admin.ask('GET', `/api/files/${file}`)).status).toBe(200);
+    for (const [method, path, body] of [['GET', `/api/files/${file}`], ['PATCH', `/api/cases/${id}`, { title: 'x' }], ['DELETE', `/api/cases/${id}`], ['PUT', `/api/cases/${id}/report`, { body: 'x' }], ['GET', `/app/cases/${id}`]] as const)
+      expect((await other.ask(method, path, body)).status).toBe(404);
+    expect((await new Person().ask('GET', `/api/files/${file}`)).status).toBe(401);
+    expect((await new Person().ask('GET', `/api/files/${file}?until=${Date.now() + 9e5}&signature=guess`)).status).toBe(401);
+  });
+  test('only real image files are stored', async () => {
+    const { data } = await admin.ask('POST', '/api/cases', { task: 'ct' });
+    expect((await admin.ask('PUT', `/api/cases/${data.id}/files?role=s1`, new TextEncoder().encode('MZ a program'))).status).toBe(415);
+    expect((await admin.ask('PUT', `/api/cases/${data.id}/files?role=unknown`, scan)).status).toBe(422);
+  });
+  test('a large scan arrives in parts', async () => {
+    const { data } = await admin.ask('POST', '/api/cases', { task: 'ct' });
+    const path = `/api/cases/${data.id}/files?role=s1`;
+    const { data: start } = await admin.ask('POST', path, { parts: [] });
+    const first = new Uint8Array(6 * 1024 * 1024);
+    first.set([0x1f, 0x8b]);
+    const parts = [];
+    for (const [i, part] of [first, scan].entries()) parts.push((await admin.ask('PUT', `${path}&file=${start.file}&upload=${encodeURIComponent(start.upload)}&part=${i + 1}`, part)).data);
+    expect((await admin.ask('POST', `${path}&file=${start.file}&upload=${encodeURIComponent(start.upload)}`, { parts })).status).toBe(200);
+    expect((await admin.ask('GET', `/api/files/${start.file}`)).status).toBe(200);
+  });
+  test('a report needs a patient, and is locked once signed', async () => {
+    const id = await newCase(admin);
+    expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(409);
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: 'P-77' })).status).toBe(200);
+    expect((await admin.ask('GET', '/api/patients?q=p-7')).data[0]).toMatchObject({ code: 'P-77' });
+    expect((await other.ask('GET', '/api/patients?q=p-7')).data).toEqual([]);
+    expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(200);
+    for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: 'P-78' }], ['DELETE', `/api/cases/${id}`]] as const)
+      expect((await admin.ask(method, path, body)).status).toBe(409);
+  });
+});
+
+describe('models', () => {
+  test('a wrong key or a private address is not saved', async () => {
+    expect((await admin.ask('POST', '/api/models', { address: modelAddress, key: 'another-key-of-length' })).data.code).toBe('bad_key');
+    for (const bad of ['http://example.com', 'https://10.0.0.1', 'https://router.local', 'https://user:pass@example.com'])
+      expect((await admin.ask('POST', '/api/models', { address: bad, key: KEY })).data.code).toBe('bad_address');
+  });
+  test('a doctor asks a connected model and answers it', async () => {
+    expect((await admin.ask('POST', '/api/models', { address: modelAddress, key: KEY })).status).toBe(200);
+    const page = JSON.stringify((await admin.ask('GET', '/app/hospital?tab=models')).data);
+    expect(page).not.toContain(KEY);
+    const id = /data-test=\\"(mod_[\w-]+)/.exec(page)![1]!;
+    const scanId = await newCase(doctor);
+    const ask = () => doctor.ask('POST', `/api/cases/${scanId}/runs`, { model: id, variant: 'one' });
+
+    mode = 'done';
+    const { data: run } = await ask();
+    expect((await finished(doctor, run.id)).status).toBe('done');
+    expect(scanSeen).toBe(scan.length);
+    expect((await doctor.ask('GET', `/api/runs/${run.id}/result`)).data.measurements[0].value).toBe(12);
+    expect((await other.ask('GET', `/api/runs/${run.id}/result`)).status).toBe(404);
+    expect((await doctor.ask('PUT', `/api/runs/${run.id}/opinion`, { verdict: 'agree', note: 'Yes.' })).status).toBe(200);
+    const again = await fetch(lastJob!.callback_url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed', error: 'late' }) });
+    expect(again.ok).toBe(false); // the callback link works once
+
+    mode = 'failed';
+    const { data: second } = await ask();
+    expect(await finished(doctor, second.id)).toEqual({ status: 'failed', error: 'Out of memory' });
+    mode = 'nonsense';
+    const { data: third } = await ask();
+    expect((await finished(doctor, third.id)).status).toBe('failed');
+  });
+});
+
+test('the demo is private, and cannot store scans or connect models', async () => {
+  const visitor = new Person();
+  expect((await visitor.ask('POST', '/api/demo')).status).toBe(200);
+  const { data } = await visitor.ask('POST', '/api/cases', { task: 'ct', sample: true });
+  expect((await visitor.ask('PUT', `/api/cases/${data.id}/files?role=s1`, scan)).status).toBe(403);
+  expect((await visitor.ask('POST', '/api/models', { address: modelAddress, key: KEY })).status).toBe(403);
+});
