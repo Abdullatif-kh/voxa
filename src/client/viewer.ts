@@ -73,7 +73,7 @@ export class Viewer {
   private ticket = 0;
   private readonly unit: string;
 
-  constructor(private root: HTMLElement, private task: Task, private options: { wheel?: boolean; onMarks?: (marks: Mark[]) => void } = {}) {
+  constructor(private root: HTMLElement, private task: Task, private options: { wheel?: boolean; keys?: boolean; onMarks?: (marks: Mark[]) => void } = {}) {
     this.canvas = byId(root, 'canvas') as HTMLCanvasElement;
     this.context = this.canvas.getContext('2d')!;
     this.slider = byId(root, 'slider') as HTMLInputElement;
@@ -539,8 +539,12 @@ export class Viewer {
     const width = Math.max(...lines.map((l) => context.measureText(l).width)) + 16;
     const height = lines.length * 20 + 8;
     const end = points.reduce((best, p) => (p[0] > best[0] ? p : best));
-    const x = clamp(end[0] + 12, pane.box.x + 6, pane.box.x + pane.box.w - width - 6);
-    const y = clamp(end[1] - height / 2, pane.box.y + 30, pane.box.y + pane.box.h - height - 30);
+    // Beside the measurement when there is room on either side, and under it when there is none.
+    const [left, right] = [pane.box.x + 6, pane.box.x + pane.box.w - width - 6];
+    const before = Math.min(...points.map((p) => p[0])) - width - 12;
+    const beside = end[0] + 12 <= right || before >= left;
+    const x = end[0] + 12 <= right ? end[0] + 12 : beside ? before : clamp((points[0]![0] + end[0] - width) / 2, left, right);
+    const y = clamp(beside ? end[1] - height / 2 : Math.max(...points.map((p) => p[1])) + 14, pane.box.y + 30, pane.box.y + pane.box.h - height - 30);
     context.fillStyle = 'rgba(11,18,32,0.88)';
     context.fillRect(x, y, width, height);
     context.fillStyle = '#FFFFFF';
@@ -958,7 +962,7 @@ export class Viewer {
         else if (isFull) full.click();
         return;
       }
-      if (!isFull && target !== canvas && !over) return;
+      if (!this.options.keys && !isFull && target !== canvas && !over) return;
       if (target !== canvas && target !== document.body && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Home', 'End'].includes(e.key)) return;
       if (this.task === 'ct' && /^Digit[1-5]$/.test(e.code)) this.preset(Number(e.code.slice(5)) - 1);
       else {

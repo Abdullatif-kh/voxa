@@ -106,7 +106,7 @@
   .viewer-tab:hover, .viewer-icon:hover { @apply bg-ink-2 text-white; }
   .viewer-tab[aria-pressed='true'], .viewer-icon[aria-pressed='true'] { @apply bg-ink-3 text-white; }
   .viewer-bar { @apply flex min-h-14 items-center gap-1 px-2 max-sm:flex-wrap max-sm:py-1; }
-  @media (width < 40rem) { .viewer-bar > [data-id='series']:not(:empty) { flex-basis: 100%; order: 2; } }
+  @media (width < 40rem) { .viewer-bar > [data-id='series']:not(:empty) { flex: 1 0 100% !important; order: 2; } }
   .viewer.is-solid .viewer-tools > :not([data-id='full']) { display: none; }
   .viewer-marks, .viewer-preset { @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-mist transition-colors; }
   .viewer-marks { @apply me-1; box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }

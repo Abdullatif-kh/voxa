@@ -198,7 +198,7 @@ function join(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-const numbers = (data: DataSet | undefined, tag: string) => (data?.string(tag) ?? '').split('\\').map(Number).filter((n) => !Number.isNaN(n));
+const numbers = (data: DataSet | undefined, tag: string) => (data?.string(tag) ?? '').split('\\').filter((part) => part.trim()).map(Number).filter((n) => !Number.isNaN(n));
 
 /** One DICOM file usually holds one slice. The newer kind holds all of them, each with its own position. */
 function slicesOf(data: DataSet, bytes: Uint8Array): Slice[] {
@@ -265,6 +265,9 @@ async function decode(data: DataSet, bytes: Uint8Array, frame: number, frames: n
       : await decodeJ2k(part);
     if (image.values.length !== count) throw new ReadError('broken');
     values = image.values;
+    // JPEG-LS cannot say that numbers may be negative, so the DICOM header decides.
+    if (signed && values instanceof Uint16Array) values = new Int16Array(values.buffer, values.byteOffset, count);
+    if (signed && values instanceof Uint8Array) values = new Int8Array(values.buffer, values.byteOffset, count);
   }
   // Some machines store 12 bits and leave other information in the rest.
   const bits = data.uint16('x00280101') ?? 16;

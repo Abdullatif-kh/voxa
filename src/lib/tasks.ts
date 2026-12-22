@@ -42,6 +42,9 @@ export const TASKS: Record<Task, TaskInfo> = {
   xray: { name: ['X-ray', 'أشعة سينية'], volume: false, roles: numbered(4, 'i', 'Image', 'الصورة') },
 };
 
+/** A scan nobody renamed is called after its exam, in the reader's language. */
+export const titleOf = (task: Task, title: string): Text => ((TASKS[task].name as readonly string[]).includes(title) ? TASKS[task].name : [title, title]);
+
 export const TASK_IDS = Object.keys(TASKS) as [Task, ...Task[]];
 export const isTask = (value: string): value is Task => value in TASKS;
 
