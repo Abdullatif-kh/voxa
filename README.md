@@ -149,3 +149,9 @@ Every sample is a real, de-identified scan that was published for research. Brai
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The sample scans and the models keep their own licences.
+
+## Authors
+
+- **Abdullatif Al-Khanbashi**
+- **Taha**
+- **Abdulkarim Aljandabi**
