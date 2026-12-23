@@ -11,14 +11,24 @@ const places = [
   { id: 'runpod', name: 'RunPod', price: t('From about $0.27 an hour (A5000)', 'من نحو 0.27$ للساعة (A5000)'), text: t('Best when scans arrive all day. The GPU stays on until you stop it, and so does the bill.', 'الأنسب عندما تصل الأشعات طوال اليوم. المعالج يبقى يعمل حتى توقفه، والحساب كذلك.'), code: 'docker build -t your-name/voxa-model .\ndocker push your-name/voxa-model\n# then start a pod from this image, with port 8000 open' },
   { id: 'hospital', name: t('Inside the hospital', 'داخل المستشفى'), price: t('Your own server', 'سيرفر المستشفى'), text: t('Best for real people. The model stays on a machine you own. Voxa needs an https address to reach it.', 'الأنسب للأشعات الحقيقية. النموذج يبقى على جهاز تملكه، ويحتاج فوكسا إلى عنوان https للوصول إليه.'), code: 'docker build -t voxa-model .\ndocker run --gpus all -p 8000:8000 \\\n  -e VOXA_MODEL=mammoscreen -e VOXA_KEY=choose-a-long-key voxa-model' },
 ];
+const own = `class YourModel(Adapter):
+    name = "Brain lesions"
+    task = "brain_mri"
+    roles = ["t1c", "flair"]
+    body = ["head"]        # Voxa recommends it for these scans
+    max_slice_mm = 3
+
+    def predict(self, files, variant):
+        mask = self.net(read(files))
+        return Result(mask=Mask.from_array(mask, LABELS))`;
 const models = [
   ['Mammoscreen', 'https://huggingface.co/ianpan/mammoscreen', t('Mammogram', 'أشعة الثدي'), t('A cancer score and the breast density. It does not say where.', 'درجة اشتباه وكثافة الثدي. لا يحدد المكان.')],
   ['BraTS SegResNet', 'https://huggingface.co/MONAI/brats_mri_segmentation', t('Brain MRI', 'رنين الدماغ'), t('The tumour drawn in three parts, with volumes. Needs four aligned scans with the skull removed.', 'يرسم الورم في ثلاثة أجزاء مع أحجامها. يحتاج أربع أشعات متطابقة أزيلت منها الجمجمة.')],
 ];
 ---
-<Site title={t('Connect a model · Voxa', 'اربط نموذجًا · فوكسا')} description={t('Run an open model or your own, then paste its address into Voxa.', 'شغّل نموذجًا مفتوحًا أو نموذجك، ثم الصق عنوانه في فوكسا.')}>
+<Site title={t('How the models run · Voxa', 'طريقة تشغيل النماذج · فوكسا')} description={t('Run an open model or your own, then paste its address into Voxa.', 'شغّل نموذجًا مفتوحًا أو نموذجك، ثم الصق عنوانه في فوكسا.')}>
   <div class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
-    <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('Connect a model', 'اربط نموذجًا')}</h1>
+    <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h1>
     <p class="mt-6 max-w-2xl text-lg text-muted">{t('Voxa sends the scan to a server you run. The server sends back an opinion. You can change the model any time, and nothing else changes for the doctors.', 'فوكسا يرسل الأشعة إلى سيرفر تشغّله أنت، والسيرفر يرد برأيه. يمكنك تغيير النموذج في أي وقت دون أن يتغير شيء على الأطباء.')}</p>
 
     <section class="mt-16">
@@ -29,7 +39,9 @@ const models = [
           <li class="rounded-2xl bg-paper p-6"><h3 class="text-2xl"><a class="link" href={href}>{name}</a></h3><p class="mt-1 font-medium">{exam}</p><p class="mt-3 text-muted">{text}</p></li>
         ))}
       </ul>
-      <p class="mt-5"><a class="link inline-flex min-h-11 items-center" href={`${repo}#add-your-model`}>{t('Or add your own model, in one Python file', 'أو أضف نموذجك في ملف Python واحد')}</a></p>
+      <h3 class="mt-10 text-2xl">{t('Or add your own, in one Python file', 'أو أضف نموذجك في ملف Python واحد')}</h3>
+      <Shell code={own} />
+      <p class="mt-4"><a class="link inline-flex min-h-11 items-center" href={`${repo}#add-your-model`}>{t('Read the steps', 'اقرأ الخطوات')}</a></p>
     </section>
 
     <section class="mt-16">
@@ -50,6 +62,19 @@ const models = [
       <h2 class="text-3xl sm:text-4xl">{t('3. Paste its address', '3. الصق عنوانه')}</h2>
       <p class="mt-3 max-w-2xl text-lg text-muted">{t('Open your hospital page, then Models, and paste the address and the key. Voxa tests the model before it saves anything.', 'افتح صفحة المستشفى ثم النماذج، والصق العنوان والمفتاح. فوكسا يختبر النموذج قبل أن يحفظ أي شيء.')}</p>
       <a class="btn btn-main mt-6" href={localPath(lang, user && !user.isDemo ? '/app/hospital?tab=models' : '/signup')}>{user && !user.isDemo ? t('Open your models', 'افتح نماذجك') : t('Create an account', 'أنشئ حسابًا')}</a>
+    </section>
+
+    <section class="mt-16">
+      <h2 class="text-3xl sm:text-4xl">{t('4. Voxa recommends the right one', '4. فوكسا يقترح الأنسب')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The doctor sees every model for the scan, with the recommended one first. Voxa checks in this order:', 'يرى الطبيب كل نماذج هذه الأشعة، وأولها الموصى به. وفوكسا يفحص بهذا الترتيب:')}</p>
+      <ol class="mt-6 grid gap-5 md:grid-cols-3">
+        {[
+          [t('Was it made for this?', 'هل صُنع لهذا؟'), t('The kind of scan and the part of the body must match.', 'لا بد أن يتطابق نوع الأشعة والجزء المصوَّر.')],
+          [t('Is everything there?', 'هل كل شيء موجود؟'), t('The series it needs, and slices close enough together.', 'السلاسل التي يحتاجها، ومقاطع متقاربة بما يكفي.')],
+          [t('Do your doctors agree with it?', 'هل يوافقه أطباؤك؟'), t('After 10 answers in your hospital, their agreement decides.', 'بعد 10 ردود في مستشفاك، نسبة موافقتهم هي التي ترجّح.')],
+        ].map(([title, text]) => <li class="rounded-2xl bg-paper p-6"><h3 class="text-xl">{title}</h3><p class="mt-2 text-muted">{text}</p></li>)}
+      </ol>
+      <p class="mt-5"><a class="link inline-flex min-h-11 items-center" href="https://github.com/Abdullatif-kh/voxa/blob/main/docs/engineering/06-models.md">{t('The medical sources behind this order', 'المصادر الطبية لهذا الترتيب')}</a></p>
     </section>
 
     <section class="mt-16 border-t-[1.5px] border-line pt-10">

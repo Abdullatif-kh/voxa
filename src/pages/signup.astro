@@ -7,7 +7,6 @@ const { lang, user } = Astro.locals;
 const t = translator(lang);
 if (user && !user.isDemo) return Astro.redirect(localPath(lang, user.status === 'pending' ? '/verify' : '/app'));
 const alone = Astro.url.searchParams.get('kind') === 'individual';
-const plan = Astro.url.searchParams.get('plan') === 'hospital' ? 'hospital' : 'clinic';
 ---
 <Auth title={t('Create an account', 'أنشئ حسابًا')}>
   <h1 class="text-4xl">{t('Create an account', 'أنشئ حسابًا')}</h1>
@@ -18,7 +17,6 @@ const plan = Astro.url.searchParams.get('plan') === 'hospital' ? 'hospital' : 'c
         <label class="kind flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-4 font-medium"><input type="radio" name="kind" value={value as string} checked={on as boolean} class="sr-only" /><Icon name={icon as 'user'} />{name}</label>
       ))}
     </fieldset>
-    <input type="hidden" name="plan" value={plan} />
     <div id="hospital" hidden={alone}><Field label={t('Hospital name', 'اسم المستشفى')} name="hospital" autocomplete="organization" disabled={alone} /></div>
     <Field label={t('Your name', 'اسمك')} name="name" autocomplete="name" minlength="2" />
     <Field label={t('Work email', 'بريد العمل')} name="email" type="email" autocomplete="email" />

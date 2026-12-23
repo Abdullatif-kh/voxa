@@ -8,7 +8,8 @@ const { lang, path, user } = Astro.locals;
 const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
 const other = lang === 'ar' ? path : localPath('ar', path);
-const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/connect'), t('Connect a model', 'اربط نموذجًا')], [p('/#plans'), t('Plans', 'الخطط')]];
+const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]];
+const more = [[p('/connect'), t('Connect a model', 'اربط نموذجًا')], [p('/data'), t('Data and credits', 'البيانات والمصادر')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')], [p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')], ['https://github.com/Abdullatif-kh/voxa', t('Source code', 'الكود المصدري')]];
 ---
 <Base title={title} description={description}>
   <a href="#main" class="btn btn-ink sr-only z-50 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('Skip to content', 'انتقل إلى المحتوى')}</a>
@@ -31,10 +32,10 @@ const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/conn
     <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1fr_auto]">
       <div>
         <Logo class={lang === 'ar' ? 'h-10 text-white' : 'h-7 text-white'} />
-        <p class="mt-5 max-w-md">{t('Voxa is a student project and a prototype. It is not a medical device, and no plan charges money.', 'فوكسا مشروع جامعي ونموذج أولي. ليس جهازًا طبيًا، ولا توجد خطة تسحب مبلغًا.')}</p>
+        <p class="mt-5 max-w-md">{t('Voxa is a university project, not a medical device. We protect privacy.', 'فوكسا مشروع جامعي، وليس جهازًا طبيًا. ونحن نحفظ الخصوصية.')}</p>
       </div>
       <nav class="grid content-start gap-x-10 sm:grid-cols-2" aria-label={t('More', 'المزيد')}>
-        {[...links, [p('/data'), t('Data and credits', 'البيانات والمصادر')], ['https://github.com/Abdullatif-kh/voxa', t('Source code', 'الكود المصدري')]].map(([href, name]) => <a href={href} class="inline-flex min-h-11 items-center hover:text-white">{name}</a>)}
+        {more.map(([href, name]) => <a href={href} class="inline-flex min-h-11 items-center hover:text-white">{name}</a>)}
       </nav>
     </div>
   </footer>

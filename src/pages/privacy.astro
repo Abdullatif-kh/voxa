@@ -1,0 +1,52 @@
+---
+import Site from '~/layouts/Site.astro';
+import { translator } from '~/lib/i18n';
+const t = translator(Astro.locals.lang);
+/** Every line here describes what the code does. Change both together. */
+const parts: [title: string, lines: string[]][] = [
+  [t('Names or numbers: the hospital decides', 'الأسماء أو الأرقام: القرار للمستشفى'), [
+    t('A hospital can use file numbers only. Then Voxa has no place for a name and refuses to store one.', 'يقدر المستشفى يعمل بأرقام الملفات فقط. عندها لا يوجد مكان للاسم في فوكسا، ولا يحفظه.'),
+    t('Or it can use names too. Then the name appears in the health file, for the doctors of that hospital only.', 'أو يعمل بالأسماء أيضًا. عندها يظهر الاسم في الملف الصحي لأطباء المستشفى نفسه فقط.'),
+    t('An admin can change this any day. Going back to numbers deletes every stored name.', 'يقدر المدير يغيّر هذا في أي يوم. والعودة إلى الأرقام تحذف كل الأسماء المحفوظة.'),
+  ]],
+  [t('What we store', 'ماذا نحفظ'), [
+    t('The doctor’s account: name, email, phone, and a password nobody can read.', 'حساب الطبيب: الاسم والبريد والجوال، وكلمة مرور لا يستطيع أحد قراءتها.'),
+    t('The scan: the picture and its measurements. A name inside a DICOM file is removed in your browser, before anything is sent.', 'الأشعة: الصورة ومقاساتها. والاسم المكتوب داخل ملف DICOM يُحذف في متصفحك قبل إرسال أي شيء.'),
+    t('The doctor’s work: marks, answers to the model, reports, and a list of who opened what.', 'عمل الطبيب: القياسات والرد على النموذج والتقارير، وسجل بمن فتح ماذا.'),
+  ]],
+  [t('Who sees it', 'من يراها'), [
+    t('The doctors of the same hospital. No other hospital can open it.', 'أطباء المستشفى نفسه. ولا يستطيع أي مستشفى آخر فتحها.'),
+    t('The model your hospital connected. It gets the scan through a private link that stops after 30 minutes. It never gets the name or the file number.', 'النموذج الذي ربطه مستشفاك. تصله الأشعة برابط خاص يتوقف بعد 30 دقيقة، ولا يصله الاسم ولا رقم الملف.'),
+    t('The owner of Voxa sees the hospitals and how many scans they have. Their page does not show scans, health files or reports.', 'صاحب فوكسا يرى المستشفيات وعدد أشعاتها. وصفحته لا تعرض الأشعات ولا الملفات الصحية ولا التقارير.'),
+  ]],
+  [t('What we never do', 'ما لا نفعله أبدًا'), [
+    t('We do not sell data, show ads, or follow you on other sites.', 'لا نبيع البيانات، ولا نعرض إعلانات، ولا نتتبعك في مواقع أخرى.'),
+    t('We do not train any model on your scans.', 'لا ندرّب أي نموذج على أشعاتك.'),
+  ]],
+  [t('Where it is kept', 'أين تُحفظ'), [
+    t('On Cloudflare, which runs the site for us. Everything travels over an encrypted connection, and model keys are stored encrypted.', 'على Cloudflare، وهي الشركة التي تشغّل الموقع. كل شيء ينتقل عبر اتصال مشفّر، ومفاتيح النماذج تُحفظ مشفّرة.'),
+    t('Two cookies: one keeps you signed in, and one remembers your language. Neither is for ads.', 'ملفا ارتباط فقط: واحد يبقيك مسجّلًا، وواحد يتذكر لغتك. ولا شيء منهما للإعلانات.'),
+  ]],
+  [t('Deleting', 'الحذف'), [
+    t('A doctor can delete a scan until its report is signed. An admin can delete a whole health file, with its scans and reports.', 'يقدر الطبيب يحذف الأشعة قبل توقيع تقريرها. ويقدر المدير يحذف الملف الصحي كاملًا بأشعاته وتقاريره.'),
+    t('A demo closes after one day, and is then deleted.', 'التجربة تنتهي بعد يوم واحد، ثم تُحذف.'),
+  ]],
+];
+---
+<Site title={t('Privacy policy · Voxa', 'سياسة الخصوصية · فوكسا')} description={t('What Voxa stores, who sees it, and how to delete it.', 'ماذا يحفظ فوكسا، ومن يراه، وكيف تحذفه.')}>
+  <div class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-20">
+    <h1 class="text-5xl sm:text-7xl">{t('Privacy policy', 'سياسة الخصوصية')}</h1>
+    <p class="mt-6 max-w-2xl text-xl">{t('We protect privacy. The hospital decides what it shares with us, and we keep to it.', 'نحن نحفظ الخصوصية. المستشفى يقرر ما يشاركه معنا، ونحن نلتزم بقراره.')}</p>
+    {parts.map(([title, lines]) => (
+      <section class="mt-12 border-t-[1.5px] border-line pt-8">
+        <h2 class="text-2xl sm:text-3xl">{title}</h2>
+        <ul class="mt-4 grid max-w-3xl gap-3 text-lg">{lines.map((line) => <li>{line}</li>)}</ul>
+      </section>
+    ))}
+    <section class="mt-12 border-t-[1.5px] border-line pt-8">
+      <h2 class="text-2xl sm:text-3xl">{t('Questions', 'الأسئلة')}</h2>
+      <p class="mt-4 max-w-3xl text-lg">{t('Voxa is a university project. Ask us anything about privacy', 'فوكسا مشروع جامعي. اسألنا عن أي شيء يخص الخصوصية')} <a class="link" href="https://github.com/Abdullatif-kh/voxa/issues">{t('on GitHub', 'على GitHub')}</a>. {t('Do not write anything about a person there, because everyone can read it.', 'ولا تكتب هناك أي معلومة عن شخص، لأن الجميع يستطيع قراءتها.')}</p>
+      <p class="mt-6 text-muted">{t('Last changed in December 2026.', 'آخر تعديل في ديسمبر 2026.')}</p>
+    </section>
+  </div>
+</Site>

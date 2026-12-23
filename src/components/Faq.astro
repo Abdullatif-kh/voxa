@@ -1,0 +1,43 @@
+---
+import Icon from './Icon.astro';
+import { localPath, translator } from '~/lib/i18n';
+const { lang } = Astro.locals;
+const t = translator(lang);
+const p = (to: string) => localPath(lang, to);
+const items: { q: string; a: string; link?: [href: string, name: string] }[] = [
+  { q: t('Does Voxa replace the radiologist?', 'هل يغني فوكسا عن طبيب الأشعة؟'),
+    a: t('No. The model gives an opinion, and the doctor agrees or disagrees. Nothing goes into the health file until a doctor signs the report.', 'لا. النموذج يعطي رأيًا، والطبيب يوافق أو لا يوافق. ولا يدخل شيء في الملف الصحي حتى يوقّع الطبيب التقرير.') },
+  { q: t('How accurate are the results?', 'ما مدى دقة النتائج؟'),
+    a: t('It depends on the model. Mammoscreen’s authors report an AUC of 0.945 on their test scans. BraTS SegResNet’s authors report 90% overlap with specialists for the whole tumour. Results can differ on your machines, so try a model on your own scans first.', 'تختلف من نموذج لآخر. مطوّرو Mammoscreen سجّلوا AUC بقيمة 0.945 على أشعات الاختبار عندهم، ومطوّرو BraTS SegResNet سجّلوا تطابقًا 90% مع المختصين للورم كاملًا. وقد تختلف النتائج على أجهزتكم، لذلك جرّبوا النموذج على أشعاتكم أولًا.'),
+    link: [p('/data'), t('See the numbers', 'شاهد الأرقام')] },
+  { q: t('Which scans can it read?', 'ما الأشعات التي يقرؤها؟'),
+    a: t('Brain and lower back MRI, CT, mammograms, X-rays and other MRI. You can view, measure and report on any of them. An AI opinion needs a model for that kind of scan.', 'رنين الدماغ وأسفل الظهر، والأشعة المقطعية، وأشعة الثدي، والأشعة السينية، وأنواع الرنين الأخرى. تقدر تعرضها وتقيسها وتكتب تقريرها كلها، أما رأي الذكاء الاصطناعي فيحتاج نموذجًا لنوع الأشعة.') },
+  { q: t('How does Voxa choose the recommended model?', 'كيف يختار فوكسا النموذج الموصى به؟'),
+    a: t('It looks at the kind of scan, the part of the body, the series you uploaded and the distance between slices. It leaves out models that do not fit, then prefers the one your doctors agreed with most.', 'ينظر إلى نوع الأشعة، والجزء المصوَّر من الجسم، والسلاسل المرفوعة، والمسافة بين المقاطع. يستبعد النماذج غير المناسبة، ثم يقدّم النموذج الذي وافقه أطباؤكم أكثر.') },
+  { q: t('Can I work without a model?', 'هل أقدر أستخدمه بدون نموذج؟'),
+    a: t('Yes. The viewer, the measurements and the reports work on their own.', 'نعم. عرض الأشعة والقياس وكتابة التقرير تعمل بدونه.') },
+  { q: t('Which files does it open?', 'ما الملفات التي يفتحها؟'),
+    a: t('DICOM, NIfTI, PNG and JPEG. You can drop the whole folder from the hospital disc.', 'ملفات DICOM وNIfTI وPNG وJPEG. وتقدر تفلت مجلد قرص المستشفى كاملًا.') },
+  { q: t('Do we have to share names?', 'هل يلزم أن نشارك الأسماء؟'),
+    a: t('No. Each hospital decides: file numbers only, or names with them. Voxa works the same either way.', 'لا. كل مستشفى يقرر: أرقام الملفات فقط، أو الأسماء معها. وفوكسا يعمل بالطريقتين.'),
+    link: [p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')] },
+  { q: t('Who can see our scans?', 'من يرى أشعاتنا؟'),
+    a: t('Only the doctors of your hospital. The activity list shows who opened each health file.', 'أطباء مستشفاك فقط. وسجل النشاط يبيّن من فتح كل ملف صحي.') },
+  { q: t('Is it approved for real diagnosis?', 'هل هو معتمد للتشخيص؟'),
+    a: t('Not yet. Voxa is a university project and not a medical device, so do not base treatment on it.', 'ليس بعد. فوكسا مشروع جامعي وليس جهازًا طبيًا، فلا تعتمد عليه في العلاج.') },
+];
+---
+<div class="mt-8 border-b-[1.5px] border-line">
+  {items.map(({ q, a, link }) => (
+    <details class="faq border-t-[1.5px] border-line" name="faq">
+      <summary class="flex min-h-18 items-center justify-between gap-6 py-4 text-xl font-medium">{q}<Icon name="down" size={24} class="text-beam" /></summary>
+      <p class="max-w-3xl pb-7 text-lg text-muted">{a}{link && <> <a class="link" href={link[0]}>{link[1]}</a></>}</p>
+    </details>
+  ))}
+</div>
+<style>
+  .faq > summary { list-style: none; }
+  .faq > summary::-webkit-details-marker { display: none; }
+  .faq > summary :global(svg) { transition: rotate 0.2s; }
+  .faq[open] > summary :global(svg) { rotate: 180deg; }
+</style>

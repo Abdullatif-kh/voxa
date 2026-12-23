@@ -1,0 +1,28 @@
+---
+/** The model list of the doctor's page, shown on the first page as an example. */
+import Icon from './Icon.astro';
+import { translator } from '~/lib/i18n';
+import { RECORDED, TASKS } from '~/lib/tasks';
+const t = translator(Astro.locals.lang);
+const { model, variants, why } = RECORDED.mammogram!;
+const rows = [
+  ...variants.map((v, i) => ({ name: `${model}${t(', ', '، ')}${t(v.name)}`, text: t(v.description), why: i ? '' : t(why!) })),
+  { name: t('Your hospital’s own model', 'نموذج مستشفاك الخاص'), text: t('Any model you connect appears here', 'أي نموذج تربطه يظهر هنا'), why: '' },
+];
+---
+<div class="card p-4 sm:p-5">
+  <p class="flex items-center gap-4 pb-4"><img src="/images/exam-breast.webp" width="56" height="56" alt="" class="size-14 rounded-lg object-cover" /><span><span class="block text-lg font-medium">{t(TASKS.mammogram.name)}</span><span class="block text-muted">{t('Two views: CC and MLO', 'صورتان: CC وMLO')}</span></span></p>
+  <div id="model-picture" class="grid gap-1 border-t-[1.5px] border-line pt-3" role="group" aria-label={t('Example of the model list', 'مثال على قائمة النماذج')}>
+    {rows.map((r, i) => (
+      <button type="button" class="model-row" aria-pressed={i === 0 ? 'true' : 'false'}>
+        <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-medium"><span>{r.name}</span>{i === 0 && <span class="model-badge">{t('Recommended', 'موصى به')}</span>}</span>
+          <span class="block text-sm text-muted">{r.text}</span>{r.why && <span class="model-why is-recommended">{r.why}</span>}</span>
+        <Icon name="check" size={20} class="model-check" />
+      </button>
+    ))}
+  </div>
+</div>
+<script>
+  const rows = document.querySelectorAll<HTMLButtonElement>('#model-picture button');
+  rows.forEach((row) => row.addEventListener('click', () => rows.forEach((r) => r.setAttribute('aria-pressed', String(r === row)))));
+</script>
