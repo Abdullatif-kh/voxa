@@ -5,36 +5,36 @@ const { lang } = Astro.locals;
 const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
 const items: { q: string; a: string; link?: [href: string, name: string] }[] = [
-  { q: t('Does Voxa replace the radiologist?', 'هل يغني فوكسا عن طبيب الأشعة؟'),
-    a: t('No. The model gives an opinion, and the doctor agrees or disagrees. Nothing goes into the health file until a doctor signs the report.', 'لا. النموذج يعطي رأيه، والطبيب يوافق أو لا يوافق. ولا يدخل شيء في الملف الصحي حتى يوقّع الطبيب التقرير.') },
-  { q: t('Do the models here really work?', 'هل النماذج هنا تعمل فعلًا؟'),
-    a: t('Yes. The brain MRI and chest X-ray models read the scan you upload on your own computer. The mammogram model is too heavy for a browser, so it needs a server. You can connect any other model the same way.', 'نعم. نموذجا رنين الدماغ وأشعة الصدر يقرآن الأشعة التي ترفعها على جهازك نفسه. أما نموذج الثدي فأثقل من أن يعمل في المتصفح، فيحتاج سيرفرًا. وأي نموذج آخر تربطه بنفس الطريقة.'),
-    link: [p('/connect'), t('How the models run', 'طريقة تشغيل النماذج')] },
-  { q: t('How accurate are the results?', 'ما مدى دقة النتائج؟'),
-    a: t('It depends on the model. Mammoscreen’s authors report an AUC of 0.945 on their test scans. BraTS SegResNet’s authors report 90% overlap with specialists for the whole tumour. Results can differ on your machines, so try a model on your own scans first.', 'تختلف من نموذج لآخر. مطوّرو Mammoscreen سجّلوا AUC بقيمة 0.945 على أشعات الاختبار عندهم، ومطوّرو BraTS SegResNet سجّلوا تطابقًا 90% مع المختصين للورم كاملًا. وقد تختلف النتائج على أجهزتكم، لذلك جرّبوا النموذج على أشعاتكم أولًا.'),
-    link: [p('/data'), t('See the numbers', 'شاهد الأرقام')] },
-  { q: t('Which scans can it read?', 'ما الأشعات التي يقرؤها؟'),
-    a: t('Brain and lower back MRI, CT, mammograms, X-rays and other MRI. You can view, measure and report on any of them. An AI opinion needs a model for that kind of scan.', 'رنين الدماغ وأسفل الظهر، والأشعة المقطعية، وأشعة الثدي، والأشعة السينية، وأنواع الرنين الأخرى. تقدر تعرضها وتقيسها وتكتب تقريرها كلها، أما رأي الذكاء الاصطناعي فيحتاج نموذجًا لنوع الأشعة.') },
-  { q: t('How does Voxa choose the recommended model?', 'كيف يختار فوكسا النموذج الموصى به؟'),
-    a: t('It looks at the kind of scan, the part of the body, the series you uploaded and the distance between slices. It leaves out models that do not fit, then prefers the one your doctors agreed with most.', 'ينظر إلى نوع الأشعة، والجزء المصوَّر من الجسم، والسلاسل المرفوعة، والمسافة بين المقاطع. يستبعد النماذج غير المناسبة، ثم يقدّم النموذج الذي وافقه أطباؤكم أكثر.') },
-  { q: t('Can I work without a model?', 'هل أقدر أستخدمه بدون نموذج؟'),
-    a: t('Yes. The viewer, the measurements and the reports work on their own.', 'نعم. عرض الأشعة والقياس وكتابة التقرير تعمل بدونه.') },
-  { q: t('Which files does it open?', 'ما الملفات التي يفتحها؟'),
-    a: t('DICOM, NIfTI, PNG and JPEG. You can drop the whole folder from the hospital disc.', 'ملفات DICOM وNIfTI وPNG وJPEG. وتقدر تفلت مجلد قرص المستشفى كاملًا.') },
-  { q: t('Do we have to share names?', 'هل يلزم أن نشارك الأسماء؟'),
-    a: t('No. Each hospital decides: file numbers only, or names with them. Voxa works the same either way.', 'لا. كل مستشفى يقرر: أرقام الملفات فقط، أو الأسماء معها. وفوكسا يعمل بالطريقتين.'),
+  { q: t('Does Voxa replace the radiologist?', 'هل فوكسا بديل لطبيب الأشعة؟'),
+    a: t('No. The model says what it sees, and the doctor agrees, edits or disagrees. A report only comes out with a doctor’s signature.', 'لا. النموذج يقول اللي شافه، والطبيب يوافق أو يعدل أو يرفض. والتقرير ما يطلع إلا بتوقيع الطبيب.') },
+  { q: t('Do the models here really work?', 'النماذج هنا تشتغل فعلا؟'),
+    a: t('Yes. The brain and chest models run in the browser of any normal computer, on the scan you upload. The breast model, and any other model, needs a hosted server.', 'إيه. نموذج الدماغ ونموذج الصدر يشتغلون على متصفح أي كمبيوتر عادي، وعلى الأشعة اللي ترفعها أنت. أما نموذج الثدي وأي نموذج ثاني فيحتاج استضافة سيرفر.'),
+    link: [p('/connect'), t('See how', 'شوف الطريقة')] },
+  { q: t('How accurate is it?', 'قد إيش دقته؟'),
+    a: t('Each model is different. The makers of the brain model report 90% overlap with the doctors’ drawing of the whole tumour. The makers of the breast model report an AUC of 0.945, where 1 is perfect. Your scans may differ, so try it on them first.', 'كل نموذج له دقته. مطورو نموذج الدماغ يقولون إنه يطابق رسم الأطباء بنسبة 90% للورم كامل. ومطورو نموذج الثدي سجلوا AUC بقيمة 0.945، والكمال 1. ممكن تختلف على أشعاتك، فجربه عليها أول.'),
+    link: [p('/data'), t('See the numbers', 'شوف الأرقام')] },
+  { q: t('Which scans can I open?', 'وش الأشعات اللي أقدر أفتحها؟'),
+    a: t('MRI, CT, X-ray and mammograms. You can view, measure and report on all of them. A model’s opinion comes when there is a model for that scan.', 'الرنين، والمقطعية، والسينية، وأشعة الثدي. كلها تقدر تشوفها وتقيس عليها وتكتب تقريرها. ورأي النموذج يجيك إذا فيه نموذج لنوع الأشعة.') },
+  { q: t('How does it recommend a model?', 'كيف يرشح لي النموذج المناسب؟'),
+    a: t('It looks at the kind of scan, the part of the body and the images you uploaded, and leaves out what does not fit. Then it puts first the model your doctors agreed with most.', 'يشوف نوع الأشعة وجزء الجسم والصور اللي رفعتها، ويشيل النماذج اللي ما تناسب. وبعدها يقدم النموذج اللي أطباءكم وافقوه أكثر.') },
+  { q: t('Can I work without a model?', 'أقدر أستخدمه بدون نموذج؟'),
+    a: t('Yes. Viewing, measuring and writing the report all work without one.', 'إيه. تشوف الأشعة وتقيس وتكتب التقرير عادي بدونه.') },
+  { q: t('Which files does it open?', 'وش الملفات اللي يفتحها؟'),
+    a: t('DICOM, NIfTI, PNG and JPEG. Choose all the images at once, or drop the whole folder.', 'ملفات DICOM وNIfTI وPNG وJPEG. اختر كل الصور مرة واحدة، أو اسحب المجلد كامل.') },
+  { q: t('Do we have to share names?', 'لازم نشارك أسماء الناس؟'),
+    a: t('No, the hospital decides. Voxa works with file numbers only, or with names too.', 'لا، القرار للمستشفى. فوكسا يشتغل بأرقام الملفات بس، أو بالأسماء معها.'),
     link: [p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')] },
-  { q: t('Who can see our scans?', 'من يرى أشعاتنا؟'),
-    a: t('Only the doctors of your hospital. The activity list shows who opened each health file.', 'أطباء مستشفاك فقط. وسجل النشاط يبيّن من فتح كل ملف صحي.') },
+  { q: t('Who can see our scans?', 'مين يشوف أشعاتنا؟'),
+    a: t('Only the doctors of your hospital. There is also a list of who opened each health file.', 'أطباء مستشفاك بس. وفيه سجل يوضح مين فتح كل ملف صحي.') },
   { q: t('Is it approved for real diagnosis?', 'هل هو معتمد للتشخيص؟'),
-    a: t('Not yet. Voxa is a university project and not a medical device, so do not base treatment on it.', 'ليس بعد. فوكسا مشروع جامعي وليس جهازًا طبيًا، فلا تعتمد عليه في العلاج.') },
+    a: t('Not yet. Voxa is a university project and not a medical device, so do not base treatment on it.', 'للحين لا. فوكسا مشروع جامعي ومو جهاز طبي، فلا تبني عليه علاج.') },
 ];
 ---
-<div class="mt-8 border-b-[1.5px] border-line">
+<div class="mt-8 grid items-start gap-x-12 lg:grid-cols-2">
   {items.map(({ q, a, link }) => (
-    <details class="faq border-t-[1.5px] border-line" name="faq">
-      <summary class="flex min-h-18 items-center justify-between gap-6 py-4 text-xl font-medium">{q}<Icon name="down" size={24} class="text-beam" /></summary>
-      <p class="max-w-3xl pb-7 text-lg text-muted">{a}{link && <> <a class="link" href={link[0]}>{link[1]}</a></>}</p>
+    <details class="faq border-b-[1.5px] border-line" name="faq">
+      <summary class="flex min-h-16 items-center justify-between gap-6 py-3 text-lg font-medium">{q}<Icon name="down" size={24} class="text-beam" /></summary>
+      <p class="max-w-3xl pb-5 text-muted">{a}{link && <> <a class="link" href={link[0]}>{link[1]}</a></>}</p>
     </details>
   ))}
 </div>

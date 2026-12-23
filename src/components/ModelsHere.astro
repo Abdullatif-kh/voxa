@@ -2,12 +2,12 @@
 /** The models that are ready, and where each one runs. */
 import { translator } from '~/lib/i18n';
 const t = translator(Astro.locals.lang);
-const browser = t('Runs in your browser, free', 'يعمل في متصفحك مجانًا');
+const browser = t('Any computer, in the browser', 'أي كمبيوتر، من المتصفح');
 const rows = [
   { image: 'brain', name: 'BraTS SegResNet', exam: t('Brain MRI', 'رنين الدماغ'), where: browser, ready: true },
   { image: 'xray', name: 'TorchXRayVision', exam: t('Chest X-ray', 'أشعة الصدر السينية'), where: browser, ready: true },
-  { image: 'breast', name: 'Mammoscreen', exam: t('Mammogram', 'أشعة الثدي'), where: t('Heavy, needs a server', 'ثقيل ويحتاج سيرفرًا'), ready: false },
-  { image: 'mri', name: t('Your hospital’s model', 'نموذج مستشفاك'), exam: t('Any kind of scan', 'أي نوع من الأشعة'), where: t('Runs on your server', 'يعمل على سيرفركم'), ready: false },
+  { image: 'breast', name: 'Mammoscreen', exam: t('Mammogram', 'أشعة الثدي'), where: t('Needs a hosted server', 'يحتاج استضافة سيرفر'), ready: false },
+  { image: 'mri', name: t('Any other model', 'أي نموذج ثاني'), exam: t('Any kind of scan', 'أي نوع أشعة'), where: t('Needs a hosted server', 'يحتاج استضافة سيرفر'), ready: false },
 ];
 ---
 <ul class="card grid gap-1 p-3 sm:p-4">

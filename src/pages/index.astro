@@ -22,50 +22,52 @@ const plans = [
 <Site title={t('Voxa: read every scan with confidence', 'فوكسا: اقرأ كل أشعة بثقة')} tone="film">
   <section class="relative overflow-hidden bg-film">
     <div class="mx-auto grid max-w-7xl px-5 sm:px-8 lg:min-h-[calc(100svh-5rem)] lg:max-h-[56rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
-      <div class="relative z-10 pt-8 lg:py-16">
-        <h1 class:list={[lang === 'ar' ? 'max-w-[7.4em] text-[clamp(2.7rem,5.4vw,5rem)] lg:max-w-[5.4em]' : 'text-[clamp(2.9rem,7.2vw,6rem)]']}>{t('Read every scan with confidence.', 'اقرأ كل أشعة بثقة.')}</h1>
+      <div class="relative z-10 pt-8 lg:py-8">
+        <h1 class:list={[lang === 'ar' ? 'max-w-[7.4em] text-[clamp(2.7rem,min(5.4vw,10svh),5rem)] lg:max-w-[5.4em]' : 'text-[clamp(2.9rem,min(7.2vw,11svh),6rem)]']}>{t('Read every scan with confidence.', 'اقرأ كل أشعة بثقة.')}</h1>
         <p class="mt-6 text-2xl font-medium">{t('Advanced AI examination', 'فحص متقدم بالذكاء الاصطناعي')}</p>
-        <p class="mt-2 max-w-md text-lg sm:text-xl">{t('Voxa shows where the problem is and how large it is. The doctor confirms the result.', 'يحدد فوكسا مكان الإصابة وحجمها، والطبيب يعتمد النتيجة.')}</p>
+        <p class="mt-2 max-w-md text-lg sm:text-xl">{t('Voxa shows where the problem is and how large it is. The doctor confirms the result.', 'فوكسا يحدد مكان الإصابة وحجمها، والطبيب هو اللي يعتمد النتيجة.')}</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <DemoButton class="btn-ink min-h-14 px-8 text-lg" />
-          <a href={p('/signup')} class="btn btn-white min-h-14 px-7 text-lg">{t('Create an account', 'أنشئ حسابًا')}</a>
+          <a href={p('/signup')} class="btn btn-white min-h-14 px-7 text-lg">{t('Create an account', 'أنشئ حساب')}</a>
         </div>
       </div>
-      <div id="hero" class="hero relative -mx-5 mt-4 aspect-[1.05] sm:mx-0 lg:mt-0 lg:-me-16 lg:aspect-auto lg:h-full lg:min-h-[36rem]" dir="ltr">
+      <div id="hero" class="hero relative -mx-5 mt-4 aspect-[1.05] sm:mx-0 lg:mt-0 lg:-me-16 lg:aspect-auto lg:h-full lg:min-h-[28rem]" dir="ltr">
         <img src="/images/voxel-brain-light.webp" width="1876" height="1652" alt={t('A brain scan that breaks into cubes. One cube is orange.', 'أشعة دماغ تتفكك إلى مكعبات، وأحدها برتقالي.')} class="absolute inset-0 size-full object-contain p-6 lg:p-10" fetchpriority="high" />
       </div>
     </div>
   </section>
 
-  <section id="demo" class="on-ink bg-ink py-14 text-white sm:py-16">
+  <section id="demo" class="on-ink bg-ink py-12 text-white lg:py-8">
     <div class="mx-auto max-w-7xl px-5 sm:px-8">
-      <h2 class="text-4xl sm:text-5xl">{t('Open a real scan', 'افتح أشعة حقيقية')}</h2>
-      <div class="mt-8 flex gap-2 overflow-x-auto pb-2" style="scrollbar-width:none" role="group" aria-label={t('Kind of scan', 'نوع الأشعة')}>
+      <div class="grid gap-x-8 gap-y-5 xl:flex xl:items-center xl:justify-between">
+      <h2 class="text-4xl lg:text-3xl 2xl:text-4xl">{t('Open a real scan', 'افتح أشعة حقيقية')}</h2>
+      <div class="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-label={t('Kind of scan', 'نوع الأشعة')}>
         {exams.map(([task, info], i) => (
-          <button type="button" data-exam={task} aria-pressed={i === 0 ? 'true' : 'false'} class="exam flex min-h-16 shrink-0 items-center gap-3 rounded-xl bg-ink-2 p-2 pe-6 font-medium">
-            <img src={`/images/exam-${info.sample}.webp`} width="48" height="48" alt="" class="size-12 rounded-lg object-cover" />{t(info.name)}
+          <button type="button" data-exam={task} aria-pressed={i === 0 ? 'true' : 'false'} class="exam flex min-h-14 items-center gap-2.5 rounded-xl bg-ink-2 p-1.5 pe-4 text-start text-sm leading-5 font-medium sm:text-base sm:leading-6">
+            <img src={`/images/exam-${info.sample}.webp`} width="48" height="48" alt="" class="size-11 shrink-0 rounded-lg object-cover" />{t(info.name)}
           </button>
         ))}
       </div>
+      </div>
       <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <Viewer id="demo-viewer" class="h-[min(78svh,40rem)] bg-ink-2 lg:h-[42rem]" />
-        <div class="flex max-h-[42rem] flex-col rounded-2xl bg-ink-2 p-6 lg:h-[42rem]">
-          <p id="demo-model" class="mb-2 text-sm text-mist"></p>
-          <div id="demo-variants" class="mb-5 flex shrink-0 gap-1 rounded-xl bg-ink p-1" role="group" aria-label={t('Model version', 'نسخة النموذج')}></div>
-          <div id="demo-opinion" class="opinion scroll -me-3 min-h-0 flex-1 overflow-y-auto pe-3 max-lg:min-h-64" aria-live="polite" tabindex="0" aria-label={t('The opinion', 'الرأي')}></div>
-          <DemoButton class="btn-film mt-5 w-full shrink-0">{t('Try it as a doctor', 'جرّبه كطبيب')}</DemoButton>
+        <Viewer id="demo-viewer" class="demo-height bg-ink-2 max-lg:h-[clamp(20rem,62svh,40rem)]" />
+        <div class="demo-height flex flex-col rounded-2xl bg-ink-2 p-5">
+          <p id="demo-model" class="mb-1.5 text-sm text-mist"></p>
+          <div id="demo-variants" class="mb-4 flex shrink-0 gap-1 rounded-xl bg-ink p-1" role="group" aria-label={t('Model version', 'نسخة النموذج')}></div>
+          <div id="demo-opinion" class="opinion scroll -me-3 min-h-0 flex-1 overflow-y-auto pe-3 " aria-live="polite" tabindex="0" aria-label={t('The opinion', 'الرأي')}></div>
+          <DemoButton class="btn-film mt-4 w-full shrink-0">{t('Try it as a doctor', 'جربه كطبيب')}</DemoButton>
         </div>
       </div>
-      <p class="mt-5 text-mist">{t('These are open scans of real people.', 'هذه أشعة مفتوحة لأشخاص حقيقيين.')} <a class="underline underline-offset-4 hover:text-white" href={p('/data')}>{t('Source of the scans', 'مصدر الأشعة')}</a></p>
+      <p class="mt-3 text-sm text-mist">{t('These are open scans of real people.', 'هذه أشعات مفتوحة لأشخاص حقيقيين.')} <a class="underline underline-offset-4 hover:text-white" href={p('/data')}>{t('Source of the scans', 'مصدر الأشعة')}</a></p>
     </div>
   </section>
 
   <section class="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
     <div>
       <h2 class="text-4xl sm:text-5xl">{t('The doctor decides', 'القرار للطبيب')}</h2>
-      <p class="mt-4 max-w-md text-lg text-muted">{t('The model gives its opinion, and the doctor answers it. No final report is issued without the doctor’s approval.', 'النموذج يعطي رأيه، والطبيب يرد عليه. ولا يصدر التقرير النهائي إلا بموافقة الطبيب.')}</p>
+      <p class="mt-4 max-w-md text-lg text-muted">{t('The model gives its opinion, and the doctor answers it. No final report is issued without the doctor’s approval.', 'النموذج يعطي رأيه، والطبيب يوافق أو يعدل. وما يطلع التقرير إلا بتوقيع الطبيب.')}</p>
       <div id="answers" class="mt-6 grid max-w-md grid-cols-3 gap-2">
-        {[['agree', 'check', t('Agree', 'أوافق')], ['partly', 'half', t('Partly', 'جزئيًا')], ['disagree', 'cross', t('Disagree', 'لا أوافق')]].map(([id, icon, name], i) => (
+        {[['agree', 'check', t('Agree', 'أوافق')], ['partly', 'half', t('Partly', 'جزئيا')], ['disagree', 'cross', t('Disagree', 'لا أوافق')]].map(([id, icon, name], i) => (
           <button type="button" class="verdict flex-col gap-1 px-1 py-2.5 text-center" data-verdict={id} aria-pressed={i === 0 ? 'true' : 'false'}><Icon name={icon as 'check'} />{name}</button>
         ))}
       </div>
@@ -81,25 +83,25 @@ const plans = [
   <section class="bg-paper py-16 sm:py-20">
     <div class="mx-auto grid max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
       <div>
-        <h2 class="text-4xl sm:text-5xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h2>
-        <p class="mt-4 max-w-md text-lg text-muted">{t('The brain and chest models are real, and they run for free inside your browser. Heavier models need a server of their own. For each scan Voxa suggests the model that fits, and the doctor can change it.', 'نموذجا الدماغ والصدر حقيقيان، ويعملان مجانًا داخل متصفحك. أما النماذج الثقيلة فتحتاج سيرفرًا خاصًا بها. ولكل أشعة يقترح فوكسا النموذج المناسب، والطبيب يقدر يغيّره.')}</p>
+        <h2 class="text-4xl sm:text-5xl">{t('Where the models run', 'النماذج وين تشتغل؟')}</h2>
+        <p class="mt-4 max-w-md text-lg text-muted">{t('The brain and chest models run in the browser of any normal computer, for free. The breast model, and any other kind of model, needs a hosted server.', 'نموذج الدماغ ونموذج الصدر يشتغلون على متصفح أي كمبيوتر عادي ومجانا. أما نموذج الثدي وأي نوع ثاني من الأشعة فيحتاج استضافة سيرفر.')}</p>
       </div>
       <ModelsHere />
     </div>
   </section>
 
-  <section id="plans" class="scroll-mt-4 bg-film py-16 sm:py-24">
-    <div class="mx-auto max-w-7xl px-5 sm:px-8">
-      <h2 class="text-4xl sm:text-6xl">{t('Plans', 'الخطط')}</h2>
-      <div class="mt-10 grid gap-4 lg:grid-cols-3">
+  <section id="plans" class="bg-film py-12 lg:flex lg:min-h-svh lg:items-center lg:py-10">
+    <div class="mx-auto w-full max-w-7xl px-5 sm:px-8">
+      <h2 class="text-4xl sm:text-5xl">{t('Plans', 'الخطط')}</h2>
+      <div class="mt-7 grid gap-4 lg:grid-cols-3">
         {plans.map((plan) => (
-          <div class:list={['flex flex-col rounded-2xl p-7', plan.id === 'clinic' ? 'on-ink bg-ink text-white' : 'bg-white']}>
+          <div class:list={['flex flex-col rounded-2xl p-6', plan.id === 'clinic' ? 'on-ink bg-ink text-white' : 'bg-white']}>
             <h3 class="text-3xl">{plan.name}</h3>
             <p class:list={['mt-1', plan.id === 'clinic' ? 'text-mist' : 'text-muted']}>{plan.who}</p>
-            <p class="mt-8 text-5xl font-medium tracking-tight">{plan.price ? `$${plan.price}` : t('Free', 'مجانًا')}{plan.price > 0 && <span class="text-lg font-normal tracking-normal"> {t('a month', 'شهريًا')}</span>}</p>
-            <ul class="mt-8 mb-8 grid gap-3">
-              <li>{plan.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${plan.doctors} doctors`, `${plan.doctors} ${plan.doctors > 10 ? 'طبيبًا' : 'أطباء'}`)}</li>
-              <li>{t(`${formatNumber(lang, plan.scans)} scans a month`, `${formatNumber(lang, plan.scans)} أشعة شهريًا`)}</li>
+            <p class="mt-5 text-5xl font-medium tracking-tight">{plan.price ? `$${plan.price}` : t('Free', 'مجانا')}{plan.price > 0 && <span class="text-lg font-normal tracking-normal"> {t('a month', 'شهريا')}</span>}</p>
+            <ul class="mt-5 mb-6 grid gap-2">
+              <li>{plan.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${plan.doctors} doctors`, `${plan.doctors} ${plan.doctors > 10 ? 'طبيبا' : 'أطباء'}`)}</li>
+              <li>{t(`${formatNumber(lang, plan.scans)} scans a month`, `${formatNumber(lang, plan.scans)} أشعة شهريا`)}</li>
               <li>{t('Your own models', 'نماذجك الخاصة')}</li>
             </ul>
             <a href={p(plan.href)} class:list={['btn mt-auto', plan.id === 'clinic' ? 'btn-white' : 'btn-quiet']}>{t('Start', 'ابدأ')}</a>
@@ -109,15 +111,18 @@ const plans = [
     </div>
   </section>
 
-  <section id="faq" class="scroll-mt-4 py-16 sm:py-24">
-    <div class="mx-auto max-w-4xl px-5 sm:px-8">
-      <h2 class="text-4xl sm:text-6xl">{t('Frequently asked questions', 'الأسئلة الشائعة')}</h2>
+  <section id="faq" class="py-12 lg:flex lg:min-h-svh lg:items-center lg:py-10">
+    <div class="mx-auto w-full max-w-7xl px-5 sm:px-8">
+      <h2 class="text-4xl sm:text-5xl">{t('Frequently asked questions', 'الأسئلة الشائعة')}</h2>
       <Faq />
     </div>
   </section>
 </Site>
 
 <style>
+  /* The tabs, the scan, its controls and the opinion are on the screen together, whatever its height. */
+  @media (width >= 64rem) { .demo-height, :global(#demo-viewer.demo-height) { block-size: clamp(22rem, 100svh - 16.5rem, 46rem); } }
+  @media (width >= 80rem) { .demo-height, :global(#demo-viewer.demo-height) { block-size: clamp(22rem, 100svh - 13rem, 46rem); } }
   .exam[aria-pressed='true'] { background: var(--color-film); color: var(--color-ink); }
   .exam:not([aria-pressed='true']):hover { background: var(--color-ink-3); }
   .hero :global(canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; animation: appear 0.9s ease-out; }
@@ -158,7 +163,7 @@ const plans = [
     (document.getElementById('demo-viewer') ?? root).replaceWith(fresh);
     const viewer = new Viewer(fresh, task, { wheel: false });
     const info = RECORDED[task]!;
-    get('demo-model').textContent = info.model === 'Expert reading' ? t('Read by specialists', 'قرأها مختصون') : info.model;
+    get('demo-model').textContent = info.model === 'Expert reading' ? t('Read by doctors', 'قراءة أطباء') : info.model;
     const box = get('demo-variants');
     box.hidden = info.variants.length < 2;
     const pick = async (id: string) => {
@@ -183,7 +188,7 @@ const plans = [
   near.observe(get('demo'));
 
   const answers = get('answers');
-  const notes = { agree: '', partly: t('The swelling reaches further than marked.', 'التورّم يمتد أكثر من المحدد.'), disagree: t('I read this as an old bleed. A follow-up scan is needed.', 'أقرؤها كنزيف قديم. نحتاج أشعة متابعة.') };
+  const notes = { agree: '', partly: t('The swelling reaches further than marked.', 'التورم أوسع من المحدد.'), disagree: t('I read this as an old bleed. A follow-up scan is needed.', 'أقرؤها كنزيف قديم. نحتاج أشعة متابعة.') };
   const answer = async (verdict: keyof typeof notes) => {
     answers.querySelectorAll<HTMLElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verdict === verdict)));
     const result = await load('brain_mri', 'fast');
