@@ -1,5 +1,6 @@
 ---
 import Site from '~/layouts/Site.astro';
+import { codesWork } from '~/lib/codes';
 import { translator } from '~/lib/i18n';
 const t = translator(Astro.locals.lang);
 /** Every line here describes what the code does. Change both together. */
@@ -10,9 +11,14 @@ const parts: [title: string, lines: string[]][] = [
     t('An admin can change this any day. Going back to numbers deletes every stored name.', 'المدير يقدر يغير هذا في أي وقت. ولو رجع للأرقام تنحذف كل الأسماء المحفوظة.'),
   ]],
   [t('What we store', 'وش نحفظ؟'), [
-    t('The doctor’s account. The email and the phone are stored encrypted, and nobody can read the password. Colleagues in the same hospital see the name and the picture, so they know who read a scan.', 'حساب الطبيب. البريد والجوال ينحفظون مشفرين، وكلمة المرور ما يقدر أحد يقرأها. الاسم والصورة يشوفهم زملاؤه في نفس المستشفى، عشان يعرفون مين قرأ الأشعة.'),
+    t('The doctor’s account. Colleagues in the same hospital see the name and the picture, so they know who read a scan.', 'حساب الطبيب. الاسم والصورة يشوفهم زملاؤه في نفس المستشفى، عشان يعرفون مين قرأ الأشعة.'),
     t('The scan: the picture and its measurements. A name inside a DICOM file is removed in your browser, before anything is sent.', 'الأشعة: الصورة ومقاساتها. والاسم المكتوب داخل ملف DICOM ينحذف في متصفحك قبل ما يطلع أي شي.'),
     t('The doctor’s work: marks, answers to the model, reports with their older versions, and a list of who opened what.', 'شغل الطبيب: القياسات والرد على النموذج والتقارير ونسخها القديمة، وسجل يوضح مين فتح إيش.'),
+  ]],
+  [t('Your password and email', 'كلمة المرور والبريد'), [
+    t('We never store your password. We store a scrambled form of it that cannot be turned back, so nobody can read it, not even us.', 'ما نحفظ كلمة مرورك أبدا. نحفظ بدلها رمزا ما يرجع لأصله، فما يقدر أحد يقرأها، حتى إحنا.'),
+    t('Your email and phone are stored encrypted, and the key is kept outside the database. Someone who steals the database cannot read either of them.', 'بريدك وجوالك ينحفظون مشفرين، ومفتاح التشفير محفوظ برا قاعدة البيانات. فلو انسرقت القاعدة، ما ينعرف منها بريدك ولا جوالك.'),
+    ...(codesWork() ? [] : [t('This is a trial site, so it does not check that an email is yours, and it sends no email.', 'هذا موقع تجريبي، فما يتحقق إن البريد لك، وما يرسل أي رسالة.')]),
   ]],
   [t('Who sees it', 'مين يشوفها؟'), [
     t('The doctors of the same hospital. No other hospital can open it.', 'أطباء نفس المستشفى بس. وما يقدر أي مستشفى ثاني يفتحها.'),
