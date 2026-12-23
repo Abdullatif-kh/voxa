@@ -166,6 +166,38 @@ describe('scans', () => {
     for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: file.id }], ['DELETE', `/api/cases/${id}`]] as const)
       expect((await admin.ask(method, path, body)).status).toBe(409);
   });
+  test('its doctor can change a signed report, and the first one is kept', async () => {
+    const id = await newCase(admin);
+    const path = `/api/cases/${id}/report`;
+    expect((await admin.ask('PUT', path, { body: 'Too early.', amend: true })).status).toBe(409); // nothing was signed yet
+    expect((await admin.ask('PUT', path, { body: 'First reading.', sign: true })).status).toBe(200);
+    expect((await doctor.ask('PUT', path, { body: 'Not mine.', amend: true })).status).toBe(403);
+    expect((await other.ask('PUT', path, { body: 'Not ours.', amend: true })).status).toBe(404);
+    expect((await admin.ask('PUT', path, { body: 'Second reading.', amend: true })).status).toBe(200);
+    const page = (await admin.ask('GET', `/app/cases/${id}`)).data;
+    expect(page).toContain('Second reading.');
+    expect(page).toContain('First reading.');
+    expect(page).not.toContain('Not mine.');
+    expect((await admin.ask('PUT', path, { body: 'Quiet change.' })).status).toBe(409); // still locked for an ordinary save
+  });
+});
+
+describe('a picture for the account', () => {
+  const picture = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1]);
+  test('people of the same hospital see it, and nobody else', async () => {
+    const { status, data } = await admin.ask('PUT', '/api/account/photo', picture);
+    expect(status).toBe(200);
+    expect((await admin.ask('GET', data.url)).status).toBe(200);
+    expect((await doctor.ask('GET', data.url)).status).toBe(200);
+    expect((await other.ask('GET', data.url)).status).toBe(404);
+    expect((await new Person().ask('GET', data.url)).status).toBe(401);
+    expect((await admin.ask('DELETE', '/api/account/photo')).status).toBeLessThan(300);
+    expect((await admin.ask('GET', data.url)).status).toBe(404);
+  });
+  test('only a small, real picture is accepted', async () => {
+    expect((await admin.ask('PUT', '/api/account/photo', new TextEncoder().encode('<svg onload="alert(1)"/>'))).status).toBe(415);
+    expect((await admin.ask('PUT', '/api/account/photo', new Uint8Array(500 * 1024).fill(0xff))).status).toBe(413);
+  });
 });
 
 describe('health files', () => {
