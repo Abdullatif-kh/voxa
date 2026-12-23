@@ -13,7 +13,7 @@ export const logActivity = (hospitalId: string, userName: string, action: Action
   sql('INSERT INTO activity (hospital_id, user_name, action, target, created_at) VALUES (?, ?, ?, ?, ?)', hospitalId, userName, action, target, Date.now());
 
 export type Action =
-  | 'patient_added' | 'patient_changed' | 'patient_linked' | 'patient_opened' | 'patient_deleted' | 'signed_in' | 'signed_up' | 'case_created' | 'case_deleted' | 'run_started' | 'opinion_saved' | 'report_signed'
+  | 'patient_added' | 'patient_changed' | 'patient_linked' | 'patient_opened' | 'patient_deleted' | 'signed_in' | 'signed_up' | 'case_created' | 'case_deleted' | 'run_started' | 'opinion_saved' | 'report_signed' | 'report_changed'
   | 'member_invited' | 'member_joined' | 'member_changed' | 'invite_cancelled' | 'model_connected' | 'model_removed' | 'plan_changed' | 'files_by_changed' | 'paused' | 'opened';
 
 /** Counts an attempt. Returns false when the key has used up its attempts for the window. */

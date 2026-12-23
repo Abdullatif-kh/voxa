@@ -17,25 +17,27 @@ const run = [...runs].reverse().find((r) => r.verdict) ?? runs.at(-1);
 const report = await one<{ body: string; signed_by: string | null; signed_at: number | null }>('SELECT body, signed_by, signed_at FROM reports WHERE case_id = ?', item.id);
 if (!report) return Astro.redirect(localPath(lang, `/app/cases/${item.id}`));
 const signed = report.signed_at;
+const changes = (await one<{ n: number }>('SELECT COUNT(*) AS n FROM report_versions WHERE case_id = ?', item.id))!.n;
 const file = item.patient_code && [item.patient_name, item.patient_code].filter(Boolean).join(t(', ', '، '));
 ---
 <App title={t('Report', 'التقرير')} active="cases" caseId={item.id}>
   <div class="mx-auto max-w-3xl">
-    <a href={localPath(lang, `/app/cases/${item.id}#report`)} class="no-print inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Back to the scan', 'العودة إلى الأشعة')}</a>
+    <a href={localPath(lang, `/app/cases/${item.id}`)} class="no-print inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Back to the scan', 'العودة إلى الأشعة')}</a>
     <article class="report mt-2 rounded-2xl bg-white p-6 sm:p-12">
       <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-ink pb-6">
         <div><h1 class="text-3xl">{title}</h1><p class="mt-1 text-muted">{user.hospitalName}</p></div>
         <Logo class="h-5.5" />
       </header>
       <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">
-        <div><dt class="text-sm text-muted">{t('Health file', 'الملف الصحي')}</dt><dd class="font-medium"><bdi>{file ?? t('Not linked', 'غير مرتبط')}</bdi></dd></div>
+        <div><dt class="text-sm text-muted">{t('Health file', 'الملف الصحي')}</dt><dd class="font-medium"><bdi>{file ?? t('Not linked', 'بدون ملف')}</bdi></dd></div>
         <div><dt class="text-sm text-muted">{t('Date', 'التاريخ')}</dt><dd class="font-medium">{formatDate(lang, item.created_at)}</dd></div>
         <div><dt class="text-sm text-muted">{t('Doctor', 'الطبيب')}</dt><dd class="font-medium">{item.doctor_name}</dd></div>
       </dl>
       <div class="leading-relaxed whitespace-pre-line">{report.body}</div>
       <footer class="mt-8 border-t-[1.5px] border-line pt-5 text-sm text-muted">
-        <p class="mb-3 text-base font-medium text-ink">{signed ? t(`Signed by ${report.signed_by}, ${formatDate(lang, signed, true)}`, `وقّعه ${report.signed_by}، ${formatDate(lang, signed, true)}`) : t('Draft, not signed yet', 'مسودة لم تُوقَّع بعد')}</p>
-        {run && run.variant !== 'reference' && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيًا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
+        <p class="mb-3 text-base font-medium text-ink">{signed ? t(`Signed by ${report.signed_by}, ${formatDate(lang, signed, true)}`, `وقعه ${report.signed_by}، ${formatDate(lang, signed, true)}`) : t('Draft, not signed yet', 'مسودة بدون توقيع')}</p>
+        {changes > 0 && <p class="mb-3">{t('This report was changed after it was first signed. The older version is kept with the scan.', 'عدل هذا التقرير بعد توقيعه أول مرة، والنسخة السابقة محفوظة مع الأشعة.')}</p>}
+        {run && run.variant !== 'reference' && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
       </footer>
     </article>
     <button id="print" type="button" class="no-print btn btn-main mt-5 w-full"><Icon name="print" />{t('Print or save as PDF', 'اطبع أو احفظ PDF')}</button>
