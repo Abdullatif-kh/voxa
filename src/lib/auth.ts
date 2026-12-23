@@ -17,6 +17,7 @@ export interface SessionUser {
   plan: PlanId;
   filesBy: 'number' | 'name'; // how the hospital's health files are known
   isDemo: boolean;
+  photo: number; // when the picture was changed, or 0
 }
 
 export async function startSession(cookies: AstroCookies, userId: string, secure: boolean): Promise<void> {
@@ -40,7 +41,7 @@ export async function readSession(cookies: AstroCookies): Promise<SessionUser | 
   if (!token) return null;
   const now = Date.now();
   const row = await one<Omit<SessionUser, 'isDemo'> & { isDemo: number }>(
-    `SELECT u.id, u.name, u.role, u.status, h.id AS hospitalId, h.name AS hospitalName,
+    `SELECT u.id, u.name, u.role, u.status, u.photo, h.id AS hospitalId, h.name AS hospitalName,
             h.kind AS hospitalKind, h.plan, h.files_by AS filesBy, h.is_demo AS isDemo
      FROM sessions s JOIN users u ON u.id = s.user_id JOIN hospitals h ON h.id = u.hospital_id
      WHERE s.token_hash = ? AND s.expires_at > ? AND u.status != 'suspended' AND h.paused_at IS NULL AND (h.expires_at IS NULL OR h.expires_at > ?)`,

@@ -1,6 +1,7 @@
 ---
 import Field from '~/components/Field.astro';
 import Icon from '~/components/Icon.astro';
+import Photo from '~/components/Photo.astro';
 import App from '~/layouts/App.astro';
 import { unseal } from '~/lib/contact';
 import { all, one } from '~/lib/db';
@@ -20,8 +21,8 @@ const tab = tabs.some(([id]) => id === wanted) ? wanted! : tabs[0]![0];
 const now = new Date();
 const month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 
-const members = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; role: string; status: string; last_seen_at: number | null; scans: number }>(
-  `SELECT u.id, u.name, u.email_sealed, u.role, u.status, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
+const members = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; role: string; status: string; photo: number; last_seen_at: number | null; scans: number }>(
+  `SELECT u.id, u.name, u.email_sealed, u.role, u.status, u.photo, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
 const invites = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; expires_at: number }>('SELECT id, name, email_sealed, expires_at FROM invites WHERE hospital_id = ? AND expires_at > ? ORDER BY created_at DESC', user.hospitalId, Date.now()) : [];
 const models = tab === 'models' ? await all<{ id: string; name: string; version: string; task: Task; base_url: string; checked_at: number; variants: string }>('SELECT * FROM models WHERE hospital_id = ? ORDER BY created_at DESC', user.hospitalId) : [];
 const ready = tab === 'models' ? READERS.filter((r) => !models.some((m) => m.base_url === addressOf(r))) : [];
@@ -32,15 +33,15 @@ const stats = tab === 'models' ? await all<{ name: string; reads: number; n: num
    WHERE c.hospital_id = ? AND r.variant != 'reference' AND r.status = 'done' GROUP BY r.model_name ORDER BY reads DESC, n DESC`, user.hospitalId) : [];
 const accepted = stats.filter((s) => s.agree > 0).sort((a, b) => b.agree / b.n - a.agree / a.n || b.n - a.n)[0];
 const reads = (n: number) => t(n === 1 ? '1 reading' : `${n} readings`, n === 1 ? 'قراءة واحدة' : n === 2 ? 'قراءتان' : n <= 10 ? `${n} قراءات` : `${n} قراءة`);
-const answers = (n: number) => t(n === 1 ? '1 answer' : `${n} answers`, n === 1 ? 'رد واحد' : n === 2 ? 'ردان' : n <= 10 ? `${n} ردود` : `${n} ردًا`);
+const answers = (n: number) => t(n === 1 ? '1 answer' : `${n} answers`, n === 1 ? 'رد واحد' : n === 2 ? 'ردان' : n <= 10 ? `${n} ردود` : `${n} ردا`);
 const usage = tab === 'plan' ? await one<{ scans: number; doctors: number }>(
   `SELECT (SELECT COUNT(*) FROM cases WHERE hospital_id = ?1 AND created_at >= ?2) AS scans, (SELECT COUNT(*) FROM users WHERE hospital_id = ?1 AND status != 'suspended') AS doctors`, user.hospitalId, month) : null;
 const activity = tab === 'activity' ? await all<{ user_name: string; action: string; target: string; created_at: number }>('SELECT user_name, action, target, created_at FROM activity WHERE hospital_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100', user.hospitalId) : [];
 const DID: Record<string, [string, string]> = {
-  signed_in: ['signed in', 'سجّل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
-  run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a health file to a scan', 'ربط ملفًا صحيًا بأشعة'],
-  patient_added: ['added a health file', 'أضاف ملفًا صحيًا'], patient_changed: ['changed a health file', 'عدّل ملفًا صحيًا'], patient_opened: ['opened a health file', 'فتح ملفًا صحيًا'], patient_deleted: ['deleted a health file', 'حذف ملفًا صحيًا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
-  invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'], paused: ['paused this account', 'أوقف هذا الحساب'], opened: ['opened this account again', 'أعاد فتح هذا الحساب'], files_by_changed: ['changed how health files are known', 'غيّر طريقة تسمية الملفات الصحية'],
+  signed_in: ['signed in', 'سجل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
+  run_started: ['asked a model', 'سأل نموذج'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقع على تقرير'], report_changed: ['changed a signed report', 'عدل على تقرير موقع'], patient_linked: ['added a health file to a scan', 'ربط ملفا صحيا بأشعة'],
+  patient_added: ['added a health file', 'أضاف ملفا صحيا'], patient_changed: ['changed a health file', 'عدل على ملف صحي'], patient_opened: ['opened a health file', 'فتح ملفا صحيا'], patient_deleted: ['deleted a health file', 'حذف ملفا صحيا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'بدل صلاحيات'],
+  invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذج'], model_removed: ['removed a model', 'أزال نموذج'], plan_changed: ['changed the plan', 'بدل الخطة'], paused: ['paused this account', 'أوقف هذا الحساب'], opened: ['opened this account again', 'أعاد فتح هذا الحساب'], files_by_changed: ['changed how health files are known', 'بدل طريقة تسمية الملفات الصحية'],
 };
 const planNames = { solo: t('Solo', 'فردي'), clinic: t('Clinic', 'عيادة'), hospital: t('Hospital', 'مستشفى') };
 const plan = PLANS[user.plan];
@@ -54,10 +55,11 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
 
   {tab === 'doctors' && (
     <section class="mt-6">
-      <button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Add a doctor', 'أضف طبيبًا')}</button>
+      <button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Add a doctor', 'أضف طبيبا')}</button>
       <ul class="mt-5 grid grid-cols-1 gap-2">
         {await Promise.all(members.map(async (m) => (
           <li class="row">
+            <Photo id={m.id} name={m.name} photo={m.photo} class="size-11" />
             <a class="group min-w-0 flex-1 py-2" href={localPath(lang, `/app/hospital/doctors/${m.id}`)}><span class="block truncate font-medium group-hover:underline">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{(await unseal(m.email_sealed)) || t('Demo account', 'حساب تجريبي')}</bdi></a>
             <span class="text-sm max-sm:hidden">{m.status === 'suspended' ? t('Paused', 'موقوف') : m.role === 'admin' ? t('Admin', 'مدير') : t('Doctor', 'طبيب')}</span>
             <span class="w-32 text-end text-sm text-muted max-sm:hidden">{t(`${m.scans} this month`, `هذا الشهر: ${m.scans}`)}</span>
@@ -65,7 +67,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
             {m.id === user.id || m.status === 'pending' ? <span class="w-11"></span> : (
               <details class="menu relative"><summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t(`Options for ${m.name}`, `خيارات ${m.name}`)}><Icon name="more" /></summary>
                 <div class="pop">
-                  <button type="button" data-member={m.id} data-change={JSON.stringify({ role: m.role === 'admin' ? 'doctor' : 'admin' })}>{m.role === 'admin' ? t('Make a doctor only', 'اجعله طبيبًا فقط') : t('Make an admin', 'اجعله مديرًا')}</button>
+                  <button type="button" data-member={m.id} data-change={JSON.stringify({ role: m.role === 'admin' ? 'doctor' : 'admin' })}>{m.role === 'admin' ? t('Make a doctor only', 'اجعله طبيبا فقط') : t('Make an admin', 'اجعله مديرا')}</button>
                   <button type="button" data-member={m.id} data-change={JSON.stringify({ status: m.status === 'suspended' ? 'active' : 'suspended' })}>{m.status === 'suspended' ? t('Open the account again', 'أعد فتح الحساب') : t('Pause the account', 'أوقف الحساب')}</button>
                 </div></details>
             )}
@@ -81,18 +83,18 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
       </ul>
       <dialog id="invite" class="dialog">
         <form data-send="/api/invites">
-          <h2 class="text-2xl">{t('Add a doctor', 'أضف طبيبًا')}</h2>
+          <h2 class="text-2xl">{t('Add a doctor', 'أضف طبيبا')}</h2>
           <div class="mt-5 grid gap-5">
             <Field label={t('Name', 'الاسم')} name="name" minlength="2" />
             <Field label={t('Work email', 'بريد العمل')} name="email" type="email" />
-            <label class="field"><span>{t('Access', 'الصلاحية')}</span><select name="role" class="input"><option value="doctor">{t('Doctor: reads scans', 'طبيب: يقرأ الأشعات')}</option><option value="admin">{t('Admin: also runs this page', 'مدير: يدير هذه الصفحة أيضًا')}</option></select></label>
+            <label class="field"><span>{t('Access', 'الصلاحية')}</span><select name="role" class="input"><option value="doctor">{t('Doctor: reads scans', 'طبيب: يقرأ الأشعات')}</option><option value="admin">{t('Admin: also runs this page', 'مدير: يدير هذه الصفحة أيضا')}</option></select></label>
           </div>
           <p class="error mt-4" role="alert" hidden></p>
           <div class="mt-6 flex gap-3"><button class="btn btn-main flex-1">{t('Create the link', 'أنشئ الرابط')}</button><button type="button" class="btn btn-quiet" data-close>{t('Cancel', 'إلغاء')}</button></div>
         </form>
         <div id="made" hidden>
           <h2 class="text-2xl">{t('Send this link to the doctor', 'أرسل هذا الرابط للطبيب')}</h2>
-          <p class="mt-2 text-muted">{t('It works once, for a week. It is not shown again.', 'يعمل مرة واحدة لمدة أسبوع، ولن يظهر مرة أخرى.')}</p>
+          <p class="mt-2 text-muted">{t('It works once, for a week. It is not shown again.', 'يشتغل مرة واحدة وخلال أسبوع، وما راح يطلع لك مرة ثانية.')}</p>
           <input id="link" class="input mt-4" dir="ltr" readonly aria-label={t('Link', 'الرابط')} />
           <div class="mt-6 flex gap-3"><button type="button" id="copy" class="btn btn-main flex-1"><Icon name="copy" />{t('Copy', 'نسخ')}</button><button type="button" class="btn btn-quiet" data-done>{t('Done', 'تم')}</button></div>
         </div>
@@ -102,22 +104,22 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
 
   {tab === 'models' && (
     <section class="mt-6">
-      <div class="flex flex-wrap gap-3"><button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Connect a model', 'اربط نموذجًا')}</button><a class="btn btn-quiet" href={localPath(lang, '/connect')}>{t('Hosting guide', 'دليل الاستضافة')}</a></div>
+      <div class="flex flex-wrap gap-3"><button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Connect a model', 'اربط نموذج')}</button><a class="btn btn-quiet" href={localPath(lang, '/connect')}>{t('Hosting guide', 'دليل الاستضافة')}</a></div>
       {models.length > 0 && <ul class="mt-5 grid grid-cols-1 gap-2">
         {models.map((m) => (
           <li class="row">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name} <span class="font-normal text-muted">{m.version}</span></span><span class="block truncate text-sm text-muted">{t(TASKS[m.task].name)}{t(', ', '، ')}{readerOf(m.base_url) ? t('runs on the doctor’s computer, free', 'يعمل على جهاز الطبيب مجانًا') : <bdi>{new URL(m.base_url).host}</bdi>}</span></span>
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name} <span class="font-normal text-muted">{m.version}</span></span><span class="block truncate text-sm text-muted">{t(TASKS[m.task].name)}{t(', ', '، ')}{readerOf(m.base_url) ? t('runs on the doctor’s computer, free', 'يشتغل على كمبيوتر الطبيب مجانا') : <bdi>{new URL(m.base_url).host}</bdi>}</span></span>
             {!readerOf(m.base_url) && <><span class="text-sm text-muted max-sm:hidden">{t(`Answered ${formatDate(lang, m.checked_at)}`, `آخر رد ${formatDate(lang, m.checked_at)}`)}</span>
             <button type="button" class="btn btn-small btn-quiet" data-test={m.id}>{t('Test', 'اختبر')}</button></>}
             <button type="button" class="grid size-11 place-items-center rounded-lg hover:bg-paper" data-drop={m.id} data-name={m.name} aria-label={t(`Remove ${m.name}`, `أزل ${m.name}`)} data-tip={t('Remove', 'إزالة')}><Icon name="trash" /></button>
           </li>
         ))}
       </ul>}
-      {!models.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-10 text-center text-muted">{t('No model is connected. Doctors can still open scans, measure them and write reports.', 'لا يوجد نموذج مرتبط. يستطيع الأطباء فتح الأشعات وقياسها وكتابة التقارير بدونه.')}</p>}
+      {!models.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-10 text-center text-muted">{t('No model is connected. Doctors can still open scans, measure them and write reports.', 'ما فيه نموذج مربوط. الأطباء يقدرون يفتحون الأشعات ويقيسون ويكتبون التقارير بدونه.')}</p>}
       {ready.length > 0 && (
         <div class="mt-10">
           <h2 class="text-2xl">{t('Free and ready to add', 'جاهزة ومجانية')}</h2>
-          <p class="mt-1 text-muted">{t('They run on the doctor’s computer, so they need no server.', 'تعمل على جهاز الطبيب، فلا تحتاج سيرفرًا.')}</p>
+          <p class="mt-1 text-muted">{t('They run on the doctor’s computer, so they need no server.', 'تشتغل على كمبيوتر الطبيب، فما تحتاج سيرفر.')}</p>
           <ul class="mt-4 grid gap-2">{ready.map((r) => (
             <li class="row"><span class="min-w-0 flex-1"><span class="block truncate font-medium"><bdi>{OPEN_MODELS[r].name}</bdi></span><span class="block text-sm text-muted">{t(TASKS[OPEN_MODELS[r].task].name)}</span></span><button type="button" class="btn btn-small btn-quiet" data-reader={r}>{t('Add', 'أضفه')}</button></li>
           ))}</ul>
@@ -127,10 +129,10 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
         <div class="mt-12">
           <h2 class="text-2xl">{t('How are they doing?', 'أداء النماذج')}</h2>
           <dl class="mt-4 grid gap-6 rounded-2xl bg-paper p-6 sm:grid-cols-2">
-            <div><dt class="text-muted">{t('Used most', 'الأكثر استخدامًا')}</dt><dd class="mt-1"><span class="block text-2xl font-medium"><bdi>{stats[0]!.name}</bdi></span>{reads(stats[0]!.reads)}</dd></div>
-            <div><dt class="text-muted">{t('Doctors agree with it most', 'الأكثر قبولًا عند الأطباء')}</dt><dd class="mt-1">{accepted
+            <div><dt class="text-muted">{t('Used most', 'الأكثر استخداما')}</dt><dd class="mt-1"><span class="block text-2xl font-medium"><bdi>{stats[0]!.name}</bdi></span>{reads(stats[0]!.reads)}</dd></div>
+            <div><dt class="text-muted">{t('Doctors agree with it most', 'الأكثر قبولا عند الأطباء')}</dt><dd class="mt-1">{accepted
               ? <><span class="block text-2xl font-medium"><bdi>{accepted.name}</bdi></span>{t(`Agreed ${accepted.agree} of ${accepted.n}`, `وافقوه في ${accepted.agree} من ${accepted.n}`)}</>
-              : <span class="block text-2xl font-medium">{t('Not known yet', 'لم يتضح بعد')}</span>}</dd></div>
+              : <span class="block text-2xl font-medium">{t('Not known yet', 'باقي ما اتضح')}</span>}</dd></div>
           </dl>
           <ul class="mt-8 grid gap-7">
             {stats.map((r) => (
@@ -140,7 +142,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
                   <div class="mt-2 flex h-4 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
                     {r.agree > 0 && <span class="bg-beam" style={`flex:${r.agree}`}></span>}{r.partly > 0 && <span class="bg-film" style={`flex:${r.partly}`}></span>}{r.n - r.agree - r.partly > 0 && <span class="bg-ink-3" style={`flex:${r.n - r.agree - r.partly}`}></span>}
                   </div>
-                  <p class="mt-2 flex flex-wrap gap-x-5"><span><i class="key bg-beam"></i>{t('Agree', 'موافق')} {r.agree}</span><span><i class="key bg-film"></i>{t('Partly', 'جزئيًا')} {r.partly}</span><span><i class="key bg-ink-3"></i>{t('Disagree', 'غير موافق')} {r.n - r.agree - r.partly}</span></p>
+                  <p class="mt-2 flex flex-wrap gap-x-5"><span><i class="key bg-beam"></i>{t('Agree', 'موافق')} {r.agree}</span><span><i class="key bg-film"></i>{t('Partly', 'جزئيا')} {r.partly}</span><span><i class="key bg-ink-3"></i>{t('Disagree', 'لا أوافق')} {r.n - r.agree - r.partly}</span></p>
                 </>}
               </li>
             ))}
@@ -149,7 +151,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
       )}
       <dialog id="connect" class="dialog">
         <form data-send="/api/models">
-          <h2 class="text-2xl">{t('Connect a model', 'اربط نموذجًا')}</h2>
+          <h2 class="text-2xl">{t('Connect a model', 'اربط نموذج')}</h2>
           <div class="mt-5 grid gap-5">
             <Field label={t('Address', 'العنوان')} name="address" type="url" placeholder="https://" />
             <Field label={t('Key', 'المفتاح')} name="key" type="password" minlength="16" autocomplete="off" hint={t('The VOXA_KEY you set on the model server', 'قيمة VOXA_KEY التي وضعتها في سيرفر النموذج')} />
@@ -165,7 +167,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
     <section class="mt-6 max-w-3xl">
       <h2 class="text-2xl">{t('How do you know a health file?', 'كيف تعرفون الملف الصحي؟')}</h2>
       <div class="mt-5 grid gap-3 sm:grid-cols-2">
-        {([['number', t('File number only', 'رقم الملف فقط'), t('Voxa never stores a name.', 'فوكسا لا يحفظ أي اسم.')], ['name', t('Name and file number', 'الاسم ورقم الملف'), t('Only the doctors of your hospital see the name.', 'أطباء مستشفاك فقط يرون الاسم.')]] as const).map(([id, name, text]) => (
+        {([['number', t('File number only', 'رقم الملف فقط'), t('Voxa never stores a name.', 'فوكسا ما يحفظ أي اسم.')], ['name', t('Name and file number', 'الاسم ورقم الملف'), t('Only the doctors of your hospital see the name.', 'أطباء مستشفاك بس يشوفون الاسم.')]] as const).map(([id, name, text]) => (
           <button type="button" class="verdict min-h-24 items-start gap-3 p-5 text-start" data-files-by={id} aria-pressed={user.filesBy === id ? 'true' : 'false'} disabled={user.filesBy === id}><span class="flex-1"><span class="block text-lg">{name}</span><span class="mt-1 block font-normal opacity-80">{text}</span></span>{user.filesBy === id && <Icon name="check" />}</button>
         ))}
       </div>
@@ -185,9 +187,9 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
         {Object.values(PLANS).map((x) => (
           <div class:list={['flex flex-col rounded-2xl p-5', x.id === user.plan ? 'bg-ink text-white' : 'shadow-[inset_0_0_0_1.5px_var(--color-line)]']}>
             <h2 class="text-2xl">{planNames[x.id]}</h2>
-            <p class="mt-3 text-3xl font-medium">{x.price ? `$${x.price}` : t('Free', 'مجانًا')}</p>
-            <p class:list={['mt-3 mb-5', x.id === user.plan ? 'text-mist' : 'text-muted']}>{x.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${x.doctors} doctors`, `${x.doctors} ${x.doctors > 10 ? 'طبيبًا' : 'أطباء'}`)}<br />{t(`${formatNumber(lang, x.scans)} scans a month`, `${formatNumber(lang, x.scans)} أشعة شهريًا`)}</p>
-            {x.id === user.plan ? <p class="mt-auto flex min-h-12 items-center gap-2 font-medium"><Icon name="check" />{t('Your plan', 'خطتك')}{x.price > 0 && t(', free for now', '، مجانًا حاليًا')}</p> : x.price > 0 && <a class="btn btn-quiet mt-auto" href={localPath(lang, `/checkout?plan=${x.id}`)}>{t('Choose', 'اخترها')}</a>}
+            <p class="mt-3 text-3xl font-medium">{x.price ? `$${x.price}` : t('Free', 'مجانا')}</p>
+            <p class:list={['mt-3 mb-5', x.id === user.plan ? 'text-mist' : 'text-muted']}>{x.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${x.doctors} doctors`, `${x.doctors} ${x.doctors > 10 ? 'طبيبا' : 'أطباء'}`)}<br />{t(`${formatNumber(lang, x.scans)} scans a month`, `${formatNumber(lang, x.scans)} أشعة شهريا`)}</p>
+            {x.id === user.plan ? <p class="mt-auto flex min-h-12 items-center gap-2 font-medium"><Icon name="check" />{t('Your plan', 'خطتك')}{x.price > 0 && t(', free for now', '، مجانا حاليا')}</p> : x.price > 0 && <a class="btn btn-quiet mt-auto" href={localPath(lang, `/checkout?plan=${x.id}`)}>{t('Choose', 'اخترها')}</a>}
           </div>
         ))}
       </div>
@@ -242,13 +244,13 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
   each('member', (b, id) => api('PATCH', `/api/members/${id}`, JSON.parse(b.dataset.change!)));
   each('invite', (_, id) => api('DELETE', `/api/invites/${id}`));
   each('files-by', async (_, filesBy) => {
-    if (filesBy === 'number' && !(await confirmDialog(t('Use numbers only?', 'العمل بالأرقام فقط؟'), t('Every stored name is deleted. The files keep their numbers.', 'ستُحذف كل الأسماء المحفوظة، وتبقى الملفات بأرقامها.'), t('Delete the names', 'احذف الأسماء')))) return false;
+    if (filesBy === 'number' && !(await confirmDialog(t('Use numbers only?', 'العمل بالأرقام فقط؟'), t('Every stored name is deleted. The files keep their numbers.', 'تنحذف كل الأسماء المحفوظة، وتبقى الملفات بأرقامها.'), t('Delete the names', 'احذف الأسماء')))) return false;
     return api('PUT', '/api/hospital', { filesBy });
   });
   each('test', async (_, id) => { await api('POST', `/api/models/${id}`); toast(t('The model answered.', 'النموذج رد.')); return false; });
   each('reader', (_, reader) => api('POST', '/api/models', { reader }));
   each('drop', async (b, id) => {
-    if (!(await confirmDialog(t(`Remove ${b.dataset.name}?`, `إزالة ${b.dataset.name}؟`), t('Doctors can no longer ask it. Its earlier opinions stay in the scans.', 'لن يستطيع الأطباء سؤاله، وتبقى آراؤه السابقة في الأشعات.'), t('Remove', 'أزل')))) return false;
+    if (!(await confirmDialog(t(`Remove ${b.dataset.name}?`, `إزالة ${b.dataset.name}؟`), t('Doctors can no longer ask it. Its earlier opinions stay in the scans.', 'ما يقدر الأطباء يسألونه بعدها، وتبقى آراؤه القديمة في الأشعات.'), t('Remove', 'أزل')))) return false;
     return api('DELETE', `/api/models/${id}`);
   });
 </script>

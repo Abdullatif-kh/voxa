@@ -1,0 +1,8 @@
+---
+import { photoUrl } from '~/lib/photos';
+/** A person's picture, or the first letter of their name. */
+interface Props { id: string; name: string; photo: number; class?: string }
+const { id, name, photo } = Astro.props;
+const letter = name.replace(/^(dr\.?|د\.?)\s*/i, '').charAt(0).toUpperCase();
+---
+<span class:list={['grid shrink-0 place-items-center overflow-hidden rounded-lg bg-film font-medium', Astro.props.class]} aria-hidden="true">{photo ? <img src={photoUrl(id, photo)} alt="" class="size-full object-cover" /> : letter}</span>

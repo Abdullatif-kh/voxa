@@ -8,12 +8,13 @@ import type { SessionUser } from './auth';
 import type { Lang } from './i18n';
 import { allReaders, askHealth, fitsOf } from './models';
 import { OPEN_MODELS } from './open-models';
+import { photoKey } from './photos';
 import { TASKS, type Task } from './tasks';
 
 const DAY = 86_400_000;
 
 export function notInDemo(user: SessionUser): void {
-  if (user.isDemo) throw new Problem(403, ['Create a free account to do this. It is not part of the demo.', 'هذه الخطوة ليست ضمن التجربة. أنشئ حسابًا مجانيًا لها.'], 'demo');
+  if (user.isDemo) throw new Problem(403, ['Create a free account to do this. It is not part of the demo.', 'هذه الخطوة ليست ضمن التجربة. أنشئ حساب مجاني لها.'], 'demo');
 }
 
 /** The models with a server that the demo can use. One that is not running is left out, so the demo always opens. */
@@ -36,6 +37,8 @@ export async function createDemo(lang: Lang): Promise<string> {
   const expired = await all<{ id: string }>('SELECT id FROM hospitals WHERE expires_at < ? LIMIT 20', now);
   for (const { id } of expired) {
     await deleteCaseFiles('c.hospital_id', id);
+    const faces = await all<{ id: string }>('SELECT id FROM users WHERE hospital_id = ? AND photo > 0', id);
+    if (faces.length) await env.FILES.delete(faces.map((u) => photoKey(id, u.id)));
     await batch([sql('DELETE FROM hospitals WHERE id = ?', id)]);
   }
 

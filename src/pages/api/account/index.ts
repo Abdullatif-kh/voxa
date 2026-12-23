@@ -19,7 +19,7 @@ export const PUT = route({ access: 'doctor', body: z.object({ current: z.string(
   notInDemo(user);
   if (!(await allow(`password:${user.id}`, 8, 900_000))) throw new Problem(429, ['Too many tries. Wait 15 minutes.', 'محاولات كثيرة. انتظر 15 دقيقة.']);
   const row = await one<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ?', user.id);
-  if (!(await checkPassword(body.current, row!.password_hash))) throw new Problem(403, ['Your current password is wrong.', 'كلمة المرور الحالية غير صحيحة.'], 'bad_login');
+  if (!(await checkPassword(body.current, row!.password_hash))) throw new Problem(403, ['Your current password is wrong.', 'كلمة المرور الحالية غلط.'], 'bad_login');
   await batch([sql('UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(body.password), user.id), endAllSessions(user.id)]);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');
 });
