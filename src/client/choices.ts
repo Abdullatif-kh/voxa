@@ -41,7 +41,7 @@ export class ModelPicker {
       c.text && t(versionOf(c.text)),
       c.why && t(c.why),
       c.needs && c.state !== 'no' && t(`Needs: ${c.needs[0]}`, `يحتاج: ${c.needs[1]}`),
-      c.reader && t('Runs on this computer. The scan is not sent to a model server.', 'يعمل على جهازك، ولا تُرسل الأشعة إلى سيرفر نموذج.'),
+      c.reader && t('Runs on this computer. The scan is not sent to a model server.', 'يشتغل على جهازك، والأشعة ما تنرسل لأي سيرفر نموذج.'),
     ].filter(Boolean).join('\n');
   }
 
@@ -50,7 +50,7 @@ export class ModelPicker {
       const name = [c.name, t(versionOf(c.version))].filter(Boolean).join(t(', ', '، '));
       const off = c.state === 'no';
       const button = el('button', { type: 'button', class: 'choice', 'aria-pressed': String(!off && c.value === this.value), 'data-value': c.value, 'data-tip': name, 'data-tip-text': this.about(c), ...(off ? { 'aria-disabled': 'true' } : {}) },
-        el('span', {}, name), ...(c.state === 'recommended' ? [el('span', { class: 'model-badge' }, t('Recommended', 'موصى به'))] : []));
+        el('span', {}, el('bdi', {}, c.name), ...(c.version ? [t(', ', '، '), el('bdi', {}, t(versionOf(c.version)))] : [])), ...(c.state === 'recommended' ? [el('span', { class: 'model-badge' }, t('Recommended', 'موصى به'))] : []));
       button.addEventListener('click', () => {
         this.asked = c.value;
         if (!off) this.value = c.value;

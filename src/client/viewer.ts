@@ -94,7 +94,7 @@ export class Viewer {
     this.marks = marks;
     this.saved = JSON.stringify(marks);
     this.earlier = [];
-    this.say(t('Opening the scan…', 'جارٍ فتح الأشعة…'));
+    this.say(t('Opening the scan…', 'يفتح الأشعة…'));
     const tabs = byId(this.root, 'series');
     tabs.replaceChildren(
       ...(study.series.length > 1 ? study.series : []).map((s, i) => {
@@ -127,12 +127,12 @@ export class Viewer {
       this.setLayout(this.layout);
     } catch (error) {
       console.error(error);
-      this.say(t('This scan could not be opened.', 'تعذّر فتح هذه الأشعة.'));
+      this.say(t('This scan could not be opened.', 'ما فتحت هذه الأشعة.'));
     }
   }
 
   private async load(index: number): Promise<Volume> {
-    this.volumes[index] ??= await this.study!.series[index]!.load((part) => this.say(t(`Opening the scan… ${Math.round(part * 100)}%`, `جارٍ فتح الأشعة… ${Math.round(part * 100)}%`)));
+    this.volumes[index] ??= await this.study!.series[index]!.load((part) => this.say(t(`Opening the scan… ${Math.round(part * 100)}%`, `يفتح الأشعة… ${Math.round(part * 100)}%`)));
     const volume = this.volumes[index]!;
     this.windows[index] ??= volume.window ? { ...volume.window } : autoWindow(volume);
     return volume;
@@ -154,7 +154,7 @@ export class Viewer {
     try {
       await this.load(index);
     } catch {
-      return this.say(t('This image could not be opened.', 'تعذّر فتح هذه الصورة.'));
+      return this.say(t('This image could not be opened.', 'ما فتحت هذه الصورة.'));
     }
     if (ticket !== this.ticket) return;
     this.say('');
@@ -231,6 +231,7 @@ export class Viewer {
   private setLayout(layout: Layout): void {
     this.layout = layout;
     this.root.querySelectorAll<HTMLElement>('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === layout)));
+    byId(this.root, 'layout-name').textContent = this.root.querySelector(`[data-layout="${layout}"] [data-name]`)!.textContent;
     const solid = byId(this.root, 'solid');
     solid.hidden = layout !== '3d';
     this.canvas.hidden = layout === '3d';
@@ -636,7 +637,8 @@ export class Viewer {
     this.tool = tool;
     this.drawing = null;
     this.root.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
-    byId(this.root, 'measure').setAttribute('aria-pressed', String(DRAWING.includes(tool)));
+    this.root.querySelectorAll<HTMLElement>('[data-now]').forEach((s) => (s.hidden = s.dataset.now !== tool));
+    byId(this.root, 'tool').setAttribute('aria-pressed', String(DRAWING.includes(tool)));
     this.canvas.style.cursor = DRAWING.includes(tool) ? 'crosshair' : tool === 'pan' ? 'grab' : tool === 'zoom' ? 'zoom-in' : 'default';
     this.touch();
   }
@@ -782,8 +784,8 @@ export class Viewer {
     root.addEventListener('click', (e) => { if (!(e.target as Element).closest('[data-menu], [data-id$="-menu"]')) closeMenus(); });
 
     this.slider.addEventListener('input', () => { const pane = this.panes[this.active]; if (pane) this.move(Number(this.slider.value) - pane.slice.index); });
-    root.querySelectorAll<HTMLElement>('[data-layout]').forEach((b) => b.addEventListener('click', () => { this.before = null; this.setLayout(b.dataset.layout as Layout); }));
-    root.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => b.addEventListener('click', () => { this.setTool(this.tool === b.dataset.tool && DRAWING.includes(this.tool) ? 'window' : (b.dataset.tool as Tool)); if (DRAWING.includes(this.tool)) closeMenus(); }));
+    root.querySelectorAll<HTMLElement>('[data-layout]').forEach((b) => b.addEventListener('click', () => { this.before = null; this.setLayout(b.dataset.layout as Layout); closeMenus(); }));
+    root.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => b.addEventListener('click', () => { this.setTool(this.tool === b.dataset.tool && DRAWING.includes(this.tool) ? 'window' : (b.dataset.tool as Tool)); closeMenus(); }));
     root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => { this.preset(Number(b.dataset.preset)); closeMenus(); }));
     root.querySelectorAll<HTMLElement>('[data-thick]').forEach((b) => b.addEventListener('click', () => this.setThick(Number(b.dataset.thick))));
     root.querySelectorAll<HTMLElement>('[data-act]').forEach((b) => b.addEventListener('click', () => this.act(b.dataset.act!)));

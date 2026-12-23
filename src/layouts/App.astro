@@ -25,16 +25,16 @@ const tabs = [
 ] as ['new' | 'cases' | 'patients' | 'hospital', string, 'plus' | 'file' | 'people' | 'hospital', string][];
 ---
 <Base title={`${title} · Voxa`} noindex>
-  <div data-names={user.filesBy === 'name' ? 'yes' : 'no'} data-admin={user.role === 'admin' ? 'yes' : 'no'} class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
-    <aside class="no-print sticky top-0 hidden h-dvh flex-col bg-paper px-4 pt-6 pb-4 lg:flex">
-      <a href={p('/app')} class="px-3" aria-label="Voxa"><Logo class="h-5.5" /></a>
-      <a href={p('/app')} class:list={['btn mt-7 justify-start px-4', active === 'new' ? 'btn-ink' : 'btn-quiet bg-white']}><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
+  <div data-names={user.filesBy === 'name' ? 'yes' : 'no'} data-admin={user.role === 'admin' ? 'yes' : 'no'} class:list={['app min-h-dvh', wide && 'is-wide']}>
+    <aside class="app-side no-print sticky top-0 hidden h-dvh flex-col bg-paper px-4 pt-6 pb-4 lg:flex">
+      <a href={p('/app')} class="app-logo px-3" aria-label="Voxa"><Logo class="h-5.5" /></a>
+      <a href={p('/app')} class:list={['btn mt-7 justify-start px-4', active === 'new' ? 'btn-ink' : 'btn-quiet bg-white']} aria-label={t('New scan', 'أشعة جديدة')} data-tip={wide ? t('New scan', 'أشعة جديدة') : undefined}><Icon name="plus" /><span class="side-name">{t('New scan', 'أشعة جديدة')}</span></a>
       <nav class="mt-3 grid" aria-label={t('Main', 'الرئيسية')}>
         {tabs.filter(([id]) => id === 'patients' || id === 'hospital').map(([id, href, icon, name]) => (
-          <a href={p(href)} class:list={['side-link', active === id && 'is-on']}><Icon name={icon} />{name}</a>
+          <a href={p(href)} class:list={['side-link', active === id && 'is-on']} aria-label={name} data-tip={wide ? name : undefined}><Icon name={icon} /><span class="side-name">{name}</span></a>
         ))}
       </nav>
-      <div class="mt-6 flex min-h-0 flex-1 flex-col">
+      <div class="app-recent mt-6 flex min-h-0 flex-1 flex-col">
         <a href={p('/app/cases')} class="flex min-h-11 items-center justify-between px-3 text-sm text-muted hover:text-ink">{t('Recent scans', 'آخر الأشعات')}<Icon name="next" size={18} /></a>
         <ul class="min-h-0 overflow-y-auto">
           {recent.map((c) => (
@@ -48,18 +48,18 @@ const tabs = [
       <AccountMenu />
     </aside>
 
-    <div class="flex min-w-0 flex-col pb-20 lg:pb-0">
+    <div class="app-body flex min-w-0 flex-col pb-20 lg:pb-0">
       {user.isDemo && (
-        <div class="no-print flex flex-wrap items-center justify-center gap-x-4 bg-film px-4 py-1 text-center text-sm">
-          <span class="py-2">{t('Private demo for one day. The names are not real.', 'تجربة خاصة ليوم واحد، والأسماء فيها غير حقيقية.')}</span>
-          <a href={p('/signup')} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{t('Create an account', 'أنشئ حسابًا')}</a>
+        <div class="no-print flex flex-wrap items-center justify-center gap-x-3 bg-film px-2 py-1 text-center text-sm">
+          <span class="py-2">{t('One-day demo with made-up names.', 'تجربة ليوم واحد، والأسماء مو حقيقية.')}</span>
+          <a href={p('/signup')} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{t('Create an account', 'أنشئ حساب')}</a>
         </div>
       )}
       <header class="no-print flex h-16 items-center justify-between px-4 lg:hidden">
         <a href={p('/app')} aria-label="Voxa"><Logo class="h-5" /></a>
         <AccountMenu compact />
       </header>
-      <main id="main" class:list={['mx-auto w-full flex-1 px-4 pb-10 sm:px-8 lg:py-8', wide ? 'lg:px-6' : 'max-w-5xl']}><slot /></main>
+      <main id="main" class:list={['mx-auto w-full flex-1 px-4 pb-10 sm:px-8 lg:pt-8', wide ? 'app-wide' : 'max-w-5xl']}><slot /></main>
     </div>
 
     <nav class="no-print fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t-[1.5px] border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t('Main', 'الرئيسية')}>
@@ -72,3 +72,20 @@ const tabs = [
     <Settings />
   </div>
 </Base>
+<style>
+  @media (width >= 64rem) {
+    .app { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); }
+    /* The page of a scan fills the screen exactly: nothing falls below it. */
+    .is-wide .app-body { block-size: 100dvh; min-block-size: 34rem; }
+    .app-wide { min-block-size: 0; padding: 0.75rem 1.25rem 1.25rem; }
+  }
+  /* And until the screen is really wide, the menu becomes a narrow row of signs beside it. */
+  @media (64rem <= width < 100rem) {
+    .app.is-wide { grid-template-columns: 5rem minmax(0, 1fr); }
+    .is-wide .app-side { padding-inline: 0.75rem; }
+    .is-wide .app-logo { padding-inline: 0.25rem; }
+    .is-wide .app-logo :global(svg) { inline-size: 100%; block-size: auto; }
+    .is-wide :global(.side-name), .is-wide .app-recent > * { display: none; }
+    .is-wide .app-side .btn, .is-wide .app-side :global(.side-link) { justify-content: center; padding-inline: 0; }
+  }
+</style>

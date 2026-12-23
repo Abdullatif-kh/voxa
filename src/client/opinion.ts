@@ -67,6 +67,6 @@ export function showOpinion(host: HTMLElement, task: Task, result: ModelResult, 
   }
   // Closed at first, so the doctor can look before reading what others said.
   const expert = sample ? EXPERTS[task] : undefined;
-  if (expert) parts.push(el('details', { class: 'more' }, el('summary', {}, t('What the specialists recorded', 'ماذا سجّل المختصون')), ...expert.map((line) => el('p', {}, t(line)))));
+  if (expert) parts.push(el('details', { class: 'more' }, el('summary', {}, t('What doctors found in this scan', 'رأي الأطباء في هذه الأشعة')), ...expert.map((line) => el('p', {}, t(line)))));
   host.replaceChildren(...parts);
 }

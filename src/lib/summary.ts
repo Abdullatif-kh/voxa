@@ -26,7 +26,7 @@ export function abnormalLevels(result: ModelResult, t: Say): Level[] {
 export function headline(task: Task, result: ModelResult, t: Say): { title: string; text: string; alert: boolean } {
   if (task === 'brain_mri') {
     const whole = measure(result, 'whole') ?? 0;
-    if (whole <= 0) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('The model did not mark any area.', 'لم يحدد النموذج أي منطقة.'), alert: false };
+    if (whole <= 0) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('The model did not mark any area.', 'النموذج ما حدد أي منطقة.'), alert: false };
     const width = measure(result, 'diameter');
     return {
       title: t('An area to review', 'منطقة تحتاج مراجعة'),
@@ -39,7 +39,7 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
   if (task === 'ct') {
     const nodules = result.measurements.filter((m) => m.unit === 'mm');
     const n = nodules.length;
-    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('Nothing was marked.', 'لم يُحدَّد أي شيء.'), alert: false };
+    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('Nothing was marked.', 'ما فيه شي محدد.'), alert: false };
     const largest = Math.max(...nodules.map((m) => m.value));
     return {
       title: n === 1 ? t('1 nodule to review', 'عقيدة واحدة للمراجعة') : t(`${n} nodules to review`, n === 2 ? 'عقيدتان للمراجعة' : `${n} عقيدات للمراجعة`),
@@ -56,7 +56,7 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
     const high = cancer >= limit;
     return {
       title: high ? t('Suspicious', 'مشتبه بها') : t('Low suspicion', 'اشتباه منخفض'),
-      text: t(`Score ${shown} of 100. The model's authors call a woman back from ${(limit * 100).toFixed(1)}.`, `الدرجة ${shown} من 100. مطوّرو النموذج يستدعون صاحبة الأشعة ابتداءً من ${(limit * 100).toFixed(1)}.`),
+      text: t(`Score ${shown} of 100. The model's authors call a woman back from ${(limit * 100).toFixed(1)}.`, `الدرجة ${shown} من 100. مطورو النموذج يطلبون فحص زيادة من درجة ${(limit * 100).toFixed(1)}.`),
       alert: high,
     };
   }
@@ -65,10 +65,10 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
   return n
     ? {
         title: n === 1 ? t('1 disc to review', 'قرص واحد للمراجعة') : t(`${n} discs to review`, n === 2 ? 'قرصان للمراجعة' : `${n} أقراص للمراجعة`),
-        text: t(`Findings at ${levels.map((l) => l.level).join(', ')}.`, `ملاحظات عند ${levels.map((l) => l.level).join('، ')}.`),
+        text: t(`Findings at ${levels.map((l) => l.level).join(', ')}.`, `فيه ملاحظات عند ${levels.map((l) => l.level).join('، ')}.`),
         alert: true,
       }
-    : { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('No disc was graded as abnormal.', 'لا يوجد قرص بتقييم غير طبيعي.'), alert: false };
+    : { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('No disc was graded as abnormal.', 'كل الأقراص تقييمها طبيعي.'), alert: false };
 }
 
 /** One short line for the lists: what was found, and where. */
@@ -93,7 +93,7 @@ export function findingOf(task: Task, result: ModelResult, body: Body | '' = '')
     if (task === 'mammogram') return t(`Suspicious, ${((score(result, 'cancer') ?? 0) * 100).toFixed(0)} of 100`, `اشتباه في الثدي، ${((score(result, 'cancer') ?? 0) * 100).toFixed(0)} من 100`);
     if (task === 'lumbar_mri') {
       const levels = abnormalLevels(result, t).map((l) => `\u2066${l.level}\u2069`);
-      return t(`Changes in the discs ${levels.join(', ')}`, `تغيّرات في الأقراص ${levels.join('، ')}`);
+      return t(`Changes in the discs ${levels.join(', ')}`, `تغيرات في الأقراص ${levels.join('، ')}`);
     }
     const found = findings(result);
     if (!found) return head.title;
@@ -115,17 +115,17 @@ function plain(result: ModelResult, t: Say): { title: string; text: string; aler
   const found = findings(result);
   if (found) {
     const n = found.length;
-    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t(`The model looked for ${result.scores.length} findings, and none reached its cut-off.`, `بحث النموذج عن ${result.scores.length} علامة، ولم تصل أي منها إلى حدّه.`), alert: false };
+    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t(`The model looked for ${result.scores.length} findings, and none reached its cut-off.`, `النموذج دور على ${result.scores.length} علامة، وما وصلت أي وحدة منها للحد.`), alert: false };
     return {
       title: n === 1 ? t('1 finding to review', 'علامة واحدة للمراجعة') : t(`${n} findings to review`, n === 2 ? 'علامتان للمراجعة' : n <= 10 ? `${n} علامات للمراجعة` : `${n} علامة للمراجعة`),
-      text: t(`The model looked for ${result.scores.length}. These reached the cut-off its authors chose, 50 of 100.`, `بحث النموذج عن ${result.scores.length} علامة. هذه وصلت إلى الحد الذي اختاره مطوّروه، وهو 50 من 100.`),
+      text: t(`The model looked for ${result.scores.length}. These reached the cut-off its authors chose, 50 of 100.`, `النموذج دور على ${result.scores.length} علامة. هذه اللي وصلت للحد، وهو 50 من 100.`),
       alert: true,
     };
   }
   const n = result.mask?.labels.length ?? 0;
   return n
-    ? { title: t('Marked areas', 'مناطق محددة'), text: t(`The model marked ${n}.`, `حدّد النموذج ${n}.`), alert: true }
-    : { title: t('The model answered', 'أجاب النموذج'), text: t('It marked no area.', 'لم يحدد أي منطقة.'), alert: false };
+    ? { title: t('Marked areas', 'مناطق محددة'), text: t(`The model marked ${n}.`, `حدد النموذج ${n}.`), alert: true }
+    : { title: t('The model answered', 'النموذج رد'), text: t('It marked no area.', 'ما حدد أي منطقة.'), alert: false };
 }
 
 /** Density as the letter with the highest score. */
@@ -145,13 +145,16 @@ export interface DraftInput {
 
 /** A first version of the report. The doctor edits it before signing. */
 export function draftReport({ task, title, result, verdict, note, marks = [] }: DraftInput, t: Say): string {
+  let impression = t('[Write your conclusion]', '[اكتب خلاصتك]');
   const lines: string[] = [t('Exam', 'الفحص'), title, '', t('Findings', 'النتائج')];
   if (!result) lines.push(note || t('[Write your findings]', '[اكتب نتائجك]'));
   else if (verdict === 'disagree') lines.push(note || t('[Write your findings]', '[اكتب نتائجك]'));
   else {
+    const seen = findingOf(task, result);
+    impression = t(seen) + (verdict === 'partly' ? `\n${note || t('[Write what you see differently]', '[اكتب الذي تختلف فيه]')}` : '');
     if (task === 'brain_mri') {
       if ((measure(result, 'whole') ?? 0) > 0) for (const m of result.measurements) lines.push(`- ${t(labelOf(m.key, m.label))}: ${m.value} ${t(unitOf(m.unit))}`);
-      else lines.push(t('No area was marked.', 'لم تُحدَّد أي منطقة.'));
+      else lines.push(t('No area was marked.', 'لم تحدد أي منطقة.'));
     } else if (task === 'mammogram') {
       const letter = density(result);
       if (letter) lines.push(`- ${t('Breast density', 'كثافة الثدي')}: ${letter}`);
@@ -160,15 +163,15 @@ export function draftReport({ task, title, result, verdict, note, marks = [] }: 
       for (const m of result.measurements) lines.push(`- ${t(labelOf(m.key, nameOf(m.label)[t('en', 'ar') === 'ar' ? 1 : 0]))}: ${m.value} ${t(unitOf(m.unit))}`);
       const found = findings(result);
       for (const s of found ?? result.scores) lines.push(`- ${t(labelOf(s.key, s.label))}: ${(s.value * 100).toFixed(1)} ${t('/ 100', 'من 100')}`);
-      if (found && !found.length) lines.push(t('No finding reached the model’s cut-off.', 'لم تصل أي علامة إلى حدّ النموذج.'));
+      if (found && !found.length) lines.push(t('No finding reached the model’s cut-off.', 'لم تصل أي علامة إلى حد النموذج.'));
     } else {
       const levels = abnormalLevels(result, t);
       if (levels.length) for (const l of levels) lines.push(`- ${l.level}: ${l.findings.join(t(', ', '، '))}`);
       else lines.push(t('No abnormal disc.', 'لا يوجد قرص غير طبيعي.'));
     }
-    if (note) lines.push('', note);
+    if (note && verdict !== 'partly') lines.push('', note);
   }
   if (marks.length) lines.push('', t('Measured by the doctor', 'قياسات الطبيب'), ...marks.map((m) => `- ${m.where}: ${m.text.replace(/\n/g, ', ')}`));
-  lines.push('', t('Impression', 'الخلاصة'), t('[Write your conclusion]', '[اكتب خلاصتك]'));
+  lines.push('', t('Impression', 'الخلاصة'), impression);
   return lines.join('\n');
 }

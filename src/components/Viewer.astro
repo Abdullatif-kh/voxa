@@ -11,19 +11,23 @@ const layouts: [string, Text, Text][] = [
   ['axial', ['Axial', 'محوري'], ['Slices from head to feet', 'مقاطع من الرأس إلى القدمين']],
   ['coronal', ['Coronal', 'إكليلي'], ['Slices from front to back', 'مقاطع من الأمام إلى الخلف']],
   ['sagittal', ['Sagittal', 'سهمي'], ['Slices from side to side', 'مقاطع من جانب إلى جانب']],
-  ['planes', ['3 planes', '3 مستويات'], ['All three together. Press a point and the others go to it.', 'الثلاثة معًا. اضغط على نقطة وتنتقل إليها البقية.']],
-  ['compare', ['Compare', 'مقارنة'], ['All series side by side, on the same slice', 'كل السلاسل جنبًا إلى جنب على نفس المقطع']],
-  ['3d', ['3D', 'مجسّم'], ['The marked areas as solid shapes. Drag to turn.', 'المناطق المحددة كمجسّمات. اسحب للتدوير.']],
+  ['planes', ['3 planes', '3 مستويات'], ['All three together. Press a point and the others go to it.', 'الثلاثة معا. اضغط على نقطة والبقية تروح لها.']],
+  ['compare', ['Compare', 'مقارنة'], ['All series side by side, on the same slice', 'كل السلاسل جنب بعض على نفس المقطع']],
+  ['3d', ['3D', 'مجسم'], ['The marked areas as solid shapes. Drag to turn.', 'المناطق المحددة كمجسمات. اسحب عشان تدورها.']],
 ];
-const measures: [string, IconName, Text, Text, string][] = [
+const tools: [string, IconName, Text, Text, string][] = [
+  ['scroll', 'layers', ['Slices', 'تصفح'], ['Drag to go through the slices', 'اسحب عشان تتنقل بين المقاطع'], ''],
+  ['window', 'contrast', ['Contrast', 'التباين'], ['Drag sideways for contrast, up or down for brightness', 'اسحب يمين ويسار للتباين، وفوق وتحت للإضاءة'], 'W'],
+  ['pan', 'hand', ['Move', 'تحريك'], ['Drag to move the scan', 'اسحب عشان تحرك الأشعة'], 'P'],
+  ['zoom', 'zoom', ['Zoom', 'تكبير'], ['Drag up or down', 'اسحب فوق وتحت'], 'Z'],
   ['length', 'ruler', ['Length', 'الطول'], ['Drag from one end to the other', 'اسحب من طرف إلى طرف'], 'L'],
-  ['angle', 'angle', ['Angle', 'الزاوية'], ['Drag the first side, then press for the second', 'اسحب الضلع الأول ثم اضغط للثاني'], 'A'],
-  ['area', 'oval', ['Area', 'المساحة'], ['Drag an oval. Shows its size and average value.', 'ارسم شكلًا بيضويًا. يعرض مساحته ومتوسط قيمه.'], 'E'],
-  ['point', 'target', ['Value', 'القيمة'], ['Press a point to read its value', 'اضغط على نقطة لقراءة قيمتها'], 'U'],
+  ['angle', 'angle', ['Angle', 'الزاوية'], ['Drag the first side, then press for the second', 'اسحب الضلع الأول وبعدها اضغط للثاني'], 'A'],
+  ['area', 'oval', ['Area', 'المساحة'], ['Drag an oval. Shows its size and average value.', 'ارسم شكل بيضوي. يطلع لك مساحته ومتوسط قيمه.'], 'E'],
+  ['point', 'target', ['Value', 'القيمة'], ['Press a point to read its value', 'اضغط على نقطة تطلع لك قيمتها'], 'U'],
 ];
 const actions: [string, IconName, Text, string][] = [
-  ['invert', 'invert', ['Invert', 'اعكس الألوان'], 'I'], ['flip-x', 'flip', ['Flip', 'اقلب'], 'H'], ['turn', 'redo', ['Rotate', 'دوّر'], 'R'],
-  ['film', 'play', ['Play slices', 'شغّل المقاطع'], 'C'], ['picture', 'save', ['Save as a picture', 'احفظها صورة'], 'S'], ['reset', 'cross', ['Reset the view', 'أعد الضبط'], t('Space', 'مسافة')],
+  ['invert', 'invert', ['Invert', 'عكس الألوان'], 'I'], ['flip-x', 'flip', ['Flip', 'قلب'], 'H'], ['turn', 'redo', ['Rotate', 'تدوير'], 'R'],
+  ['film', 'play', ['Play slices', 'تشغيل المقاطع'], 'C'], ['picture', 'save', ['Save as a picture', 'احفظها صورة'], 'S'], ['reset', 'cross', ['Reset the view', 'رجعها مثل أول'], t('Space', 'مسافة')],
 ];
 const dir = Astro.locals.lang === 'ar' ? 'rtl' : 'ltr';
 ---
@@ -31,48 +35,46 @@ const dir = Astro.locals.lang === 'ar' ? 'rtl' : 'ltr';
   <div class="viewer-bar">
     <div data-id="series" class="flex min-w-0 flex-1 gap-1 overflow-x-auto" style="scrollbar-width:none"></div>
     <div class="viewer-tools ms-auto flex items-center gap-0.5">
-      <button type="button" class="viewer-marks" data-id="regions" aria-pressed="true" {...tip(['Marked area', 'التحديد'], ['Shows or hides the marked area, so you can see the scan itself.', 'يُظهر المنطقة المحددة أو يخفيها، لترى الأشعة نفسها.'], 'M')} hidden><Icon name="eye" size={20} /><span dir={dir}>{t('Marks', 'التحديد')}</span></button>
-      <button type="button" class="viewer-icon" data-tool="window" aria-pressed="false" {...tip(['Window', 'النافذة'], ['Drag sideways for contrast, up or down for brightness.', 'اسحب جانبيًا للتباين، وعموديًا للإضاءة.'], 'W')}><Icon name="contrast" /></button>
-      <button type="button" class="viewer-preset" data-id="presets" data-menu="presets-menu" aria-expanded="false" {...tip(['Window presets', 'نوافذ جاهزة'], ['Lung, bone, brain and other CT settings.', 'إعدادات الرئة والعظم والدماغ وغيرها للـ CT.'], '1–5')} hidden><Icon name="down" size={18} /></button>
-      <button type="button" class="viewer-icon max-md:hidden" data-tool="pan" aria-pressed="false" {...tip(['Move', 'تحريك'], ['Drag to move the scan. The middle mouse button always does this.', 'اسحب لتحريك الأشعة. زر الماوس الأوسط يعمل هذا دائمًا.'], 'P')}><Icon name="hand" /></button>
-      <button type="button" class="viewer-icon max-md:hidden" data-tool="zoom" aria-pressed="false" {...tip(['Zoom', 'تكبير'], ['Drag up or down. The right mouse button always does this.', 'اسحب للأعلى أو الأسفل. زر الماوس الأيمن يعمل هذا دائمًا.'], 'Z')}><Icon name="zoom" /></button>
-      <button type="button" class="viewer-icon" data-id="measure" data-menu="measure-menu" aria-pressed="false" aria-expanded="false" {...tip(['Measure', 'قياس'], ['Length, angle, area, or the value at a point.', 'الطول أو الزاوية أو المساحة أو قيمة نقطة.'])}><Icon name="ruler" /></button>
+      <button type="button" class="viewer-marks" data-id="regions" aria-pressed="true" {...tip(['Marked area', 'التحديد'], ['Shows or hides the marked area, so you can see the scan itself.', 'يظهر المنطقة المحددة أو يخفيها، عشان تشوف الأشعة نفسها.'], 'M')} hidden><Icon name="eye" size={20} /><span dir={dir}>{t('Marks', 'التحديد')}</span></button>
+      <button type="button" class="viewer-pick" data-id="tool" data-menu="tool-menu" aria-expanded="false" {...tip(['Mouse tool', 'أداة الماوس'], ['What dragging does: contrast, move, zoom or measure.', 'وش يسوي السحب: التباين أو التحريك أو التكبير أو القياس.'])}>{tools.map(([id, icon, name]) => <span data-now={id} class="contents" hidden><Icon name={icon} size={20} /><span class="viewer-word" dir={dir}>{t(name)}</span></span>)}<Icon name="down" size={16} /></button>
+      <button type="button" class="viewer-pick" data-id="presets" data-menu="presets-menu" aria-expanded="false" {...tip(['Window presets', 'إضاءة جاهزة'], ['Lung, bone, brain and other CT settings.', 'إعدادات جاهزة للرئة والعظم والدماغ وغيرها.'], '1–5')} hidden><Icon name="contrast" size={20} /><span class="viewer-word" dir={dir}>{t('Window', 'الإضاءة')}</span><Icon name="down" size={16} /></button>
       <button type="button" class="viewer-icon" data-menu="more-menu" aria-expanded="false" {...tip(['More tools', 'أدوات أخرى'], ['Invert, flip, rotate, play and shortcuts.', 'عكس الألوان والقلب والتدوير والتشغيل والاختصارات.'])}><Icon name="more" /></button>
-      <button type="button" class="viewer-icon" data-id="full" aria-pressed="false" {...tip(['Full screen', 'ملء الشاشة'], ['Gives the whole screen to the scan.', 'يعطي الشاشة كلها للأشعة.'], 'F')}><Icon name="expand" /></button>
+      <button type="button" class="viewer-icon" data-id="full" aria-pressed="false" {...tip(['Full screen', 'ملء الشاشة'], ['Gives the whole screen to the scan.', 'يخلي الأشعة على الشاشة كلها.'], 'F')}><Icon name="expand" /></button>
     </div>
   </div>
   <div class="viewer-stage">
     <canvas data-id="canvas" class="viewer-canvas" tabindex="0" role="img" aria-label={t('The scan. Use the arrow keys to move through it.', 'الأشعة. استخدم الأسهم للتنقل بين المقاطع.')}></canvas>
     <div data-id="solid" class="absolute inset-0 grid place-items-center" hidden></div>
-    <p data-id="note" class="pointer-events-none absolute inset-0 grid place-items-center bg-black text-mist" dir="auto">{t('Opening the scan…', 'جارٍ فتح الأشعة…')}</p>
+    <p data-id="note" class="pointer-events-none absolute inset-0 grid place-items-center bg-black text-mist" dir="auto">{t('Opening the scan…', 'يفتح الأشعة…')}</p>
 
     <div data-id="presets-menu" class="viewer-menu" dir={dir} hidden>
       {presets.map(([name, value], i) => <button type="button" data-preset={i}><span class="grow">{t(name)}</span><span class="text-mist tabular-nums" dir="ltr">{value}</span><kbd>{i + 1}</kbd></button>)}
     </div>
-    <div data-id="measure-menu" class="viewer-menu" dir={dir} hidden>
-      {measures.map(([tool, icon, name, text, key]) => <button type="button" data-tool={tool} aria-pressed="false"><Icon name={icon} /><span class="grow"><span class="block">{t(name)}</span><span class="block text-mist">{t(text)}</span></span><kbd>{key}</kbd></button>)}
+    <div data-id="tool-menu" class="viewer-menu" dir={dir} hidden>
+      {tools.map(([tool, icon, name, text, key]) => <button type="button" data-tool={tool} aria-pressed="false"><Icon name={icon} /><span class="grow"><span class="block">{t(name)}</span><span class="block text-mist">{t(text)}</span></span>{key && <kbd>{key}</kbd>}</button>)}
       <button type="button" data-id="undo" data-act="undo" hidden><Icon name="redo" class="-scale-x-100" /><span class="grow">{t('Undo', 'تراجع')}</span><kbd>Ctrl Z</kbd></button>
-      <button type="button" data-id="erase" data-act="erase" hidden><Icon name="trash" /><span class="grow"><span class="block">{t('Delete', 'حذف')}</span><span class="block text-mist">{t('The chosen one, or all of them', 'المختار، أو كل القياسات')}</span></span><kbd>Del</kbd></button>
+      <button type="button" data-id="erase" data-act="erase" hidden><Icon name="trash" /><span class="grow"><span class="block">{t('Delete', 'حذف')}</span><span class="block text-mist">{t('The chosen one, or all of them', 'القياس اللي اخترته، أو كلها')}</span></span><kbd>Del</kbd></button>
+    </div>
+    <div data-id="layouts-menu" class="viewer-menu is-low" dir={dir} hidden>
+      {layouts.map(([id, name, text]) => <button type="button" data-layout={id} aria-pressed="false" hidden={id === '3d' || id === 'compare'}><span class="grow"><span class="block" data-name>{t(name)}</span><span class="block text-mist">{t(text)}</span></span></button>)}
     </div>
     <div data-id="more-menu" class="viewer-menu" dir={dir} hidden>
       {actions.map(([act, icon, name, key]) => <button type="button" data-act={act} data-id={act === 'film' ? 'film' : undefined} data-only={act === 'film' ? 'volume' : undefined}><Icon name={icon} /><span class="grow">{t(name)}</span><kbd>{key}</kbd></button>)}
-      <div class="flex items-center gap-1 p-2" data-only="volume" {...tip(['Thick slices (MIP)', 'مقاطع سميكة (MIP)'], ['Joins nearby slices and keeps the brightest points. Helps with vessels and small nodules.', 'يدمج المقاطع المتجاورة ويبقي الأعلى سطوعًا. يفيد في الأوعية والعقيدات الصغيرة.'])}>
+      <div class="flex items-center gap-1 p-2" data-only="volume" {...tip(['Thick slices (MIP)', 'مقاطع سميكة (MIP)'], ['Joins nearby slices and keeps the brightest points. Helps with vessels and small nodules.', 'يدمج المقاطع اللي جنب بعض ويخلي الأسطع. يفيد في الأوعية والعقيدات الصغيرة.'])}>
         <span class="grow ps-1">MIP</span>
         {[0, 5, 10, 20].map((mm) => <button type="button" class="viewer-chip" data-thick={mm} aria-pressed={mm === 0 ? 'true' : 'false'} dir="ltr">{mm ? `${mm} mm` : t('Off', 'إيقاف')}</button>)}
       </div>
       <dl class="viewer-help">
-        <div><dt>{t('Scroll slices', 'تنقّل بين المقاطع')}</dt><dd>{t('Wheel or arrows', 'العجلة أو الأسهم')}</dd></div>
+        <div><dt>{t('Scroll slices', 'تنقل بين المقاطع')}</dt><dd>{t('Wheel or arrows', 'العجلة أو الأسهم')}</dd></div>
         <div><dt>{t('Zoom', 'تكبير')}</dt><dd>{t('Right button, or Ctrl and wheel', 'الزر الأيمن، أو Ctrl والعجلة')}</dd></div>
         <div><dt>{t('Move', 'تحريك')}</dt><dd>{t('Middle button', 'الزر الأوسط')}</dd></div>
-        <div><dt>{t('Enlarge one plane', 'كبّر مستوى واحدًا')}</dt><dd>{t('Double-click', 'نقرة مزدوجة')}</dd></div>
+        <div><dt>{t('Enlarge one plane', 'كبر مستوى واحدا')}</dt><dd>{t('Double-click', 'نقرة مزدوجة')}</dd></div>
       </dl>
     </div>
   </div>
-  <p data-id="caption" class="px-4 py-3 text-sm text-mist" dir="auto" hidden>{t('A radiologist drew the orange line. This model gives a score, not a place.', 'الخط البرتقالي رسمه طبيب أشعة. هذا النموذج يعطي درجة ولا يحدد مكانًا.')}</p>
-  <div data-id="slices" class="slices flex flex-wrap items-center gap-x-4 px-2 pb-1 sm:py-1" hidden>
-    <div data-id="layouts" class="flex gap-0.5 max-lg:order-2 max-lg:w-full max-sm:flex-wrap" hidden>
-      {layouts.map(([id, name, text]) => <button type="button" class="viewer-tab max-sm:grow" dir={dir} data-layout={id} aria-pressed="false" data-tip={t(name)} data-tip-text={t(text)} hidden={id === '3d' || id === 'compare'}>{t(name)}</button>)}
-    </div>
+  <p data-id="caption" class="px-4 py-3 text-sm text-mist" dir="auto" hidden>{t('A radiologist drew the orange line. This model gives a score, not a place.', 'الخط البرتقالي رسمه طبيب أشعة. النموذج يعطي درجة وما يحدد المكان.')}</p>
+  <div data-id="slices" class="slices flex items-center gap-x-1 px-2 py-1" hidden>
+    <button type="button" class="viewer-pick" data-id="layouts" data-menu="layouts-menu" aria-expanded="false" {...tip(['View', 'طريقة العرض'], ['One plane, all three, the series side by side, or 3D.', 'مستوى واحد، أو الثلاثة، أو السلاسل جنب بعض، أو مجسم.'])} hidden><Icon name="layers" size={20} /><span data-id="layout-name" class="viewer-word" dir={dir}></span><Icon name="down" size={16} /></button>
     <label class="slices-control flex min-w-0 flex-1 items-center gap-3 px-2">
       <span class="relative flex min-w-0 flex-1"><input data-id="slider" class="range" type="range" min="0" max="1" aria-label={t('Slice', 'المقطع')} /><span data-id="found" class="pointer-events-none absolute inset-x-2.5 bottom-1.5 h-1 rounded-sm" dir="ltr"></span></span>
       <span data-id="counter" class="min-w-20 text-end text-sm whitespace-nowrap tabular-nums text-mist"></span>

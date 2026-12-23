@@ -106,12 +106,18 @@
   .opinion-text { @apply mt-2; color: var(--quiet); }
   .opinion-rows { @apply mt-4 grid; }
   .opinion-row { @apply flex min-h-12 w-full items-center gap-3 py-2 text-start; border-block-start: 1.5px solid var(--rule); }
+  @media (height < 46rem) and (width >= 64rem) { .on-ink .opinion-row { @apply min-h-9 py-1; } .on-ink .opinion-rows { @apply mt-3; } }
   .opinion-row strong { @apply font-medium tabular-nums; }
   .opinion-row.is-link:hover { color: var(--press); }
   .opinion-row.is-level { @apply flex-row-reverse; }
   .opinion-row.is-level strong { @apply w-16; direction: ltr; }
   .meter { @apply mt-4 h-3 overflow-hidden rounded-sm; background: var(--rule); }
   .meter span { display: block; block-size: 100%; background: var(--color-signal); }
+  .opinion.is-short > :nth-child(n + 3):not(.opinion-open), .opinion:not(.is-short) > .opinion-open { display: none; }
+  .working { @apply mt-2 rounded-xl bg-film p-5; }
+  .working .meter { background: #fff; }
+  .working-sign { @apply size-4 shrink-0 bg-signal; animation: turn 1.6s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+  .meter.is-endless span { inline-size: 35% !important; animation: slide 1.8s ease-in-out infinite alternate; }
   .meter.is-progress span { @apply bg-beam; transition: inline-size 0.4s; }
   .more { @apply mt-4 text-sm; }
   .more summary { @apply flex min-h-11 items-center font-medium; color: var(--press); }
@@ -133,6 +139,7 @@
   /* The images of a scan before they are sent. */
   .series { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
   .series-card { @apply grid content-start gap-3; }
+  .series-kind { @apply flex flex-wrap items-center gap-2 font-medium; }
   .series-card .choices { @apply gap-1.5; }
   .series-card .choice { @apply min-h-11 rounded-lg px-3 py-1 text-sm; }
   .series-frame { @apply relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-black; }
@@ -152,18 +159,24 @@
   .viewer-icon { @apply size-11; }
   .viewer-tab:hover, .viewer-icon:hover { @apply bg-ink-2 text-white; }
   .viewer-tab[aria-pressed='true'], .viewer-icon[aria-pressed='true'] { @apply bg-ink-3 text-white; }
-  .viewer-bar { @apply flex min-h-14 items-center gap-1 px-2 max-sm:flex-wrap max-sm:py-1; }
+  .viewer-bar { @apply flex min-h-14 items-center gap-1 px-2 py-1; }
   /* A narrow viewer gives the series their own line, so none of them is hidden. */
-  @container viewer (width < 46rem) { .viewer-bar { flex-wrap: wrap; } .viewer-bar > [data-id='series']:not(:empty) { flex: 1 0 100% !important; order: 2; } }
+  @container viewer (width < 41rem) { .viewer-bar { flex-wrap: wrap; } .viewer-bar > [data-id='series']:not(:empty) { flex: 1 0 100% !important; order: 2; } }
+  /* On a phone the signs are enough. */
+  @container viewer (width < 26rem) { .viewer-word { display: none; } }
   .viewer.is-solid .viewer-tools > :not([data-id='full']) { display: none; }
-  .viewer-marks, .viewer-preset { @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-mist transition-colors; }
+  .viewer-marks { @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-mist transition-colors; }
   .viewer-marks { @apply me-1; box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
   .viewer-marks[aria-pressed='true'] { background: var(--color-film); color: var(--color-ink); box-shadow: none; }
   .viewer-marks[aria-pressed='false'] span { text-decoration: line-through; }
-  .viewer-preset { @apply w-6 justify-center px-0; margin-inline-start: -0.375rem; }
-  .viewer-preset:hover, .viewer [aria-expanded='true'] { @apply bg-ink-3 text-white; }
+  .viewer-pick { @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-mist transition-colors; }
+  .viewer-pick:hover, .viewer-pick[aria-pressed='true'], .viewer [aria-expanded='true'] { @apply bg-ink-3 text-white; }
+  .viewer-pick > [hidden] { display: none; }
   .viewer-menu { @apply absolute top-2 right-2 z-10 grid max-h-[calc(100%-1rem)] w-88 overflow-x-hidden max-w-[calc(100%-1rem)] overflow-y-auto rounded-xl bg-ink-2 p-1.5 text-sm; box-shadow: 0 0 0 1.5px var(--color-ink-3), 0 18px 40px rgb(0 0 0 / 0.5); }
+  .viewer-menu.is-low { @apply top-auto right-auto bottom-2 left-2; }
   .viewer-menu > button { @apply flex min-h-12 items-center gap-3 rounded-lg px-3 py-1.5 text-start font-medium; }
+  /* On a low screen the tools stand in two columns with their names only, so none of them is cut off. */
+  @media (height < 56rem) { .viewer-menu[data-id='tool-menu']:not([hidden]) { @apply grid-cols-2; } .viewer-menu[data-id='tool-menu'] .text-mist { display: none !important; } }
   .viewer-menu > button .text-mist { font-weight: 400; }
   .viewer-menu > button:hover, .viewer-menu > button[aria-pressed='true'] { @apply bg-ink-3; }
   .viewer-chip { @apply min-h-10 rounded-lg px-2 whitespace-nowrap text-mist; }
@@ -189,6 +202,10 @@
   @media (width >= 48rem) { .only-narrow { display: none !important; } }
 }
 
+@keyframes turn { from { transform: rotate(45deg); } to { transform: rotate(225deg); } }
+@keyframes slide { to { translate: 186% 0; } }
+[dir='rtl'] .meter.is-endless span { animation-name: slide-back; }
+@keyframes slide-back { to { translate: -186% 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print { .no-print { display: none !important; } }
