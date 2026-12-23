@@ -7,6 +7,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 ## [Unreleased]
 
 ### Added
+- **The site updates by itself.** Every push to `main` is checked, built and put online by Cloudflare.
 - **All the images at once.** Voxa finds the kind of each one from the file, or from how it looks, and asks only when it is not sure. An image chosen twice is added once.
 - **A signed report can be edited** by its own doctor. The signed versions before it are kept.
 - **A picture for each account**, seen by colleagues in the same hospital only.

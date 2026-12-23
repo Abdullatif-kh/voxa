@@ -152,6 +152,18 @@ npm run deploy
 
 Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fill in your addresses. The first deploy creates the database and the storage. Then create the tables with `npx cf d1 migrations apply <database id> --remote`, and add your `ENCRYPTION_KEY` as a secret.
 
+### Update by itself
+
+Connect the repository to the Worker in Cloudflare, under Settings, Builds. After that, every push to `main` is checked, built and put online. A push that fails a check never reaches the site.
+
+| Setting | Value |
+|---|---|
+| Build command | `npx tsc --noEmit -p . && npm test && npm run build` |
+| Deploy command | `npx cf d1 migrations apply <database id> --remote && npx cf deploy --prebuilt` |
+| Build variables | The same names as `.env.deploy`, such as `VOXA_DOMAIN` |
+
+### What each part needs
+
 - **Email codes** are sent by Cloudflare Email Service, or by [Resend](https://resend.com) if you set `VOXA_EMAIL_SERVICE=resend` and add `RESEND_KEY` as a secret.
 - **The owner's page** opens on its own address with one Google account. Create an OAuth client in Google Cloud with the return address `https://<owner address>/api/owner/callback`, and add `GOOGLE_CLIENT_SECRET` as a secret. On your own computer the page is at http://admin.localhost:4321.
 
