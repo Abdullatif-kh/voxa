@@ -19,13 +19,13 @@ const plans = [
   { ...PLANS.hospital, name: t('Hospital', 'مستشفى'), who: t('For many departments', 'لعدة أقسام'), href: '/checkout?plan=hospital' },
 ];
 ---
-<Site title={t('Voxa: find the voxel that matters', 'فوكسا: اعثر على النقطة التي تهمّ')} tone="film">
+<Site title={t('Voxa: read every scan with confidence', 'فوكسا: اقرأ كل أشعة بثقة')} tone="film">
   <section class="relative overflow-hidden bg-film">
     <div class="mx-auto grid max-w-7xl px-5 sm:px-8 lg:min-h-[calc(100svh-5rem)] lg:max-h-[56rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
       <div class="relative z-10 pt-8 lg:py-16">
-        <h1 class:list={[lang === 'ar' ? 'text-[clamp(2.7rem,5.4vw,5rem)]' : 'text-[clamp(2.9rem,7.2vw,6rem)]']}>{t('Find the voxel that matters.', 'اعثر على النقطة التي تهمّ.')}</h1>
+        <h1 class:list={[lang === 'ar' ? 'max-w-[7.4em] text-[clamp(2.7rem,5.4vw,5rem)] lg:max-w-[5.4em]' : 'text-[clamp(2.9rem,7.2vw,6rem)]']}>{t('Read every scan with confidence.', 'اقرأ كل أشعة بثقة.')}</h1>
         <p class="mt-6 text-2xl font-medium">{t('Advanced AI examination', 'فحص متقدم بالذكاء الاصطناعي')}</p>
-        <p class="mt-2 max-w-md text-lg sm:text-xl">{t('Voxa finds the area, measures it, and puts it in front of the doctor.', 'فوكسا يحدد المنطقة ويقيسها، ويضعها أمام الطبيب.')}</p>
+        <p class="mt-2 max-w-md text-lg sm:text-xl">{t('Voxa shows where the problem is and how large it is. The doctor confirms the result.', 'يحدد فوكسا مكان الإصابة وحجمها، والطبيب يعتمد النتيجة.')}</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <DemoButton class="btn-ink min-h-14 px-8 text-lg" />
           <a href={p('/signup')} class="btn btn-white min-h-14 px-7 text-lg">{t('Create an account', 'أنشئ حسابًا')}</a>
@@ -53,7 +53,7 @@ const plans = [
           <p id="demo-model" class="mb-2 text-sm text-mist"></p>
           <div id="demo-variants" class="mb-5 flex shrink-0 gap-1 rounded-xl bg-ink p-1" role="group" aria-label={t('Model version', 'نسخة النموذج')}></div>
           <div id="demo-opinion" class="opinion scroll -me-3 min-h-0 flex-1 overflow-y-auto pe-3 max-lg:min-h-64" aria-live="polite" tabindex="0" aria-label={t('The opinion', 'الرأي')}></div>
-          <DemoButton class="btn-film mt-5 w-full shrink-0">{t('Read it as a doctor', 'اقرأها كطبيب')}</DemoButton>
+          <DemoButton class="btn-film mt-5 w-full shrink-0">{t('Try it as a doctor', 'جرّبه كطبيب')}</DemoButton>
         </div>
       </div>
       <p class="mt-5 text-mist">{t('These are open scans of real people.', 'هذه أشعة مفتوحة لأشخاص حقيقيين.')} <a class="underline underline-offset-4 hover:text-white" href={p('/data')}>{t('Source of the scans', 'مصدر الأشعة')}</a></p>
@@ -63,7 +63,7 @@ const plans = [
   <section class="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
     <div>
       <h2 class="text-4xl sm:text-5xl">{t('The doctor decides', 'القرار للطبيب')}</h2>
-      <p class="mt-4 max-w-md text-lg text-muted">{t('The model gives an opinion. You answer it, and the report follows your answer.', 'النموذج يعطي رأيًا، وأنت ترد عليه، والتقرير يتبع ردك.')}</p>
+      <p class="mt-4 max-w-md text-lg text-muted">{t('The model gives its opinion, and the doctor answers it. No final report is issued without the doctor’s approval.', 'النموذج يعطي رأيه، والطبيب يرد عليه. ولا يصدر التقرير النهائي إلا بموافقة الطبيب.')}</p>
       <div id="answers" class="mt-6 grid max-w-md grid-cols-3 gap-2">
         {[['agree', 'check', t('Agree', 'أوافق')], ['partly', 'half', t('Partly', 'جزئيًا')], ['disagree', 'cross', t('Disagree', 'لا أوافق')]].map(([id, icon, name], i) => (
           <button type="button" class="verdict flex-col gap-1 px-1 py-2.5 text-center" data-verdict={id} aria-pressed={i === 0 ? 'true' : 'false'}><Icon name={icon as 'check'} />{name}</button>
@@ -82,7 +82,7 @@ const plans = [
     <div class="mx-auto grid max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
       <div>
         <h2 class="text-4xl sm:text-5xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h2>
-        <p class="mt-4 max-w-md text-lg text-muted">{t('You choose the models your hospital uses. For each scan, Voxa recommends the one that fits it and says why. The doctor can always pick another.', 'أنت تختار نماذج مستشفاك. ولكل أشعة يقترح فوكسا النموذج الأنسب ويذكر السبب، ويقدر الطبيب يختار غيره دائمًا.')}</p>
+        <p class="mt-4 max-w-md text-lg text-muted">{t('The hospital chooses the models. For each scan, Voxa suggests the one that fits it best and says why. The doctor can always change it.', 'المستشفى يختار النماذج. ولكل أشعة يقترح فوكسا النموذج الأنسب ويذكر السبب، والطبيب يقدر يغيّره دائمًا.')}</p>
       </div>
       <ModelMenuPicture />
     </div>

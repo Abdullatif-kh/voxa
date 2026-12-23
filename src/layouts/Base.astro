@@ -5,7 +5,7 @@ interface Props { title: string; description?: string; bodyClass?: string; noind
 const { title, description, bodyClass, noindex } = Astro.props;
 const { lang, path } = Astro.locals;
 const t = translator(lang);
-const about = description ?? t('Advanced AI examination of medical scans. Voxa finds the area, measures it, and puts it in front of the doctor.', 'فحص متقدم للأشعة بالذكاء الاصطناعي. فوكسا يحدد المنطقة ويقيسها ويضعها أمام الطبيب.');
+const about = description ?? t('Advanced AI examination of medical scans. Voxa shows where the problem is and how large it is. The doctor confirms the result.', 'فحص متقدم للأشعة بالذكاء الاصطناعي. يحدد فوكسا مكان الإصابة وحجمها، والطبيب يعتمد النتيجة.');
 const origin = Astro.url.origin;
 ---
 <!doctype html>

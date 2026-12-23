@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import Back from '~/components/Back.astro';
 import Logo from '~/components/Logo.astro';
 import { localPath, translator } from '~/lib/i18n';
 interface Props { title: string; description?: string; tone?: 'film' | 'white' }
@@ -27,13 +28,13 @@ const more = [[p('/connect'), t('Connect a model', 'اربط نموذجًا')], 
       </div>
     </div>
   </header>
-  <main id="main"><slot /></main>
+  <main id="main">
+    {path !== '/' && <div class="mx-auto max-w-7xl px-5 sm:px-8"><Back /></div>}
+    <slot />
+  </main>
   <footer class="on-ink bg-ink text-mist">
     <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1fr_auto]">
-      <div>
-        <Logo class={lang === 'ar' ? 'h-10 text-white' : 'h-7 text-white'} />
-        <p class="mt-5 max-w-md">{t('Voxa is a university project, not a medical device. We protect privacy.', 'فوكسا مشروع جامعي، وليس جهازًا طبيًا. ونحن نحفظ الخصوصية.')}</p>
-      </div>
+      <Logo class={lang === 'ar' ? 'h-10 text-white' : 'h-7 text-white'} />
       <nav class="grid content-start gap-x-10 sm:grid-cols-2" aria-label={t('More', 'المزيد')}>
         {more.map(([href, name]) => <a href={href} class="inline-flex min-h-11 items-center hover:text-white">{name}</a>)}
       </nav>

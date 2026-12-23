@@ -1,0 +1,19 @@
+---
+import Icon from './Icon.astro';
+import { localPath, translator } from '~/lib/i18n';
+/** Goes back to the page the person came from, and to the home page when they arrived from somewhere else. */
+const { lang } = Astro.locals;
+const t = translator(lang);
+---
+<a href={localPath(lang, '/')} data-back class="inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} /><span>{t('Home page', 'الصفحة الرئيسية')}</span></a>
+<script>
+  import { t } from '~/client/dom';
+  const plain = (path: string) => path.replace(/^\/ar(?=\/|$)/, '') || '/';
+  const from = document.referrer ? new URL(document.referrer) : null;
+  // The other language of the same page is not a page to go back to.
+  if (from?.origin === location.origin && plain(from.pathname) !== plain(location.pathname) && plain(from.pathname) !== '/' && history.length > 1)
+    document.querySelectorAll<HTMLAnchorElement>('[data-back]').forEach((link) => {
+      link.querySelector('span')!.textContent = t('Back', 'رجوع');
+      link.addEventListener('click', (e) => { e.preventDefault(); history.back(); });
+    });
+</script>
