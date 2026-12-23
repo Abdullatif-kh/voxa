@@ -27,6 +27,8 @@ The website and the model are separate on purpose. The website is small, always 
 | D1 (SQLite) | The data is relational, and it needs no server | One write at a time, fine at this size |
 | Results come back by callback | A model can take minutes, longer than a web request should stay open | The page has to ask if the answer is ready |
 | DICOM is rewritten in the browser | Only pixels and sizes leave the computer. What is not sent cannot leak | The browser has to open every kind of compression itself. Rare ones are refused with a clear message |
+| Voxa recommends a model with written rules, not with another model | A doctor can read the reason, and the same scan always gets the same answer. See [choosing a model](06-models.md) | The rules know only what a model says about itself and what doctors answered |
+| The owner's page has its own address and its own sign-in | A stolen hospital password never opens it, and the hospital site does not show that it exists | One more address to set up |
 | Recorded results for the open samples | The demo is instant and needs no GPU, and the numbers are real | They cannot be used for a real upload, by design |
 
 ## Classes
@@ -39,6 +41,8 @@ classDiagram
     name
     kind: hospital | individual
     plan
+    files_by: number | name
+    paused_at
   }
   class User {
     name
@@ -48,11 +52,14 @@ classDiagram
   }
   class Patient {
     code
+    name
     external_id
   }
   class Case {
     title
     task
+    body
+    slice_mm
     link(patient)
   }
   class File {
@@ -63,6 +70,7 @@ classDiagram
     name
     version
     variants
+    fits
     checkHealth()
   }
   class Run {
@@ -113,6 +121,7 @@ erDiagram
     text id PK
     text hospital_id FK
     text code "unique in the hospital"
+    text name "empty when the hospital uses numbers only"
     text external_id "for a later hospital link"
   }
   cases {
@@ -139,7 +148,7 @@ erDiagram
   }
 ```
 
-Full definition: [`migrations/0001_init.sql`](../../migrations/0001_init.sql). There is no column for a person's name.
+Full definition: [`migrations`](../../migrations). The first version had no column for a person's name. The second one added it, because each hospital now decides for itself. The site owner's sessions are in a table of their own, and an owner's session opens no hospital page.
 
 ## Sequence: reading a scan
 
@@ -179,7 +188,7 @@ sequenceDiagram
   participant V as Voxa
   participant DB as Database
 
-  D->>V: Types a file number
+  D->>V: Types a file number or a name
   V->>DB: Search in this hospital only
   DB-->>D: Matching files, or "create a new file"
   D->>V: Confirms

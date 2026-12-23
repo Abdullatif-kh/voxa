@@ -45,7 +45,7 @@ GitHub runs the same checks.
 - **Both languages.** Every text has its Arabic and its English, and the page works from right to left.
 - **Words.** We do not write "patient" on the screens. The reason is in [The words we chose](docs/engineering/04-interface.md#the-words-we-chose).
 - **No text under 14 px**, and nothing that only works with a mouse.
-- **No names leave the browser.** DICOM files are read on the doctor's computer and are never uploaded.
+- **DICOM files never leave the browser.** Voxa rebuilds the scan without the name inside it. A name is stored only in a hospital that chose names, and a model server never receives it.
 - **Scans and models need a licence** that allows this use. Name the source in the README and on the credits page.
 - **Never commit** keys, passwords, `.dev.vars` or personal data.
 

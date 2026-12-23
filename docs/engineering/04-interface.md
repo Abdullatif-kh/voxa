@@ -17,7 +17,7 @@ This was a human decision, not a technical one. A person who comes for a scan is
 
 Two limits keep this safe:
 
-- The word never describes a result. A report shows the file number and what the doctor found, so nobody can read "healthy" as a diagnosis.
+- The word never describes a result. A report shows the health file and what the doctor found, so nobody can read "healthy" as a diagnosis.
 - The code and the database keep `patient`, because DICOM and FHIR use that word, and a hospital system has to connect to it one day.
 
 ## Screens
@@ -34,19 +34,23 @@ flowchart TD
   start --> people[People] --> file[Health file] --> case
   start --> hospital["Hospital: doctors, models, plan, activity"]
   start --> account[Account]
+  home --> plans[Payment] --> signup
+  owner["Owner's page, on its own address"]
 ```
 
 | Screen | Goal | Main button | Requirements |
 |---|---|---|---|
-| New scan | Give Voxa a scan | Read this scan | FR-07, FR-08, FR-10, FR-21 |
+| New scan | Give Voxa a scan | Read this scan | FR-07, FR-08, FR-10, FR-21, FR-36 |
 | Case | Compare your view with the model's | Write the report | FR-09 to FR-13, FR-22, FR-26, FR-30 to FR-33 |
 | Report | Finish and sign | Sign | FR-14, FR-15, FR-27 |
 | People | Find a file | Search | FR-23 |
 | Health file | See the history | Open a scan | FR-23, FR-24, FR-28, FR-29 |
 | Hospital: doctors | Give a doctor an account | Add a doctor | FR-03, FR-04 |
 | Hospital: models | Connect a model | Connect a model | FR-17, FR-18 |
-| Hospital: plan | Choose a plan | Choose | FR-06 |
+| Hospital: privacy | Choose numbers or names | None | FR-25 |
+| Hospital: plan | Compare the plans | Choose | FR-06 |
 | Hospital: activity | See who did what | None | FR-19, FR-28 |
+| Owner | See how Voxa is used | None | FR-34, FR-35 |
 
 ## From requirement to code
 
@@ -57,14 +61,16 @@ This table is the check that nothing was forgotten. The tests for each line are 
 | FR-01, FR-02 | Sign up, Email code | `pages/api/auth/signup.ts`, `lib/codes.ts` |
 | FR-03, FR-04 | Hospital: doctors, Invitation | `pages/api/invites`, `pages/api/members`, `pages/api/auth/join.ts` |
 | FR-05 | Sign in, Account | `pages/api/auth`, `pages/api/account.ts` |
-| FR-06 | Hospital: plan | `pages/api/plan.ts`, `lib/plans.ts` |
+| FR-06 | Plans, Payment | `pages/checkout.astro`, `lib/plans.ts` |
 | FR-07, FR-08 | New scan | `client/intake.ts`, `pages/api/cases` |
 | FR-09, FR-31, FR-32, FR-33 | Case | `client/viewer.ts`, `client/marks.ts`, `client/tips.ts` |
 | FR-30 | New scan, Case | `client/intake.ts`, `client/codecs.ts`, `lib/tasks.ts` |
 | FR-10 to FR-13 | Case | `lib/cases.ts`, `pages/api/runs` |
+| FR-36 | New scan, Case | `lib/recommend.ts`, `client/model-menu.ts` |
 | FR-14, FR-15, FR-27 | Report | `lib/summary.ts`, `pages/api/cases/[id]/report.ts` |
 | FR-16 | Side list, Case | `pages/api/cases/[id]/index.ts` |
 | FR-17, FR-18 | Hospital: models | `lib/models.ts`, `pages/api/models` |
 | FR-19, FR-28 | Hospital: activity | `lib/db.ts` |
 | FR-20 | Home | `lib/demo.ts` |
-| FR-21 to FR-26, FR-29 | Case, People, Health file | `lib/cases.ts`, `pages/api/patients` |
+| FR-21 to FR-26, FR-29 | Case, People, Health file, Hospital: privacy | `lib/cases.ts`, `pages/api/patients`, `pages/api/hospital.ts` |
+| FR-34, FR-35 | Owner | `lib/owner.ts`, `pages/owner`, `pages/api/owner`, `middleware.ts` |

@@ -19,18 +19,22 @@ The tests build their own small DICOM files, so the repository holds no private 
 | FR-03 | A doctor joins by invitation, and the link works once | Site |
 | FR-04 | A doctor cannot do what an admin does | Site |
 | FR-05 | A new password signs out the old devices. A wrong password and an unknown email look the same | Site |
-| FR-06, FR-16, FR-19, FR-28 | Plan, search, rename, delete, activity log | Browser |
+| FR-06, FR-16, FR-19, FR-28 | Payment message, search, rename, delete, activity log | Browser |
 | FR-07 | DICOM order, spacing, position and window. Files that are cut short are refused | Unit |
 | FR-08 | No name, number or free text from the original stays in the new file | Unit |
 | FR-09, FR-31 | Length, angle, area and value, on pixels that are not square | Unit |
 | FR-09, FR-32, FR-33 | Marks on and off, keys, planes, compare, MIP, play, 3D, button notes | Browser |
 | FR-10 to FR-13 | A connected model answers, fails, and sends nonsense. The doctor answers it | Site |
+| FR-36 | The body part, the series, the slice distance and the doctors' answers, each with its reason | Unit |
 | FR-14 | The draft leaves out a model the doctor disagreed with, and includes measurements | Unit |
 | FR-15, FR-27 | No signature without a health file. Nothing changes after signing | Site |
 | FR-17 | Wrong key, private address, and a key that never appears on a page | Site |
 | FR-18 | How often doctors agree | Browser |
 | FR-20 | The demo is private, and cannot store scans | Site |
 | FR-21 to FR-26 | A file is created and found by its number, only inside its hospital | Site |
+| FR-25 | With numbers only, no name is stored. Going back to numbers deletes the names | Site |
+| FR-34 | Only the owner's Google account, only for this sign-in | Unit |
+| FR-34, FR-35 | Neither address opens the pages of the other. A paused hospital cannot sign in until it is opened again | Site |
 | FR-24, NFR-06 | Another hospital gets "not found" on every route | Site |
 | FR-29 | Deleting a health file | Browser |
 | FR-30 | CT, MRI and X-ray are recognised, and a report is written with no model | Unit |

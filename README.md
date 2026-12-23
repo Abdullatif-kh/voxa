@@ -4,7 +4,7 @@
 
 # Voxa
 
-**A workspace where doctors read medical scans, with a second opinion from an AI model their hospital controls.**
+**Advanced AI examination for medical scans. The model finds and measures. The doctor decides.**
 
 Open a CT, MRI, mammogram or X-ray in the browser. Measure it, ask a model, agree or disagree, and sign the report.
 
@@ -40,9 +40,9 @@ Open a CT, MRI, mammogram or X-ray in the browser. Measure it, ask a model, agre
 - **Opens real scans.** DICOM folders (plain, RLE, JPEG, JPEG Lossless, JPEG-LS, JPEG 2000), NIfTI, PNG and JPEG.
 - **Removes names before upload.** The browser rebuilds the scan from its pixels. The original DICOM never leaves the computer.
 - **Works without AI.** A doctor can open, measure and report on a scan with no model connected.
-- **Takes any model.** One Python file connects your own. The website does not change.
+- **Takes any model, and recommends the right one.** One Python file connects your own. For each scan Voxa puts the best fit first and [says why](docs/engineering/06-models.md).
 - **Belongs to the hospital.** Admins invite doctors, connect models and see the activity. No hospital can see another.
-- **Keeps the history.** Every scan of one person is in one health file, found by a number and never by a name.
+- **Keeps the history.** Every scan of one person is in one health file, found by a number, or by a name if the hospital chooses so.
 
 ## How it works
 
@@ -69,7 +69,7 @@ flowchart LR
 | Model server | Python, FastAPI, PyTorch, MONAI |
 | Tests | Vitest and pytest |
 
-The full path from the problem to the code is written down: [requirements](docs/engineering/01-requirements.md), [use cases](docs/engineering/02-use-cases.md), [system design with UML](docs/engineering/03-design.md), [interface](docs/engineering/04-interface.md) and [test plan](docs/engineering/05-test-plan.md).
+The full path from the problem to the code is written down: [requirements](docs/engineering/01-requirements.md), [use cases](docs/engineering/02-use-cases.md), [system design with UML](docs/engineering/03-design.md), [interface](docs/engineering/04-interface.md), [test plan](docs/engineering/05-test-plan.md) and [choosing a model](docs/engineering/06-models.md).
 
 ### Why nobody here is called a patient
 
@@ -126,7 +126,10 @@ npx cf auth login
 npm run deploy
 ```
 
-The first deploy creates the database and the storage. Then create the tables with `npx cf d1 migrations apply <database id> --remote`, add your `ENCRYPTION_KEY` as a secret, and set `EMAIL_FROM` in [`cloudflare.config.ts`](cloudflare.config.ts) once your domain can send email.
+Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fill in your addresses. The first deploy creates the database and the storage. Then create the tables with `npx cf d1 migrations apply <database id> --remote`, and add your `ENCRYPTION_KEY` as a secret.
+
+- **Email codes** are sent by Cloudflare Email Service, or by [Resend](https://resend.com) if you set `VOXA_EMAIL_SERVICE=resend` and add `RESEND_KEY` as a secret.
+- **The owner's page** opens on its own address with one Google account. Create an OAuth client in Google Cloud with the return address `https://<owner address>/api/owner/callback`, and add `GOOGLE_CLIENT_SECRET` as a secret. On your own computer the page is at http://admin.localhost:4321.
 
 ## Where the scans come from
 
@@ -142,7 +145,7 @@ Every sample is a real, de-identified scan that was published for research. Brai
 ## What it cannot do yet
 
 - Connect directly to hospital systems (PACS, HL7, FHIR).
-- Charge money. The plans are a prototype.
+- Charge money. The plans show how Voxa would look as a product.
 - Open colour images or video.
 - See a name that is burned into the picture itself. The doctor is asked to check.
 

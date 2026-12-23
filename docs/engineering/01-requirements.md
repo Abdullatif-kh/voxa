@@ -13,6 +13,7 @@ Voxa is that missing part. A hospital connects a model, invites its doctors, and
 | **Visitor** | Nothing about Voxa yet | To see it work in one click, without an account |
 | **Doctor** | Medicine, not software | To drop in a scan, understand the answer, and record their own reading |
 | **Hospital admin** | Their team | To add doctors, remove them, choose a plan and see activity |
+| **Site owner** | Every hospital that signed up, and none of their scans | To see how Voxa is used, change a plan, and pause a hospital |
 | **Model engineer** | Python and GPUs | To connect a model without touching the website |
 
 A doctor may never have used an AI tool. The product must work like the chat assistants people already know: one box to start, a list of past work on the side, and a way to ask again with a different model.
@@ -30,7 +31,9 @@ Priority: **M** must have, **S** should have.
 | FR-03 | An admin can create doctor accounts by sending an invitation link | M |
 | FR-04 | An admin can change a member's role, suspend them and restore them | M |
 | FR-05 | People can sign in, sign out, and change their name, password and language | M |
-| FR-06 | A hospital can compare plans and switch between them. Payment is a prototype and charges nothing | S |
+| FR-06 | Visitors can compare three plans. When someone completes a payment, Voxa says that the plans are not active and nothing was charged | S |
+| FR-34 | The site owner has a page on a separate address, opened only with the owner's Google account | M |
+| FR-35 | The owner sees the number of hospitals, doctors, scans and reports, can change a plan and can pause a hospital, and never sees scans, health files or reports | M |
 
 ### Reading a scan
 
@@ -39,7 +42,8 @@ Priority: **M** must have, **S** should have.
 | FR-07 | A doctor can upload DICOM, NIfTI, PNG or JPEG, or start from an open sample scan | M |
 | FR-08 | Names and ID numbers are removed from DICOM files in the browser, before upload | M |
 | FR-09 | A doctor can scroll slices, zoom, move and change the window with the same mouse habits as hospital viewers, and show or hide each region | M |
-| FR-10 | A doctor can choose which model and which version reads the scan | M |
+| FR-10 | A doctor can choose which model and which version reads the scan, before the upload or later | M |
+| FR-36 | Voxa recommends one model for the scan and says why in one line. A model that cannot read the scan is shown with the reason and cannot be chosen | M |
 | FR-11 | The model's opinion shows measurements, scores and regions in plain words | M |
 | FR-12 | A doctor can run the same scan again with another version, and compare the answers | M |
 | FR-13 | A doctor can agree, partly agree or disagree, and write their own reading | M |
@@ -56,10 +60,10 @@ Priority: **M** must have, **S** should have.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-21 | A doctor can upload first and link the scan to a health file afterwards. No form stands before the upload | M |
-| FR-22 | A doctor links a scan by typing a file number or code. If it is new, the health file is created in the same step | M |
+| FR-22 | A doctor links a scan by typing a file number, or a name if the hospital uses names. If it is new, the health file is created in the same step | M |
 | FR-23 | A health file gathers every scan, opinion and report of one person, for all doctors of the same hospital | M |
 | FR-24 | A colleague can read a case in the health file, but only its own doctor can change or sign it | M |
-| FR-25 | A health file holds a number or code, and never asks for a name during the trial | M |
+| FR-25 | The hospital decides if its health files use numbers only, or names as well. With numbers only, Voxa stores no name, and going back to numbers deletes the stored names | M |
 | FR-26 | While linking, the doctor sees if the code is a new file or an existing one, so a typing mistake does not land in the wrong file | M |
 | FR-27 | A report cannot be signed until its scan is linked to a health file. After signing, the link is locked too | M |
 | FR-28 | Opening a health file is recorded in the activity log | M |

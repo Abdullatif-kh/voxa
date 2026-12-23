@@ -80,7 +80,7 @@ The person in the scan never signs in. They appear here because every use case t
 
 **Main path**
 
-1. In the case, the doctor presses **Add health file** and types a file number.
+1. In the case, the doctor presses **Add health file** and types a file number, or a name in a hospital that uses names.
 2. Voxa shows matching files as they type.
 3. The doctor picks one. The scan joins that file.
 
@@ -109,7 +109,7 @@ The person in the scan never signs in. They appear here because every use case t
 
 **Other paths**
 
-- 2a. The scan has no health file. Voxa asks for the file number in the same place, then continues.
+- 2a. The scan has no health file. Voxa asks for the file in the same place, then continues.
 - 2b. A `[blank]` from the draft is still in the text. Voxa points to it and does not sign.
 
 ## UC-4: Follow a person over time
@@ -121,7 +121,7 @@ The person in the scan never signs in. They appear here because every use case t
 | **After** | The visit to the file is in the activity log |
 | **Covers** | FR-23, FR-24, FR-28 |
 
-1. The doctor searches for the file number and opens it.
+1. The doctor searches for the file number or the name, and opens the file.
 2. All scans appear from newest to oldest, with the doctor, the opinion and the report of each.
 3. Opening a colleague's case shows it for reading only.
 
