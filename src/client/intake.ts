@@ -2,6 +2,7 @@
  *  a DICOM file is never sent. Its image is copied into a new NIfTI or PNG file instead. */
 import dicomParser, { type DataSet } from 'dicom-parser';
 import { bodyOf, type Body } from '~/lib/recommend';
+import { guessSequences, looksLikeBrain, lookOf, type Look } from '~/lib/sequence';
 import { TASKS, type Task } from '~/lib/tasks';
 import { decodeJ2k, decodeJpeg, decodeJpegLs, decodeLossless, decodeRle } from './codecs';
 import { axesFrom, gunzip, parseNifti, ReadError } from './volume';
@@ -11,12 +12,14 @@ export interface Item {
   blob: Blob;
   label: string; // a safe description for the screen, never the file name
   gaps?: number; // slices that seem to be missing
+  sure: boolean; // false when nobody said what kind of image this is, so the doctor is asked
 }
 export interface Intake {
   task: Task;
   items: Item[];
   found: Found[]; // everything that was read, so more files can be added later
   left: number; // images that found no place
+  twice: number; // images that were chosen more than once, and counted once
   words: string; // what the files call the scan. It stays on this computer
   body?: Body;
   slice?: number; // mm between slices
@@ -48,6 +51,8 @@ export interface Found {
   slices: number;
   step?: number; // mm between slices
   gaps?: number;
+  mark?: string; // the same for two copies of one image
+  look?: Look; // how a brain series looks, for files without a useful name
 }
 export type Progress = (done: number, total: number) => void;
 
@@ -85,7 +90,7 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
       const scan = await parseNifti(await blob.arrayBuffer());
       let low = 0;
       for (let i = 0; i < scan.data.length; i += 997) low = Math.min(low, scan.data[i]! * scan.slope + scan.base);
-      found.push({ kind: 'volume', modality: low < -500 ? 'CT' : '', words: file.name, blob, label: scan.dims.join(' × '), slices: Math.min(...scan.dims), step: Math.max(...scan.spacing) });
+      found.push({ kind: 'volume', modality: low < -500 ? 'CT' : '', words: file.name, blob, label: scan.dims.join(' × '), slices: Math.min(...scan.dims), step: Math.max(...scan.spacing), look: lookOf(scan) });
     } else if (bytes[0] === 0x89 && bytes[1] === 0x50) {
       found.push({ kind: 'picture', modality: '', words: file.name, blob: new Blob([cleanPng(bytes)], { type: 'image/png' }), label: 'PNG', slices: 1 });
     } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
@@ -107,8 +112,18 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
     }
   }
   if (!found.length) throw new ReadError('bad-type');
-  return { ...sort(found), person: [...people.values()][0], people: people.size };
+  await Promise.all(found.map(async (f) => { f.mark = await markOf(f.blob); }));
+  const single = once(found);
+  return { ...sort(single), twice: found.length - single.length, person: [...people.values()][0], people: people.size };
 }
+
+async function markOf(blob: Blob): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Leaves out second copies of the same image. A model must never read one image as two different ones. */
+export const once = (found: Found[]): Found[] => found.filter((f, i) => !f.mark || found.findIndex((o) => o.mark === f.mark) === i);
 
 const CHARSETS: Record<string, string> = { 'ISO_IR 192': 'utf-8', 'ISO_IR 127': 'iso-8859-6', 'ISO_IR 100': 'windows-1252' };
 
@@ -140,7 +155,7 @@ function split(slices: Slice[]): Slice[][] {
   return rounds;
 }
 
-export function guessTask(found: Pick<Found, 'kind' | 'words' | 'modality'>[]): Task {
+export function guessTask(found: Pick<Found, 'kind' | 'words' | 'modality' | 'look'>[]): Task {
   const words = found.map((f) => f.words).join(' ');
   const has = (modality: string) => found.some((f) => f.modality === modality);
   if (has('CT')) return 'ct';
@@ -148,7 +163,7 @@ export function guessTask(found: Pick<Found, 'kind' | 'words' | 'modality'>[]): 
   if (found.every((f) => f.kind === 'picture')) return /mammo|breast|\bcc\b|mlo/i.test(words.replace(/_/g, ' ')) && !has('CR') && !has('DX') ? 'mammogram' : 'xray';
   if (/lumb|lsp|l-?s\b|l.?spine/i.test(words)) return 'lumbar_mri';
   if (/brain|head|flair|t1.?(c|gd|ce)\b|glio|brats/i.test(words.replace(/_/g, ' '))) return 'brain_mri';
-  return 'mri';
+  return looksLikeBrain(found.map((f) => f.look)) ? 'brain_mri' : 'mri';
 }
 
 export function guessRole(task: Task, words: string): string | null {
@@ -162,8 +177,9 @@ export function guessRole(task: Task, words: string): string | null {
   return null;
 }
 
-/** Gives every image its place. What the doctor chose comes first, then what the file says. Anything unclear takes the next
- *  free place, and the doctor can change it. `used` are places that already hold an image. */
+/** Gives every image its place. What the doctor chose comes first, then what the file says, then how the image looks. The last
+ *  one is only a guess, so the doctor is asked about it. `used` are places that already hold an image. The images stay in the
+ *  order they came in, so nothing jumps on the screen when a kind is changed. */
 export function sort(found: Found[], task = guessTask(found), chosen = new Map<Blob, string>(), used: string[] = []): Intake {
   const kind = TASKS[task].volume ? 'volume' : 'picture';
   const fits = found.filter((f) => f.kind === kind).sort((a, b) => b.slices - a.slices);
@@ -174,11 +190,12 @@ export function sort(found: Found[], task = guessTask(found), chosen = new Map<B
   };
   const mine = fits.map((f) => take(chosen.get(f.blob) ?? null));
   const first = fits.map((f, i) => mine[i] ?? take(guessRole(task, f.words)));
-  const all = fits.map((f, i) => ({ role: first[i] ?? free.shift() ?? '', blob: f.blob, label: f.label, gaps: f.gaps }));
+  const seen = task === 'brain_mri' && first.every((r) => !r) && fits.every((f) => f.look) ? guessSequences(fits.map((f) => f.look!)) : null;
+  const guessed = fits.map((_, i) => first[i] ?? take(seen?.[i] ?? null));
+  const all = fits.map((f, i) => ({ role: guessed[i] ?? free.shift() ?? '', blob: f.blob, label: f.label, gaps: f.gaps, sure: Boolean(first[i]) || !TASKS[task].sorted }));
   const words = found.map((f) => f.words).join(' ');
-  const order = Object.keys(TASKS[task].roles);
-  const items = all.filter((i) => i.role).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
-  return { task, found, items, left: all.filter((i) => !i.role).length, words, body: bodyOf(task, words), slice: fits[0]?.step, people: 0 };
+  const items = all.filter((i) => i.role);
+  return { task, found, twice: 0, items, left: all.filter((i) => !i.role).length, words, body: bodyOf(task, words), slice: fits[0]?.step, people: 0 };
 }
 
 async function pack(bytes: Uint8Array<ArrayBuffer>, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {

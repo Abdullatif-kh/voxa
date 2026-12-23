@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cleanNifti, guessRole, guessTask, readFiles } from '~/client/intake';
+import { cleanNifti, guessRole, guessTask, readFiles, sort, type Found } from '~/client/intake';
 import { decodeRle } from '~/client/codecs';
 import { gunzip, parseNifti, reorient } from '~/client/volume';
 import { ctSlice } from './dicom';
@@ -46,8 +46,14 @@ describe('a DICOM series', () => {
     expect(intake.items[0]!.gaps).toBe(2);
   });
   test('splits a series that was taken twice at the same place', async () => {
-    const twice = [0, 5, 10].flatMap((z) => [ctSlice(z), ctSlice(z, { '00200013': ['IS', String(z + 100)] })]);
+    const twice = [0, 5, 10].flatMap((z) => [ctSlice(z), ctSlice(z, { '00200013': ['IS', String(z + 100)], '00281052': ['DS', '-20'] })]);
     expect((await readFiles(twice)).items).toHaveLength(2);
+  });
+  test('counts the same images once when they are chosen twice', async () => {
+    const slices = [0, 5, 10].map((z) => ctSlice(z));
+    const read = await readFiles([...slices, ...slices]);
+    expect(read.items).toHaveLength(1);
+    expect(read.twice).toBe(1);
   });
   test('refuses colour pictures and unknown compression', async () => {
     await expect(readFiles([ctSlice(0, { '00280002': ['US', 3] })])).rejects.toMatchObject({ code: 'color' });
@@ -77,6 +83,21 @@ test('RLE opens to the same numbers', () => {
   view.setUint32(8, 66, true);
   bytes.set([0xfd, 0xff, 3, 1, 2, 3], 64); // high bytes: four times 255. Low bytes: 1, 2, 3, 0
   expect([...decodeRle(bytes, 2, 2, true, true).values]).toEqual([-255, -254, -253, -256]);
+});
+
+describe('the kind of each image', () => {
+  const image = (words: string): Found => ({ kind: 'volume', modality: '', words, blob: new Blob([words]), label: '', slices: 10 });
+  test('comes from its own name, in any order, and the images keep their places', () => {
+    const found = ['brain_t1.nii', 'brain_flair.nii', 'brain_t1ce.nii', 'brain_t2.nii'].map(image);
+    expect(sort(found, 'brain_mri').items.map((i) => [i.role, i.sure])).toEqual([['t1', true], ['flair', true], ['t1c', true], ['t2', true]]);
+  });
+  test('is only a question when the name says nothing', () => {
+    expect(sort([image('scan.nii')], 'brain_mri').items[0]!.sure).toBe(false);
+  });
+  test('can be changed by the doctor', () => {
+    const [a, b] = ['brain_t1.nii', 'brain_t2.nii'].map(image) as [Found, Found];
+    expect(sort([a, b], 'brain_mri', new Map([[a.blob, 't2'], [b.blob, 't1']])).items.map((i) => i.role)).toEqual(['t2', 't1']);
+  });
 });
 
 describe('guessing the exam', () => {

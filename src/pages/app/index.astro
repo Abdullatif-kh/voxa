@@ -20,39 +20,44 @@ const named = user.filesBy === 'name';
 <App title={t('New scan', 'أشعة جديدة')} active="new">
   {!patient ? (
   <div class="mx-auto max-w-3xl">
-    <h1 class="text-3xl sm:text-5xl">{t('Whose scan is it?', 'لمن الأشعة؟')}</h1>
+    <h1 class="text-3xl sm:text-5xl">{t('Whose scan is it?', 'لمين الأشعة؟')}</h1>
     <div id="people" class="mt-6 min-h-80"></div>
     {recent.length > 0 && <h2 class="mb-4 mt-12 text-2xl">{t('Recent readings', 'آخر القراءات')}</h2>}
     {recent.length > 0 && <CaseList cases={recent} show="patient" />}
   </div>
   ) : (
   <div class="mx-auto grid min-h-[calc(100dvh-14rem)] max-w-4xl content-center">
-    <h1 class="text-center text-3xl sm:text-5xl">{t('Upload the scan', 'ارفع الأشعة')}</h1>
-    <p class="mt-3 flex flex-wrap items-center justify-center gap-x-3 text-lg"><span>{t('For', 'لـ')} <bdi id="who" class="font-medium" data-id={patient.id} data-code={patient.code}>{patient.name || patient.code}</bdi></span><a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/app')}>{t('Change', 'غيّر')}</a></p>
+    <h1 id="page-title" class="text-center text-3xl sm:text-5xl">{t('Upload the scan', 'ارفع الأشعة')}</h1>
+    <p class="mt-3 flex flex-wrap items-center justify-center gap-x-3 text-lg"><span>{t('For', 'لـ')} <bdi id="who" class="font-medium" data-id={patient.id} data-code={patient.code}>{patient.name || patient.code}</bdi></span><a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/app')}>{t('Change', 'تغيير')}</a></p>
 
     <label id="drop" class="drop mt-6 grid min-h-64 cursor-pointer place-items-center rounded-2xl p-6 text-center">
       <input id="files" type="file" multiple class="sr-only" accept=".dcm,.nii,.gz,.png,.jpg,.jpeg,application/dicom,image/png,image/jpeg,*/*" />
       <span class="grid justify-items-center gap-4">
         <span class="grid size-16 place-items-center rounded-xl bg-ink text-white"><Icon name="upload" size={30} /></span>
-        <span id="drop-title" class="text-xl font-medium">{t('Choose the scan files, or drop the folder here', 'اختر ملفات الأشعة، أو أفلت المجلد هنا')}</span>
-        <span id="drop-note" class="text-muted">{named ? t('DICOM, NIfTI, PNG or JPEG', 'ملفات DICOM أو NIfTI أو PNG أو JPEG') : t('DICOM, NIfTI, PNG or JPEG. Names are removed first.', 'ملفات DICOM أو NIfTI أو PNG أو JPEG. نحذف الأسماء أولًا.')}</span>
+        <span id="drop-title" class="text-xl font-medium">{t('Choose all the images at once, or drop the folder here', 'اختر كل صور الأشعة مرة واحدة، أو اسحب المجلد هنا')}</span>
+        <span class="-mt-2">{t('Voxa knows the kind of each one.', 'وفوكسا يعرف نوع كل صورة لحاله.')}</span>
+        <span id="drop-note" class="text-muted">{named ? t('DICOM, NIfTI, PNG or JPEG', 'ملفات DICOM أو NIfTI أو PNG أو JPEG') : t('DICOM, NIfTI, PNG or JPEG. Names are removed first.', 'ملفات DICOM أو NIfTI أو PNG أو JPEG. نحذف الأسماء أولا.')}</span>
       </span>
     </label>
 
-    <form id="ready" class="mt-8 grid gap-8" hidden>
-      <p id="mixed" class="error" hidden>{t('These files belong to more than one person. Check them before you continue.', 'هذه الملفات لأكثر من شخص. راجعها قبل المتابعة.')}</p>
+    <form id="ready" class="mt-4 grid gap-6" hidden>
+      <p id="mixed" class="error" hidden>{t('These files belong to more than one person. Check them before you continue.', 'هذه الملفات لأكثر من شخص. تأكد منها قبل ما تكمل.')}</p>
+      <p id="twice" class="rounded-lg bg-film px-4 py-3" role="status" hidden></p>
       <p id="other" class="rounded-lg bg-film px-4 py-3" hidden></p>
       <section>
         <div class="mb-3 flex min-h-11 items-center justify-between gap-4"><h2 class="text-xl">{t('Images', 'الصور')}</h2><button id="more" type="button" class="btn btn-small btn-quiet"><Icon name="plus" size={20} />{t('Add files', 'أضف ملفات')}</button></div>
         <div id="items"></div>
       </section>
-      <section><h2 class="mb-3 text-xl">{t('Exam', 'الفحص')}</h2><div id="task" role="group" aria-label={t('Exam', 'الفحص')}></div></section>
+      <section id="task-field"><h2 class="mb-3 text-xl">{t('Exam', 'الفحص')}</h2><div id="task" role="group" aria-label={t('Exam', 'الفحص')}></div></section>
       <section id="body-field"><h2 class="mb-3 text-xl">{t('Part of the body', 'جزء الجسم')}</h2><div id="body" role="group" aria-label={t('Part of the body', 'جزء الجسم')}></div></section>
+      <div class="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
+      <section id="exam-field"><h2 class="text-xl">{t('Exam', 'الفحص')}</h2><p class="flex flex-wrap items-center gap-x-4 text-lg"><span id="exam"></span><button id="exam-change" type="button" class="link min-h-11">{t('Change', 'تغيير')}</button></p></section>
       <section id="model-field"><h2 class="mb-3 text-xl">{t('Model', 'النموذج')}</h2><div id="model"></div></section>
-      <p id="no-model" class="rounded-lg bg-film px-4 py-3" hidden>{t('No model is connected for this exam yet. You can save the scan and view it.', 'لا يوجد نموذج مرتبط لهذا الفحص بعد. تقدر تحفظ الأشعة وتعرضها.')} {user.role === 'admin' ? <a class="link" href={localPath(lang, '/app/hospital?tab=models')}>{t('Connect a model', 'اربط نموذجًا')}</a> : t('Your hospital’s admin connects the models.', 'مدير المستشفى هو من يربط النماذج.')}</p>
+      </div>
+      <p id="no-model" class="rounded-lg bg-film px-4 py-3" hidden>{t('No model is connected for this exam yet. You can save the scan and view it.', 'ما فيه نموذج مربوط لهذا الفحص. تقدر تحفظ الأشعة وتشوفها.')} {user.role === 'admin' ? <a class="link" href={localPath(lang, '/app/hospital?tab=models')}>{t('Connect a model', 'اربط نموذج')}</a> : t('Your hospital’s admin connects the models.', 'مدير المستشفى هو اللي يربط النماذج.')}</p>
       <p id="short" class="rounded-lg bg-film px-4 py-3" hidden></p>
-      {!named && <label class="flex min-h-11 items-start gap-3"><input id="clean" type="checkbox" required class="mt-1 size-5 shrink-0 accent-beam" /><span>{t('No name or ID number is written on the picture itself.', 'لا يوجد اسم أو رقم هوية مكتوب على الصورة نفسها.')}</span></label>}
-      <div class="flex flex-wrap items-center gap-2 border-t-[1.5px] border-line pt-5">
+      {!named && <label class="flex min-h-11 items-start gap-3"><input id="clean" type="checkbox" required class="mt-1 size-5 shrink-0 accent-beam" /><span>{t('No name or ID number is written on the picture itself.', 'ما فيه اسم أو رقم هوية مكتوب على الصورة نفسها.')}</span></label>}
+      <div class="sticky bottom-16 z-20 -mb-4 flex flex-wrap items-center gap-2 border-t-[1.5px] border-line bg-white py-4 lg:bottom-0">
         <button id="cancel" type="button" class="btn btn-quiet sm:me-auto">{t('Start over', 'من جديد')}</button>
         <button id="go" class="btn btn-main sm:min-w-52 max-sm:flex-1"></button>
       </div>
@@ -76,7 +81,7 @@ const named = user.filesBy === 'name';
   import { pickFiles, seriesCards } from '~/client/series';
   import { listed } from '~/lib/i18n';
   import { bodyOf, recommend, type Offer } from '~/lib/recommend';
-  import { BODY, BODY_IDS, isOpen, TASKS, type Body, type Task } from '~/lib/tasks';
+  import { BODY, BODY_IDS, examOf, isOpen, TASKS, type Body, type Task } from '~/lib/tasks';
 
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const people = document.getElementById('people');
@@ -84,7 +89,7 @@ const named = user.filesBy === 'name';
     peopleList(people, (file) => { location.href = local(`/app?for=${file.id}`); });
     // A folder dropped here would open in the browser and close the page.
     document.addEventListener('dragover', (e) => e.preventDefault());
-    document.addEventListener('drop', (e) => { e.preventDefault(); toast(t('First choose whose scan it is.', 'اختر أولًا لمن الأشعة.')); });
+    document.addEventListener('drop', (e) => { e.preventDefault(); toast(t('First choose whose scan it is.', 'اختر أول لمين الأشعة.')); });
   } else upload();
 
   function upload(): void {
@@ -93,15 +98,16 @@ const named = user.filesBy === 'name';
   const picker = new ModelPicker(get('model'), () => button());
   const [drop, input, form, problem] = [get('drop'), get<HTMLInputElement>('files'), get<HTMLFormElement>('ready'), get('problem')];
   let intake: Intake | null = null;
+  let choosing = false; // the doctor is changing the exam
   const chosen = new Map<Blob, string>(); // where the doctor put each image
 
   const WORDS: Record<string, [string, string]> = {
-    'bad-type': ['Voxa cannot read this file. Use DICOM, NIfTI, PNG or JPEG.', 'لا يستطيع فوكسا قراءة هذا الملف. استخدم DICOM أو NIfTI أو PNG أو JPEG.'],
-    'not-nifti': ['This NIfTI file is damaged.', 'ملف NIfTI تالف.'],
-    compressed: ['Voxa cannot open this kind of compression. Export the scan again as uncompressed.', 'لا يستطيع فوكسا فتح هذا النوع من الضغط. صدّر الأشعة مرة أخرى بدون ضغط.'],
-    color: ['Voxa reads greyscale scans only, not colour images.', 'فوكسا يقرأ الأشعات الرمادية فقط، وليس الصور الملونة.'],
-    'too-large': ['This scan is too large for the browser.', 'هذه الأشعة أكبر من قدرة المتصفح.'],
-    broken: ['This file is damaged or not complete.', 'هذا الملف تالف أو غير مكتمل.'],
+    'bad-type': ['Voxa cannot read this file. Use DICOM, NIfTI, PNG or JPEG.', 'فوكسا ما يقرأ هذا الملف. استخدم DICOM أو NIfTI أو PNG أو JPEG.'],
+    'not-nifti': ['This NIfTI file is damaged.', 'ملف NIfTI خربان.'],
+    compressed: ['Voxa cannot open this kind of compression. Export the scan again as uncompressed.', 'فوكسا ما يفتح هذا النوع من الضغط. احفظ الأشعة من جديد بدون ضغط.'],
+    color: ['Voxa reads greyscale scans only, not colour images.', 'فوكسا يقرأ الأشعات الرمادية بس، مو الصور الملونة.'],
+    'too-large': ['This scan is too large for the browser.', 'هذه الأشعة كبيرة على المتصفح.'],
+    broken: ['This file is damaged or not complete.', 'هذا الملف خربان أو ناقص.'],
   };
   const complain = (text: string) => { problem.textContent = text; problem.hidden = false; };
 
@@ -112,8 +118,14 @@ const named = user.filesBy === 'name';
     const { task, items } = intake;
     const have = items.map((i) => i.role);
     chips(get('task'), (Object.keys(TASKS) as Task[]).map((id) => ({ value: id, name: t(TASKS[id].name) })), task, (id) => void arrange(id as Task));
+    // When the files say what the scan is, one line is enough. The choices wait behind "Change".
+    const known = !choosing && (!isOpen(task) || Boolean(intake.body));
+    get('exam').textContent = t(examOf(task, intake.body ?? ''));
+    get('exam-field').hidden = !known;
+    get('task-field').hidden = known;
+    form.classList.toggle('is-choosing', !known);
     // An X-ray or a CT can be of any part, and a model for the chest must not read a hand.
-    get('body-field').hidden = !isOpen(task);
+    get('body-field').hidden = known || !isOpen(task);
     chips(get('body'), BODY_IDS.map((id) => ({ value: id, name: t(BODY[id][0].replace(/^the (.)/, (_, c: string) => c.toUpperCase()), BODY[id][1]) })), intake.body ?? '', (id) => { intake!.body = id as Body; problem.hidden = true; render(); });
 
     const fits = models.filter((m) => m.task === task);
@@ -121,13 +133,12 @@ const named = user.filesBy === 'name';
     seriesCards(get('items'), task, items, Object.keys(TASKS[task].roles), missing, {
       change: (item, role) => {
         const other = items.find((i) => i.role === role); // two images never share one place
-        remember(items);
         if (other) chosen.set(other.blob, item.role);
         chosen.set(item.blob, role);
         void arrange();
       },
-      remove: (item) => { remember(items); intake!.found = intake!.found.filter((f) => f.blob !== item.blob); if (intake!.found.length) void arrange(); else location.reload(); },
-      add: (role) => void pickFiles().then((files) => take(files, role)),
+      remove: (item) => { chosen.delete(item.blob); intake!.found = intake!.found.filter((f) => f.blob !== item.blob); if (intake!.found.length) void arrange(); else location.reload(); },
+      add: () => void pickFiles().then((files) => take(files)),
     });
     get('more').hidden = have.length >= Object.keys(TASKS[task].roles).length;
 
@@ -137,11 +148,14 @@ const named = user.filesBy === 'name';
     get('no-model').hidden = fits.length > 0;
     const names = missing.map((role) => TASKS[task].roles[role]!);
     get('short').hidden = !missing.length || Boolean(picker.value);
-    get('short').textContent = t(`Add ${listed(names.map((n) => n[0]), 'en')} so the model can read this scan. You can also save it as it is.`, `أضف ${listed(names.map((n) => n[1]), 'ar')} ليقرأ النموذج هذه الأشعة. وتقدر تحفظها كما هي.`);
+    get('short').textContent = t(`Add ${listed(names.map((n) => n[0]), 'en')} so the model can read this scan. You can also save it as it is.`, `أضف ${listed(names.map((n) => n[1]), 'ar')} عشان يقدر النموذج يقرأ هذه الأشعة. وتقدر تحفظها كذا.`);
     button();
   }
 
-  const remember = (items: Item[]) => { for (const i of items) chosen.set(i.blob, i.role); };
+  get('exam-change').addEventListener('click', () => { choosing = true; render(); });
+
+  /** Keeps what is known already, so more files never move it. */
+  const remember = (items: Item[]) => { for (const i of items) if (i.sure) chosen.set(i.blob, i.role); };
 
   /** Gives every image its place again, after a change or after more files. */
   async function arrange(task = intake!.task, found: Found[] = intake!.found) {
@@ -153,29 +167,35 @@ const named = user.filesBy === 'name';
     render();
   }
 
-  async function take(files: File[], role?: string) {
+  async function take(files: File[]) {
     if (!files.length) return;
     problem.hidden = true;
     const say = (text: string) => { get(intake ? 'more' : 'drop-title').textContent = text; };
     const before = get('more').innerHTML;
-    say(t('Reading the files…', 'جارٍ قراءة الملفات…'));
+    say(t('Reading the files…', 'يقرأ الملفات…'));
     try {
-      const { readFiles } = await import('~/client/intake');
-      const read = await readFiles(files, (done, total) => say(t(`Reading ${done} of ${total}…`, `جارٍ قراءة ${done} من ${total}…`)));
+      const { once, readFiles } = await import('~/client/intake');
+      const read = await readFiles(files, (done, total) => say(t(`Reading ${done} of ${total}…`, `يقرأ ${done} من ${total}…`)));
       const first = !intake;
+      let { twice } = read;
       if (intake) {
         // More files join the ones that are already here.
         remember(intake.items);
-        if (role && read.found.length === 1) chosen.set(read.found[0]!.blob, role);
         const same = !intake.person || !read.person || intake.person.code === read.person.code;
         intake.people = Math.max(intake.people, read.people, same ? 1 : 2);
         intake.person ??= read.person;
-        await arrange(intake.task, [...intake.found, ...read.found]);
+        const all = [...intake.found, ...read.found];
+        const single = once(all);
+        twice += all.length - single.length;
+        await arrange(intake.task, single);
       } else intake = read;
+      get('twice').hidden = !twice;
+      get('twice').textContent = (twice === 1 ? t('One image was chosen twice, so it was added once.', 'فيه صورة مكررة، أضفناها مرة واحدة.') : t(`${twice} images were chosen twice, so each was added once.`, `فيه ${twice} صور مكررة، أضفنا كل واحدة مرة.`));
       const left = intake!.found.length - intake!.items.length;
-      if (left > 0) complain(t(`${left} of the images do not belong to this exam, so they are left out.`, `${left} من الصور لا تناسب هذا الفحص، فلن تُرسل.`));
+      if (left > 0) complain(t(`${left} of the images do not belong to this exam, so they are left out.`, `${left} من الصور ما تناسب هذا الفحص، فما راح تنرسل.`));
       drop.hidden = true;
       form.hidden = false;
+      get('page-title').className = 'text-center text-2xl sm:text-3xl';
       const code = intake!.people === 1 ? intake!.person?.code : '';
       const other = get('other');
       other.hidden = !code || code.toLowerCase() === who.dataset.code!.toLowerCase();
@@ -189,7 +209,7 @@ const named = user.filesBy === 'name';
       complain(t(WORDS[code] ?? WORDS.broken!));
     }
     get('more').innerHTML = before;
-    get('drop-title').textContent = t('Choose the scan files, or drop the folder here', 'اختر ملفات الأشعة، أو أفلت المجلد هنا');
+    get('drop-title').textContent = t('Choose all the images at once, or drop the folder here', 'اختر كل صور الأشعة مرة واحدة، أو اسحب المجلد هنا');
     input.value = '';
   }
 
@@ -226,7 +246,7 @@ const named = user.filesBy === 'name';
     e.preventDefault();
     const go = get<HTMLButtonElement>('go');
     if (isOpen(intake!.task) && !intake!.body) {
-      complain(t('Choose the part of the body first.', 'اختر جزء الجسم أولًا.'));
+      complain(t('Choose the part of the body first.', 'اختر جزء الجسم أول.'));
       get('body-field').scrollIntoView({ block: 'center' });
       return;
     }
@@ -237,8 +257,8 @@ const named = user.filesBy === 'name';
         const { id, next } = await api<{ id: string; next: string }>('POST', '/api/cases', { task: intake!.task, body: intake!.body, slice: intake!.slice, patient: who.dataset.id });
         created = id;
         for (const [i, item] of intake!.items.entries()) {
-          go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}…`, `جارٍ الإرسال ${i + 1} من ${intake!.items.length}…`);
-          await sendFile(id, item.role, item.blob, (part) => { go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}, ${Math.round(part * 100)}%`, `جارٍ إرسال ${i + 1} من ${intake!.items.length}، ${Math.round(part * 100)}%`); });
+          go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}…`, `يرسل ${i + 1} من ${intake!.items.length}…`);
+          await sendFile(id, item.role, item.blob, (part) => { go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}, ${Math.round(part * 100)}%`, `يرسل ${i + 1} من ${intake!.items.length}، ${Math.round(part * 100)}%`); });
         }
         if (picker.value) {
           const [modelId, variant] = picker.value.split('|');
@@ -247,7 +267,7 @@ const named = user.filesBy === 'name';
         location.href = local(next);
       } catch (error) {
         // A failed upload leaves nothing behind, so the doctor can simply press again.
-        complain(error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'حدث خطأ. حاول مرة أخرى.'));
+        complain(error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'صار خطأ. جرب مرة ثانية.'));
         if (created) await api('DELETE', `/api/cases/${created}`).catch(() => {});
         render();
       }
