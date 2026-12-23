@@ -16,7 +16,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
   {invite ? (
     <Fragment>
       <h1 class="text-4xl">{t(`Join ${invite.hospital}`, `انضم إلى ${invite.hospital}`)}</h1>
-      <p class="mt-4 text-muted">{t('You will sign in with', 'ستسجّل الدخول بالبريد')} <bdi class="font-medium text-ink">{await unseal(invite.email)}</bdi></p>
+      <p class="mt-4 text-muted">{t('You will sign in with', 'ستسجل الدخول بالبريد')} <bdi class="font-medium text-ink">{await unseal(invite.email)}</bdi></p>
       <form data-go data-send="/api/auth/join" class="mt-8 grid gap-5">
         <input type="hidden" name="token" value={token} />
         <Field label={t('Your name', 'اسمك')} name="name" autocomplete="name" value={invite.name} minlength="2" />
@@ -28,7 +28,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
     </Fragment>
   ) : (
     <Fragment>
-      <h1 class="text-4xl">{t('This link no longer works', 'هذا الرابط لم يعد يعمل')}</h1>
+      <h1 class="text-4xl">{t('This link no longer works', 'هذا الرابط انتهى')}</h1>
       <p class="mt-4 text-muted">{t('An invitation works once, and for a week. Ask your hospital for a new one.', 'الدعوة تعمل مرة واحدة ولمدة أسبوع. اطلب من المستشفى دعوة جديدة.')}</p>
     </Fragment>
   )}

@@ -14,7 +14,7 @@ export const isAdmin = () => frame()?.admin === 'yes';
 const CODE = /^[\p{L}\p{N}._/-]{1,40}$/u;
 const fail = (error: unknown) => {
   if (!(error instanceof ApiError)) console.error(error);
-  return error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'حدث خطأ. حاول مرة أخرى.');
+  return error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'صار خطأ. جرب مرة ثانية.');
 };
 
 /** A search box and the files that match. Pressing a file chooses it. */
@@ -41,7 +41,7 @@ export function peopleList(host: HTMLElement, pick: (file: PatientFile) => Promi
       row.addEventListener('click', () => choose(file));
       return el('li', {}, row);
     }));
-    if (!found.length) list.append(el('li', { class: 'py-4 text-muted' }, text ? t('No file found.', 'لم نجد ملفًا.') : isAdmin() ? t('There are no health files yet. Add the first one.', 'لا توجد ملفات صحية بعد. أضف أول ملف.') : t('There are no health files yet. Your hospital’s admin adds them.', 'لا توجد ملفات صحية بعد. مدير المستشفى هو من يضيفها.')));
+    if (!found.length) list.append(el('li', { class: 'py-4 text-muted' }, text ? t('No file found.', 'ما لقينا ملف.') : isAdmin() ? t('There are no health files yet. Add the first one.', 'ما فيه ملفات صحية للحين. أضف أول ملف.') : t('There are no health files yet. Your hospital’s admin adds them.', 'ما فيه ملفات صحية للحين. مدير المستشفى هو اللي يضيفها.')));
   };
   input.addEventListener('input', () => void search());
   input.addEventListener('keydown', (e) => {
@@ -50,7 +50,7 @@ export function peopleList(host: HTMLElement, pick: (file: PatientFile) => Promi
     const rows = list.querySelectorAll<HTMLButtonElement>('button');
     if (rows.length === 1) rows[0]!.click();
   });
-  const add = el('button', { type: 'button', class: 'btn btn-quiet mt-3 w-full' }, t('Add a health file', 'أضف ملفًا صحيًا'));
+  const add = el('button', { type: 'button', class: 'btn btn-quiet mt-3 w-full' }, t('Add a health file', 'إضافة ملف صحي'));
   add.addEventListener('click', async () => { const file = await fileForm(); if (file) choose(file); });
   host.replaceChildren(input, wrong, list, ...(isAdmin() ? [add] : []));
   void search();
@@ -61,7 +61,7 @@ export function askPatient(save: (id: string) => Promise<PatientFile>): Promise<
   return open<PatientFile>((done) => {
     const host = el('div', { class: 'mt-4' });
     peopleList(host, async (file) => done(await save(file.id)));
-    return [el('h2', { class: 'text-2xl' }, t('Whose scan is this?', 'لمن هذه الأشعة؟')), host, buttons(null, done)];
+    return [el('h2', { class: 'text-2xl' }, t('Whose scan is this?', 'لمين هذه الأشعة؟')), host, buttons(null, done)];
   });
 }
 
@@ -77,7 +77,7 @@ export function fileForm(old?: PatientFile): Promise<PatientFile | null> {
     const say = (text: string, at?: HTMLElement) => { wrong.textContent = text; wrong.hidden = !text; at?.focus(); };
     const go = el('button', { class: 'btn btn-main flex-1' }, old ? t('Save', 'حفظ') : t('Add', 'أضف'));
     const form = el('form', {},
-      el('h2', { class: 'text-2xl' }, old ? t('Change the health file', 'عدّل الملف الصحي') : t('A new health file', 'ملف صحي جديد')),
+      el('h2', { class: 'text-2xl' }, old ? t('Change the health file', 'تعديل الملف الصحي') : t('A new health file', 'ملف صحي جديد')),
       el('div', { class: 'mt-5 grid gap-5' },
         ...(names ? [el('label', { class: 'field' }, el('span', {}, t('Name', 'الاسم')), name)] : []),
         el('label', { class: 'field' }, el('span', {}, names && !old ? t('File number (optional)', 'رقم الملف (اختياري)') : t('File number', 'رقم الملف')), code)),

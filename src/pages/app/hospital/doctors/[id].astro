@@ -16,12 +16,12 @@ const cases = await casesOfDoctor(doctor.id, '');
 const facts: [string, number][] = [
   [t('Scans', 'الأشعات'), cases.length],
   [t('People', 'الأصحاء'), new Set(cases.map((c) => c.code).filter(Boolean)).size],
-  [t('Signed reports', 'التقارير الموقّعة'), cases.filter((c) => c.signed_at).length],
+  [t('Signed reports', 'التقارير الموقعة'), cases.filter((c) => c.signed_at).length],
 ];
 ---
 <App title={doctor.name} active="hospital">
   <a href={localPath(lang, '/app/hospital?tab=doctors')} class="inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Doctors', 'الأطباء')}</a>
   <h1 class="text-3xl sm:text-4xl">{doctor.name}</h1>
   <dl class="mt-6 grid grid-cols-3 gap-4 rounded-2xl bg-paper p-5 sm:p-6">{facts.map(([name, n]) => <div><dt class="text-muted">{name}</dt><dd class="mt-1 text-3xl font-medium tabular-nums">{n}</dd></div>)}</dl>
-  <div class="mt-6">{cases.length ? <CaseList cases={cases} show="patient" /> : <p class="text-muted">{t('No scans yet.', 'لا توجد أشعات بعد.')}</p>}</div>
+  <div class="mt-6">{cases.length ? <CaseList cases={cases} show="patient" /> : <p class="text-muted">{t('No scans yet.', 'ما فيه أشعات للحين.')}</p>}</div>
 </App>

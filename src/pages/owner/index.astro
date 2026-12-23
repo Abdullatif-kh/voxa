@@ -33,10 +33,10 @@ const local = canSkipGoogle(Astro.url.hostname);
       <div class="w-full max-w-md rounded-2xl bg-white p-8 text-center sm:p-10">
         <Logo class="mx-auto h-7" />
         <h1 class="mt-8 text-3xl">{t('Owner’s page', 'صفحة المالك')}</h1>
-        {Astro.url.searchParams.has('problem') && <p class="error mt-5" role="alert">{t('This Google account cannot open this page.', 'حساب Google هذا لا يستطيع فتح الصفحة.')}</p>}
+        {Astro.url.searchParams.has('problem') && <p class="error mt-5" role="alert">{t('This Google account cannot open this page.', 'حساب Google هذا ما يقدر يفتح الصفحة.')}</p>}
         {google && <a href="/api/owner/google" class="btn btn-ink mt-8 w-full">{t('Sign in with Google', 'ادخل بحساب Google')}</a>}
         {local && <><button id="local" type="button" class="btn btn-ink mt-8 w-full">{t('Open on this computer', 'افتحها على هذا الجهاز')}</button><p class="mt-4 text-muted">{t('Google sign-in replaces this button once the site is online.', 'يحل محل هذا الزر الدخول بحساب Google عند نشر الموقع.')}</p></>}
-        {!google && !local && <p class="mt-6 text-muted">{t('Google sign-in is not set up yet.', 'لم يُضبط الدخول بحساب Google بعد.')}</p>}
+        {!google && !local && <p class="mt-6 text-muted">{t('Google sign-in is not set up yet.', 'الدخول بحساب Google باقي ما انضبط.')}</p>}
       </div>
     </main>
   ) : (
@@ -48,12 +48,12 @@ const local = canSkipGoogle(Astro.url.hostname);
       </header>
       <main id="main" class="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
         <dl class="grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-ink p-6 text-white sm:p-8 lg:grid-cols-4">
-          {[[t('Hospitals', 'المستشفيات'), totals!.hospitals], [t('Doctors', 'الأطباء'), totals!.doctors], [t('Scans this month', 'أشعات هذا الشهر'), totals!.scans], [t('Signed reports this month', 'تقارير وُقّعت هذا الشهر'), totals!.reports]].map(([name, value]) => (
+          {[[t('Hospitals', 'المستشفيات'), totals!.hospitals], [t('Doctors', 'الأطباء'), totals!.doctors], [t('Scans this month', 'أشعات هذا الشهر'), totals!.scans], [t('Signed reports this month', 'تقارير وقعت هذا الشهر'), totals!.reports]].map(([name, value]) => (
             <div class="flex flex-col-reverse justify-end"><dt class="text-mist">{name}</dt><dd class="text-4xl font-medium tabular-nums sm:text-5xl">{formatNumber(lang, value as number)}</dd></div>
           ))}
         </dl>
         <h1 class="mt-12 text-3xl">{t('Hospitals and doctors', 'المستشفيات والأطباء')}</h1>
-        {!hospitals.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-12 text-center text-muted">{t('Nobody has signed up yet.', 'لا يوجد مسجّلون بعد.')}</p>}
+        {!hospitals.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-12 text-center text-muted">{t('Nobody has signed up yet.', 'لا يوجد مسجلون بعد.')}</p>}
         <ul class="mt-5 grid grid-cols-1 gap-2">
           {hospitals.map((h) => (
             <li class:list={['flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl p-4 shadow-[inset_0_0_0_1.5px_var(--color-line)] sm:px-5', h.paused_at && 'bg-paper']}>
@@ -83,11 +83,11 @@ const local = canSkipGoogle(Astro.url.hostname);
   document.querySelectorAll<HTMLSelectElement>('[data-plan]').forEach((select) => {
     let old = select.value;
     select.addEventListener('change', () => void api('PATCH', `/api/owner/hospitals/${select.dataset.plan}`, { plan: select.value })
-      .then(() => { old = select.value; toast(t('Plan changed', 'تغيّرت الخطة')); }, (error: Error) => { select.value = old; toast(error.message); }));
+      .then(() => { old = select.value; toast(t('Plan changed', 'تغيرت الخطة')); }, (error: Error) => { select.value = old; toast(error.message); }));
   });
   document.querySelectorAll<HTMLButtonElement>('[data-pause]').forEach((b) => b.addEventListener('click', () => busy(b, async () => {
     const paused = !b.dataset.paused;
-    if (paused && !(await confirmDialog(t(`Pause ${b.dataset.name}?`, `إيقاف ${b.dataset.name}؟`), t('Its doctors are signed out and cannot come back until you open it. Nothing is deleted.', 'يخرج أطباؤه ولا يستطيعون الدخول حتى تعيد فتحه. لا يُحذف أي شيء.'), t('Pause', 'أوقفه')))) return;
+    if (paused && !(await confirmDialog(t(`Pause ${b.dataset.name}?`, `إيقاف ${b.dataset.name}؟`), t('Its doctors are signed out and cannot come back until you open it. Nothing is deleted.', 'يخرج أطباؤه ولا يستطيعون الدخول حتى تعيد فتحه. لا يحذف أي شيء.'), t('Pause', 'أوقفه')))) return;
     await api('PATCH', `/api/owner/hospitals/${b.dataset.pause}`, { paused });
     location.reload();
   })));

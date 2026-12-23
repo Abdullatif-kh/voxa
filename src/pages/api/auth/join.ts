@@ -10,7 +10,7 @@ import { Problem, route } from '~/lib/http';
 export const POST = route({ access: 'public', body: z.object({ token: z.string().max(100), name: fields.name, phone: fields.phone, password: fields.password }) }, async ({ body, context }) => {
   const invite = await one<{ hospital_id: string; email: string; email_sealed: string; role: string }>(
     'DELETE FROM invites WHERE token_hash = ? AND expires_at > ? RETURNING hospital_id, email, email_sealed, role', await sha256(body.token), Date.now());
-  if (!invite) throw new Problem(410, ['This invitation is no longer valid. Ask your hospital for a new one.', 'هذه الدعوة لم تعد صالحة. اطلب دعوة جديدة من المستشفى.'], 'bad_invite');
+  if (!invite) throw new Problem(410, ['This invitation is no longer valid. Ask your hospital for a new one.', 'هذه الدعوة انتهت. اطلب دعوة جديدة من المستشفى.'], 'bad_invite');
   if (await one('SELECT 1 FROM users WHERE email = ?', invite.email)) throw new Problem(409, ['This email already has an account.', 'هذا البريد لديه حساب.'], 'email_taken');
   const id = newId('usr');
   await batch([

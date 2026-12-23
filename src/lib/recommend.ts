@@ -59,7 +59,7 @@ function judge(offer: Offer, scan: Facts): { state: 'fits' | 'careful' | 'no'; s
   const missing = offer.required.filter((role) => !scan.roles.includes(role));
   if (missing.length) {
     const names = join(missing.map((role) => TASKS[scan.task].roles[role] ?? [role, role]));
-    return { state: 'no', score: -100, why: [`Also needs: ${names[0]}`, `يحتاج أيضًا: ${names[1]}`] };
+    return { state: 'no', score: -100, why: [`Also needs: ${names[0]}`, `يحتاج كمان: ${names[1]}`] };
   }
   const { body = [], max_slice_mm: max } = offer.fits;
   const made = join(body.map((b) => BODY[b]));

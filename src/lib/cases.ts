@@ -60,9 +60,9 @@ export async function getCase(user: SessionUser, id: string, access: 'read' | 'w
   if (!row) throw new Problem(404, NOT_FOUND, 'not_found');
   if (access === 'write') {
     if (row.doctor_id !== user.id)
-      throw new Problem(403, ['Only the doctor of this case can change it.', 'لا يعدّل الحالة إلا طبيبها.'], 'not_owner');
+      throw new Problem(403, ['Only the doctor of this case can change it.', 'لا يعدل الحالة إلا طبيبها.'], 'not_owner');
     if (row.signed_at)
-      throw new Problem(409, ['This report is signed, so the case is locked.', 'التقرير موقّع، لذلك الحالة مقفلة.'], 'signed');
+      throw new Problem(409, ['This report is signed, so the case is locked.', 'التقرير موقع، لذلك الحالة مقفلة.'], 'signed');
   }
   return row;
 }
@@ -148,7 +148,7 @@ export async function startLiveRun(user: SessionUser, item: CaseRow, modelId: st
   const missing = (JSON.parse(model.required) as string[]).filter((role) => !files.some((f) => f.role === role));
   if (!files.length || missing.length) {
     const names = missing.map((role) => TASKS[item.task].roles[role] ?? ([role, role] as const));
-    throw new Problem(422, [`This model also needs: ${names.map((n) => n[0]).join(', ')}.`, `هذا النموذج يحتاج أيضًا: ${names.map((n) => n[1]).join('، ')}.`], 'missing_files');
+    throw new Problem(422, [`This model also needs: ${names.map((n) => n[0]).join(', ')}.`, `هذا النموذج يحتاج كمان: ${names.map((n) => n[1]).join('، ')}.`], 'missing_files');
   }
 
   const id = newId('run');

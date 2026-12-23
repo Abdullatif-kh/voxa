@@ -5,42 +5,42 @@ const t = translator(Astro.locals.lang);
 /** Every line here describes what the code does. Change both together. */
 const parts: [title: string, lines: string[]][] = [
   [t('Names or numbers: the hospital decides', 'الأسماء أو الأرقام: القرار للمستشفى'), [
-    t('A hospital can use file numbers only. Then Voxa has no place for a name and refuses to store one.', 'يقدر المستشفى يعمل بأرقام الملفات فقط. عندها لا يوجد مكان للاسم في فوكسا، ولا يحفظه.'),
-    t('Or it can use names too. Then the name appears in the health file, for the doctors of that hospital only.', 'أو يعمل بالأسماء أيضًا. عندها يظهر الاسم في الملف الصحي لأطباء المستشفى نفسه فقط.'),
-    t('An admin can change this any day. Going back to numbers deletes every stored name.', 'يقدر المدير يغيّر هذا في أي يوم. والعودة إلى الأرقام تحذف كل الأسماء المحفوظة.'),
+    t('A hospital can use file numbers only. Then Voxa has no place for a name and refuses to store one.', 'المستشفى يقدر يشتغل بأرقام الملفات بس. وقتها ما فيه مكان للاسم في فوكسا، وما ينحفظ.'),
+    t('Or it can use names too. Then the name appears in the health file, for the doctors of that hospital only.', 'أو يشتغل بالأسماء كمان. وقتها يطلع الاسم في الملف الصحي لأطباء نفس المستشفى بس.'),
+    t('An admin can change this any day. Going back to numbers deletes every stored name.', 'المدير يقدر يغير هذا في أي وقت. ولو رجع للأرقام تنحذف كل الأسماء المحفوظة.'),
   ]],
-  [t('What we store', 'ماذا نحفظ'), [
-    t('The doctor’s account. The email and the phone are stored encrypted, and nobody can read the password. The name is not encrypted, so colleagues can see who read a scan.', 'حساب الطبيب. البريد والجوال يُحفظان مشفّرين، وكلمة المرور لا يستطيع أحد قراءتها. أما الاسم فيبقى ظاهرًا، ليعرف زملاؤه من قرأ الأشعة.'),
-    t('The scan: the picture and its measurements. A name inside a DICOM file is removed in your browser, before anything is sent.', 'الأشعة: الصورة ومقاساتها. والاسم المكتوب داخل ملف DICOM يُحذف في متصفحك قبل إرسال أي شيء.'),
-    t('The doctor’s work: marks, answers to the model, reports, and a list of who opened what.', 'عمل الطبيب: القياسات والرد على النموذج والتقارير، وسجل بمن فتح ماذا.'),
+  [t('What we store', 'وش نحفظ؟'), [
+    t('The doctor’s account. The email and the phone are stored encrypted, and nobody can read the password. Colleagues in the same hospital see the name and the picture, so they know who read a scan.', 'حساب الطبيب. البريد والجوال ينحفظون مشفرين، وكلمة المرور ما يقدر أحد يقرأها. الاسم والصورة يشوفهم زملاؤه في نفس المستشفى، عشان يعرفون مين قرأ الأشعة.'),
+    t('The scan: the picture and its measurements. A name inside a DICOM file is removed in your browser, before anything is sent.', 'الأشعة: الصورة ومقاساتها. والاسم المكتوب داخل ملف DICOM ينحذف في متصفحك قبل ما يطلع أي شي.'),
+    t('The doctor’s work: marks, answers to the model, reports with their older versions, and a list of who opened what.', 'شغل الطبيب: القياسات والرد على النموذج والتقارير ونسخها القديمة، وسجل يوضح مين فتح إيش.'),
   ]],
-  [t('Who sees it', 'من يراها'), [
-    t('The doctors of the same hospital. No other hospital can open it.', 'أطباء المستشفى نفسه. ولا يستطيع أي مستشفى آخر فتحها.'),
-    t('The model your hospital connected. The brain and chest models run in the doctor’s own browser and send the scan nowhere. A model with a server gets the scan through a private link that stops after 30 minutes. It never gets the name or the file number.', 'النموذج الذي ربطه مستشفاك. نموذجا الدماغ والصدر يعملان في متصفح الطبيب ولا يرسلان الأشعة لأي جهة. أما النموذج الذي له سيرفر فتصله الأشعة برابط خاص يتوقف بعد 30 دقيقة، ولا يصله الاسم ولا رقم الملف.'),
-    t('The owner of Voxa sees the hospitals and how many scans they have. Their page does not show scans, health files or reports.', 'صاحب فوكسا يرى المستشفيات وعدد أشعاتها. وصفحته لا تعرض الأشعات ولا الملفات الصحية ولا التقارير.'),
+  [t('Who sees it', 'مين يشوفها؟'), [
+    t('The doctors of the same hospital. No other hospital can open it.', 'أطباء نفس المستشفى بس. وما يقدر أي مستشفى ثاني يفتحها.'),
+    t('The model your hospital connected. The brain and chest models run in the doctor’s own browser and send the scan nowhere. A model with a server gets the scan through a private link that stops after 30 minutes. It never gets the name or the file number.', 'النموذج اللي ربطه مستشفاك. نموذج الدماغ ونموذج الصدر يشتغلون في متصفح الطبيب، وما يرسلون الأشعة لأي جهة. والنموذج اللي له سيرفر توصله الأشعة برابط خاص يوقف بعد 30 دقيقة. وما يوصله الاسم ولا رقم الملف أبدا.'),
+    t('The owner of Voxa sees the hospitals and how many scans they have. Their page does not show scans, health files or reports.', 'صاحب فوكسا يشوف المستشفيات وعدد أشعاتها. وصفحته ما تعرض الأشعات ولا الملفات الصحية ولا التقارير.'),
   ]],
   [t('Writing by voice', 'الكتابة بالصوت'), [
-    t('It starts only when the doctor presses Speak. The browser turns the sound into text: Chrome sends it to Google, and Edge to Microsoft. Voxa gets the text only.', 'تبدأ فقط عندما يضغط الطبيب "تكلّم". والمتصفح هو من يحوّل الصوت إلى نص: Chrome يرسله إلى Google، وEdge إلى Microsoft. ولا يصل فوكسا إلا النص.'),
-    t('Do not say a person’s name while it is listening.', 'لا تذكر اسم أي شخص أثناء التسجيل.'),
+    t('It starts only when the doctor presses Speak. The browser turns the sound into text: Chrome sends it to Google, and Edge to Microsoft. Voxa gets the text only.', 'تبدأ بس لما الطبيب يضغط "تكلم". والمتصفح هو اللي يحول الصوت إلى نص: Chrome يرسله إلى Google، وEdge إلى Microsoft. وفوكسا يوصله النص بس.'),
+    t('Do not say a person’s name while it is listening.', 'لا تذكر اسم أي شخص وأنت تتكلم.'),
   ]],
-  [t('What we never do', 'ما لا نفعله أبدًا'), [
-    t('We do not sell data, show ads, or follow you on other sites.', 'لا نبيع البيانات، ولا نعرض إعلانات، ولا نتتبعك في مواقع أخرى.'),
-    t('We do not train any model on your scans.', 'لا ندرّب أي نموذج على أشعاتك.'),
+  [t('What we never do', 'أشياء ما نسويها أبدا'), [
+    t('We do not sell data, show ads, or follow you on other sites.', 'ما نبيع البيانات، وما نعرض إعلانات، وما نتتبعك في مواقع ثانية.'),
+    t('We do not train any model on your scans.', 'ما ندرب أي نموذج على أشعاتك.'),
   ]],
-  [t('Where it is kept', 'أين تُحفظ'), [
-    t('On Cloudflare, which runs the site for us. Everything travels over an encrypted connection, and model keys are stored encrypted.', 'على Cloudflare، وهي الشركة التي تشغّل الموقع. كل شيء ينتقل عبر اتصال مشفّر، ومفاتيح النماذج تُحفظ مشفّرة.'),
-    t('Two cookies: one keeps you signed in, and one remembers your language. Neither is for ads.', 'ملفا ارتباط فقط: واحد يبقيك مسجّلًا، وواحد يتذكر لغتك. ولا شيء منهما للإعلانات.'),
+  [t('Where it is kept', 'وين تنحفظ؟'), [
+    t('On Cloudflare, which runs the site for us. Everything travels over an encrypted connection, and model keys are stored encrypted.', 'على Cloudflare، وهي الشركة اللي تشغل الموقع. كل شي ينتقل باتصال مشفر، ومفاتيح النماذج تنحفظ مشفرة.'),
+    t('Two cookies: one keeps you signed in, and one remembers your language. Neither is for ads.', 'ملفين ارتباط (كوكيز) بس: واحد يخليك مسجل دخول، وواحد يتذكر لغتك. وما فيه شي منهم للإعلانات.'),
   ]],
   [t('Deleting', 'الحذف'), [
-    t('A doctor can delete a scan until its report is signed. An admin can delete a whole health file, with its scans and reports.', 'يقدر الطبيب يحذف الأشعة قبل توقيع تقريرها. ويقدر المدير يحذف الملف الصحي كاملًا بأشعاته وتقاريره.'),
-    t('A demo closes after one day, and is then deleted.', 'التجربة تنتهي بعد يوم واحد، ثم تُحذف.'),
+    t('A doctor can delete a scan until its report is signed. An admin can delete a whole health file, with its scans and reports.', 'الطبيب يقدر يحذف الأشعة قبل توقيع تقريرها. والمدير يقدر يحذف الملف الصحي كامل بأشعاته وتقاريره.'),
+    t('A demo closes after one day, and is then deleted.', 'التجربة تنتهي بعد يوم واحد وبعدها تنحذف.'),
   ]],
 ];
 ---
-<Site title={t('Privacy policy · Voxa', 'سياسة الخصوصية · فوكسا')} description={t('What Voxa stores, who sees it, and how to delete it.', 'ماذا يحفظ فوكسا، ومن يراه، وكيف تحذفه.')}>
+<Site title={t('Privacy policy · Voxa', 'سياسة الخصوصية · فوكسا')} description={t('What Voxa stores, who sees it, and how to delete it.', 'وش يحفظ فوكسا، ومين يشوفه، وكيف تحذفه.')}>
   <div class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-20">
     <h1 class="text-5xl sm:text-7xl">{t('Privacy policy', 'سياسة الخصوصية')}</h1>
-    <p class="mt-6 max-w-2xl text-xl">{t('The hospital decides what it shares, and we keep to it.', 'المستشفى يقرر ما يشاركه، ونحن نلتزم بقراره.')}</p>
+    <p class="mt-6 max-w-2xl text-xl">{t('The hospital decides what it shares, and we keep to it.', 'المستشفى يقرر وش يشارك، وإحنا نلتزم بقراره.')}</p>
     {parts.map(([title, lines]) => (
       <section class="mt-12 border-t-[1.5px] border-line pt-8">
         <h2 class="text-2xl sm:text-3xl">{title}</h2>
@@ -49,7 +49,7 @@ const parts: [title: string, lines: string[]][] = [
     ))}
     <section class="mt-12 border-t-[1.5px] border-line pt-8">
       <h2 class="text-2xl sm:text-3xl">{t('Questions', 'الأسئلة')}</h2>
-      <p class="mt-4 max-w-3xl text-lg">{t('Voxa is a university project. Ask us anything about privacy', 'فوكسا مشروع جامعي. اسألنا عن أي شيء يخص الخصوصية')} <a class="link" href="https://github.com/Abdullatif-kh/voxa/issues">{t('on GitHub', 'على GitHub')}</a>. {t('Do not write anything about a person there, because everyone can read it.', 'ولا تكتب هناك أي معلومة عن شخص، لأن الجميع يستطيع قراءتها.')}</p>
+      <p class="mt-4 max-w-3xl text-lg">{t('Voxa is a university project. Ask us anything about privacy', 'فوكسا مشروع جامعي. اسألنا عن أي شي يخص الخصوصية')} <a class="link" href="https://github.com/Abdullatif-kh/voxa/issues">{t('on GitHub', 'على GitHub')}</a>. {t('Do not write anything about a person there, because everyone can read it.', 'ولا تكتب هناك أي معلومة عن شخص، لأن الكل يقدر يقرأها.')}</p>
       <p class="mt-6 text-muted">{t('Last changed in December 2026.', 'آخر تعديل في ديسمبر 2026.')}</p>
     </section>
   </div>

@@ -6,23 +6,23 @@ const t = translator(lang);
 const scans = [
   { image: 'brain', name: t('Brain MRI', 'رنين الدماغ'), set: 'Medical Segmentation Decathlon, Task01', href: 'http://medicaldecathlon.com', licence: 'CC BY-SA 4.0',
     who: t('A person with a glioma. Four scans, already aligned and with the skull removed.', 'شخص لديه ورم دبقي. أربع أشعات متطابقة أزيلت منها الجمجمة.'),
-    result: t('BraTS SegResNet drew the tumour. “Specialists” shows the drawing published with the scan.', 'نموذج BraTS SegResNet رسم الورم. وخيار «المختصون» يعرض الرسم المنشور مع الأشعة.') },
+    result: t('BraTS SegResNet drew the tumour. “Drawn by doctors” shows the drawing published with the scan.', 'نموذج BraTS SegResNet رسم الورم. وخيار "رسم الأطباء" يعرض الرسم المنشور مع الأشعة.') },
   { image: 'chest', name: t('Chest CT', 'أشعة الصدر المقطعية'), set: 'LIDC-IDRI, case 0078', href: 'https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX', licence: 'CC BY 3.0',
-    who: t('87 slices, 3 mm apart. To open quickly on the web, the pictures were compressed about 14 times. The values move by about 6 HU on average, so use a file of your own for exact values.', '87 مقطعًا بينها 3 مم. ضُغطت الصور نحو 14 مرة لتفتح بسرعة على الويب، فتتغير القيم نحو 6 HU في المتوسط. استخدم ملفًا من عندك للقيم الدقيقة.'),
-    result: t('No model. Four radiologists marked the nodules, and the scan shows the area at least two of them drew.', 'بدون نموذج. أربعة أطباء أشعة حددوا العقيدات، ونعرض المساحة التي رسمها اثنان منهم على الأقل.') },
+    who: t('87 slices, 3 mm apart. To open quickly on the web, the pictures were compressed about 14 times. The values move by about 6 HU on average, so use a file of your own for exact values.', '87 مقطع وبينهم 3 مم. ضغطنا الصور حوالي 14 مرة عشان تفتح بسرعة، فتتغير القيم حوالي 6 HU في المتوسط. للقيم الدقيقة استخدم ملف من عندك.'),
+    result: t('No model. Four radiologists marked the nodules, and the scan shows the area at least two of them drew.', 'بدون نموذج. أربعة أطباء أشعة حددوا العقيدات، ونعرض المساحة اللي رسمها اثنين منهم على الأقل.') },
   { image: 'breast', name: t('Mammogram', 'أشعة الثدي'), set: 'CBIS-DDSM, P_01617', href: 'https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY', licence: 'CC BY 3.0',
-    who: t('Two views of a left breast, scanned from film.', 'صورتان للثدي الأيسر، مُسحتا من أفلام.'),
-    result: t('Mammoscreen gave the score and the density. It does not say where, so the orange line is the radiologist’s own.', 'نموذج Mammoscreen أعطى الدرجة والكثافة. ولأنه لا يحدد المكان، فالخط البرتقالي رسمه طبيب الأشعة.') },
+    who: t('Two views of a left breast, scanned from film.', 'صورتان للثدي الأيسر، مسحتا من أفلام.'),
+    result: t('Mammoscreen gave the score and the density. It does not say where, so the orange line is the radiologist’s own.', 'نموذج Mammoscreen أعطى الدرجة والكثافة. وهو ما يحدد المكان، فالخط البرتقالي رسمه طبيب الأشعة.') },
   { image: 'spine', name: t('Lower back MRI', 'رنين أسفل الظهر'), set: 'SPIDER, case 223', href: 'https://zenodo.org/records/10159290', licence: 'CC BY 4.0',
     who: t('T2 slices from the side.', 'مقاطع T2 جانبية.'),
-    result: t('No model. The discs and their grades come from the specialists who published the scan.', 'بدون نموذج. الأقراص وتقييماتها من المختصين الذين نشروا الأشعة.') },
+    result: t('No model. The discs and their grades come from the doctors who published the scan.', 'بدون نموذج. الأقراص وتقييمها من الأطباء اللي نشروا الأشعة.') },
 ];
 const cases = [['BRATS_241', 79, 85, 78], ['BRATS_341', 86, 93, 85], ['BRATS_369', 93, 95, 76], ['BRATS_314', 90, 86, 67]] as const;
 ---
 <Site title={t('Data and credits · Voxa', 'البيانات والمصادر · فوكسا')}>
   <div class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
     <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('Data and credits', 'البيانات والمصادر')}</h1>
-    <p class="mt-6 max-w-2xl text-lg text-muted">{t('These are open scans of real people, published for research. Every result is real too, from a model or from specialists.', 'هذه أشعة مفتوحة لأشخاص حقيقيين، نُشرت للبحث. وكل نتيجة هنا حقيقية أيضًا، من نموذج أو من مختصين.')}</p>
+    <p class="mt-6 max-w-2xl text-lg text-muted">{t('These are open scans of real people, published for research. Every result is real too, from a model or from doctors.', 'هذه أشعات مفتوحة لأشخاص حقيقيين، ومنشورة للبحث. وكل نتيجة هنا حقيقية، من نموذج أو من أطباء.')}</p>
 
     <ul class="mt-14 grid gap-12">
       {scans.map((s) => (
@@ -39,24 +39,24 @@ const cases = [['BRATS_241', 79, 85, 78], ['BRATS_341', 86, 93, 85], ['BRATS_369
     </ul>
 
     <section class="mt-20">
-      <h2 class="text-3xl sm:text-4xl">{t('How close is the brain model?', 'ما مدى دقة نموذج الدماغ؟')}</h2>
-      <p class="mt-3 max-w-2xl text-muted">{t('We ran it on four people and compared it with the specialists’ drawing. 100% means both drew exactly the same area. The second row is the scan on this site.', 'شغّلناه على أربعة أشخاص وقارناه برسم المختصين. 100% تعني أن الرسمين متطابقان تمامًا. الصف الثاني هو الأشعة المعروضة هنا.')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('How close is the brain model?', 'قد إيش نموذج الدماغ دقيق؟')}</h2>
+      <p class="mt-3 max-w-2xl text-muted">{t('We ran it on four people and compared it with the doctors’ drawing. 100% means both drew exactly the same area. The second row is the scan on this site.', 'جربناه على أربعة أشخاص وقارناه برسم الأطباء. 100% يعني الرسمين متطابقين تماما. والصف الثاني هو الأشعة المعروضة هنا.')}</p>
       <div class="mt-6 overflow-x-auto">
         <table class="w-full min-w-120 text-start tabular-nums">
-          <thead><tr class="border-b-2 border-ink text-start">{[t('Person', 'الشخص'), t('Whole tumour', 'الورم كاملًا'), t('Core', 'اللب'), t('Bright part', 'الجزء المضيء')].map((h) => <th class="py-3 pe-4 text-start font-medium">{h}</th>)}</tr></thead>
+          <thead><tr class="border-b-2 border-ink text-start">{[t('Person', 'الشخص'), t('Whole tumour', 'الورم كاملا'), t('Core', 'اللب'), t('Bright part', 'الجزء المضيء')].map((h) => <th class="py-3 pe-4 text-start font-medium">{h}</th>)}</tr></thead>
           <tbody>{cases.map(([id, ...values]) => <tr class="border-b-[1.5px] border-line"><td class="py-3 pe-4"><bdi>{id}</bdi></td>{values.map((v) => <td class="py-3 pe-4">{v}%</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <p class="mt-4 max-w-2xl text-sm text-muted">{t('Four people are too few to judge a model. This only shows that it runs correctly here.', 'أربعة أشخاص لا يكفون للحكم على نموذج. هذا يوضح فقط أنه يعمل هنا بشكل صحيح.')}</p>
+      <p class="mt-4 max-w-2xl text-sm text-muted">{t('Four people are too few to judge a model. This only shows that it runs correctly here.', 'أربعة أشخاص ما يكفون عشان نحكم على نموذج. هذا يوضح بس إنه يشتغل هنا بشكل صحيح.')}</p>
     </section>
 
     <section class="mt-20">
-      <h2 class="text-3xl sm:text-4xl">{t('What the makers report', 'ماذا سجّل المطوّرون')}</h2>
-      <p class="mt-3 max-w-2xl text-muted">{t('These numbers come from the people who built each model, on scans they chose. We did not repeat their tests.', 'هذه الأرقام من مطوّري كل نموذج، على أشعات اختاروها. نحن لم نكرر اختباراتهم.')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('What the makers report', 'أرقام المطورين')}</h2>
+      <p class="mt-3 max-w-2xl text-muted">{t('These numbers come from the people who built each model, on scans they chose. We did not repeat their tests.', 'هذه أرقام مطوري كل نموذج، على أشعات اختاروها هم. إحنا ما عدنا اختباراتهم.')}</p>
       <ul class="mt-6 grid gap-5">
-        <li><a class="link font-medium" href="https://huggingface.co/MONAI/brats_mri_segmentation">BraTS SegResNet</a><p class="mt-1 max-w-2xl">{t('Overlap with the specialists’ drawing (Dice): 90% for the whole tumour, 86% for its core, 79% for the bright part.', 'التطابق مع رسم المختصين (Dice): 90% للورم كاملًا، و86% للب، و79% للجزء المضيء.')}</p></li>
+        <li><a class="link font-medium" href="https://huggingface.co/MONAI/brats_mri_segmentation">BraTS SegResNet</a><p class="mt-1 max-w-2xl">{t('Overlap with the doctors’ drawing (Dice): 90% for the whole tumour, 86% for its core, 79% for the bright part.', 'التطابق مع رسم المختصين (Dice): 90% للورم كاملا، و86% للب، و79% للجزء المضيء.')}</p></li>
         <li><a class="link font-medium" href="https://huggingface.co/ianpan/mammoscreen">Mammoscreen</a><p class="mt-1 max-w-2xl">{t('AUC 0.945, the average of three test groups. 1 is perfect, and 0.5 is a coin toss.', 'AUC بقيمة 0.945، متوسط ثلاث مجموعات اختبار. الرقم 1 مثالي، و0.5 مثل رمي عملة.')}</p></li>
-        <li><a class="link font-medium" href="https://github.com/mlmed/torchxrayvision">TorchXRayVision</a><p class="mt-1 max-w-2xl">{t('The accuracy differs for each of the 18 findings. The authors’ paper has the tables.', 'الدقة تختلف لكل علامة من العلامات الـ 18، والجداول في بحث مطوّريه.')}</p></li>
+        <li><a class="link font-medium" href="https://github.com/mlmed/torchxrayvision">TorchXRayVision</a><p class="mt-1 max-w-2xl">{t('The accuracy differs for each of the 18 findings. The authors’ paper has the tables.', 'الدقة تختلف لكل علامة من الـ 18، والجداول في بحث مطوريه.')}</p></li>
       </ul>
     </section>
 

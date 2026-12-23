@@ -10,7 +10,7 @@ export class Problem extends Error {
   }
 }
 
-export const NOT_FOUND: Text = ['We could not find that.', 'لم نجد ما تبحث عنه.'];
+export const NOT_FOUND: Text = ['We could not find that.', 'ما لقينا اللي تدور عليه.'];
 
 type Access = 'public' | 'signed-in' | 'doctor' | 'admin' | 'owner';
 
@@ -31,11 +31,11 @@ export function route<Body extends z.ZodType, A extends Access>(
     try {
       const { user } = context.locals;
       if (options.access === 'owner') {
-        if (!context.locals.owner) throw new Problem(401, ['Please sign in again.', 'سجّل الدخول مرة أخرى.'], 'signed_out');
+        if (!context.locals.owner) throw new Problem(401, ['Please sign in again.', 'سجل الدخول من جديد.'], 'signed_out');
       } else if (options.access !== 'public') {
-        if (!user) throw new Problem(401, ['Please sign in again.', 'سجّل الدخول مرة أخرى.'], 'signed_out');
+        if (!user) throw new Problem(401, ['Please sign in again.', 'سجل الدخول من جديد.'], 'signed_out');
         if (options.access !== 'signed-in' && user.status !== 'active')
-          throw new Problem(403, ['Please confirm your email first.', 'أكّد بريدك الإلكتروني أولًا.'], 'unverified');
+          throw new Problem(403, ['Please confirm your email first.', 'أكد بريدك الإلكتروني أولا.'], 'unverified');
         if (options.access === 'admin' && user.role !== 'admin')
           throw new Problem(403, ['Only an admin can do this.', 'هذا الإجراء للمدير فقط.'], 'not_admin');
       }
@@ -44,7 +44,7 @@ export function route<Body extends z.ZodType, A extends Access>(
         const parsed = options.body.safeParse(await context.request.json().catch(() => null));
         if (!parsed.success) {
           const field = String(parsed.error.issues[0]?.path[0] ?? '');
-          return Response.json({ error: say(['Please check this field.', 'راجع هذا الحقل.']), field, code: 'invalid' }, { status: 422 });
+          return Response.json({ error: say(['Please check this field.', 'تأكد من هذا الحقل.']), field, code: 'invalid' }, { status: 422 });
         }
         body = parsed.data;
       }
@@ -53,7 +53,7 @@ export function route<Body extends z.ZodType, A extends Access>(
     } catch (error) {
       if (error instanceof Problem) return Response.json({ error: say(error.text), code: error.code }, { status: error.status });
       console.error(error);
-      return Response.json({ error: say(['Something went wrong. Please try again.', 'حدث خطأ. حاول مرة أخرى.']), code: 'server' }, { status: 500 });
+      return Response.json({ error: say(['Something went wrong. Please try again.', 'صار خطأ. جرب مرة ثانية.']), code: 'server' }, { status: 500 });
     }
   };
 }

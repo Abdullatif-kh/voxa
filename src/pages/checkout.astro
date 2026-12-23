@@ -14,16 +14,16 @@ const inside = user && !user.isDemo;
   <div id="order">
     <h1 class="text-4xl">{name}</h1>
     <ul class="mt-6 grid gap-3">
-      {[t(`${plan.doctors} doctors`, `${plan.doctors} ${plan.doctors > 10 ? 'طبيبًا' : 'أطباء'}`), t(`${formatNumber(lang, plan.scans)} scans a month`, `${formatNumber(lang, plan.scans)} أشعة شهريًا`), t('Your own models', 'نماذجك الخاصة')].map((line) => <li class="flex items-center gap-3"><Icon name="check" class="text-beam" />{line}</li>)}
+      {[t(`${plan.doctors} doctors`, `${plan.doctors} ${plan.doctors > 10 ? 'طبيبا' : 'أطباء'}`), t(`${formatNumber(lang, plan.scans)} scans a month`, `${formatNumber(lang, plan.scans)} أشعة شهريا`), t('Your own models', 'نماذجك الخاصة')].map((line) => <li class="flex items-center gap-3"><Icon name="check" class="text-beam" />{line}</li>)}
     </ul>
-    <p class="mt-8 flex items-baseline justify-between border-t-[1.5px] border-line pt-5 text-xl font-medium"><span>{t('Total each month', 'المجموع شهريًا')}</span><span class="text-3xl">${plan.price}</span></p>
-    <button id="pay" type="button" class="btn btn-main mt-7 w-full">{t('Complete payment', 'أتمم الدفع')}</button>
-    <a href={p('/#plans')} class="link mt-3 inline-flex min-h-11 items-center">{t('Choose another plan', 'اختر خطة أخرى')}</a>
+    <p class="mt-8 flex items-baseline justify-between border-t-[1.5px] border-line pt-5 text-xl font-medium"><span>{t('Total each month', 'المجموع شهريا')}</span><span class="text-3xl">${plan.price}</span></p>
+    <button id="pay" type="button" class="btn btn-main mt-7 w-full">{t('Complete payment', 'كمل الدفع')}</button>
+    <a href={p('/#plans')} class="link mt-3 inline-flex min-h-11 items-center">{t('Choose another plan', 'اختر خطة ثانية')}</a>
   </div>
   <div id="closed" hidden>
-    <h1 class="text-4xl" tabindex="-1">{t('The plans are not active yet', 'الخطط غير مفعّلة حاليًا')}</h1>
-    <p class="mt-5 text-lg text-muted">{t('We made them to show how Voxa would look as a product. Nothing was charged, and you can use Voxa for free.', 'صمّمناها لنعرض شكل فوكسا كمنتج. لم يُسحب أي مبلغ، وتقدر تستخدم فوكسا مجانًا.')}</p>
-    <a href={p(inside ? '/app' : '/signup?kind=hospital')} class="btn btn-main mt-8 w-full">{inside ? t('Back to Voxa', 'ارجع إلى فوكسا') : t('Create a free account', 'أنشئ حسابًا مجانيًا')}</a>
+    <h1 class="text-4xl" tabindex="-1">{t('The plans are not active yet', 'الخطط ما اشتغلت للحين')}</h1>
+    <p class="mt-5 text-lg text-muted">{t('We made them to show how Voxa would look as a product. Nothing was charged, and you can use Voxa for free.', 'حطيناها عشان نوضح شكل فوكسا كمنتج. ما انسحب منك أي مبلغ، وتقدر تستخدم فوكسا مجانا.')}</p>
+    <a href={p(inside ? '/app' : '/signup?kind=hospital')} class="btn btn-main mt-8 w-full">{inside ? t('Back to Voxa', 'ارجع إلى فوكسا') : t('Create a free account', 'أنشئ حساب مجاني')}</a>
   </div>
 </Auth>
 <script>

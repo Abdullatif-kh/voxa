@@ -12,7 +12,7 @@ export const canRead = (reader: Reader) => reader !== 'brain' || !(/Android|iPho
 
 /** The models this device can use. A phone cannot run the brain model, and the doctor should know that before asking. */
 export const onThisDevice = (choices: Choice[]): Choice[] =>
-  choices.map((c) => (c.reader && !canRead(c.reader) && c.state !== 'no' ? { ...c, state: 'no', why: ['Needs a computer. This device has too little memory.', 'يحتاج إلى كمبيوتر، ذاكرة هذا الجهاز لا تكفيه.'] } : c));
+  choices.map((c) => (c.reader && !canRead(c.reader) && c.state !== 'no' ? { ...c, state: 'no', why: ['Needs a computer. This device has too little memory.', 'يحتاج كمبيوتر، ذاكرة هذا الجهاز ما تكفيه.'] } : c));
 
 export async function readHere(reader: Reader, variant: string, study: Study, progress: Progress): Promise<ModelResult> {
   const series = OPEN_MODELS[reader].required.map((role) => study.series.find((s) => s.role === role));

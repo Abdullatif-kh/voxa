@@ -8,9 +8,9 @@ if (!user) return Astro.redirect(localPath(lang, '/signin'));
 if (user.status !== 'pending') return Astro.redirect(localPath(lang, '/app'));
 const { email } = await contactOf(user.id);
 ---
-<Auth title={t('Confirm your email', 'أكّد بريدك')}>
-  <h1 class="text-4xl">{t('Check your email', 'راجع بريدك')}</h1>
-  <p id="sent" class="mt-4 text-muted">{t('We sent a 6-digit code to', 'أرسلنا رمزًا من 6 أرقام إلى')} <bdi class="font-medium text-ink">{email}</bdi></p>
+<Auth title={t('Confirm your email', 'أكد بريدك')}>
+  <h1 class="text-4xl">{t('Check your email', 'شوف بريدك')}</h1>
+  <p id="sent" class="mt-4 text-muted">{t('We sent a 6-digit code to', 'أرسلنا رمز من 6 أرقام إلى')} <bdi class="font-medium text-ink">{email}</bdi></p>
   <p id="shown" class="mt-4 rounded-lg bg-film px-4 py-3" hidden></p>
   <form data-go data-send="/api/auth/verify" class="mt-7 grid gap-5">
     <input class="input min-h-18 text-center text-3xl font-medium tracking-[0.4em]" dir="ltr" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required aria-label={t('Code', 'الرمز')} autofocus />
@@ -18,8 +18,8 @@ const { email } = await contactOf(user.id);
     <button class="btn btn-main">{t('Confirm', 'تأكيد')}</button>
   </form>
   <div class="mt-3 flex flex-wrap justify-between gap-x-6">
-    <button type="button" id="again" class="link min-h-11">{t('Send a new code', 'أرسل رمزًا جديدًا')}</button>
-    <button type="button" id="leave" class="link min-h-11">{t('Use another email', 'استخدم بريدًا آخر')}</button>
+    <button type="button" id="again" class="link min-h-11">{t('Send a new code', 'أرسل رمز جديد')}</button>
+    <button type="button" id="leave" class="link min-h-11">{t('Use another email', 'استخدم بريد ثاني')}</button>
   </div>
 </Auth>
 <script>
@@ -27,11 +27,11 @@ const { email } = await contactOf(user.id);
   const show = (code: string | null) => {
     const note = document.getElementById('shown')!;
     note.hidden = !code;
-    note.textContent = code ? t(`No email is sent on this computer. Your code is ${code}`, `لا يُرسل بريد من هذا الجهاز. رمزك هو ${code}`) : '';
+    note.textContent = code ? t(`No email is sent on this computer. Your code is ${code}`, `هذا الجهاز ما يرسل بريد. رمزك هو ${code}`) : '';
   };
   show(sessionStorage.getItem('voxa-code'));
   sessionStorage.removeItem('voxa-code');
-  if (sessionStorage.getItem('voxa-unsent')) document.getElementById('sent')!.textContent = t('Your account is ready, but the email did not go out. Press “Send a new code”.', 'حسابك جاهز، لكن الرسالة لم تُرسل. اضغط «أرسل رمزًا جديدًا».');
+  if (sessionStorage.getItem('voxa-unsent')) document.getElementById('sent')!.textContent = t('Your account is ready, but the email did not go out. Press “Send a new code”.', 'حسابك جاهز، بس الرسالة ما انرسلت. اضغط "أرسل رمز جديد".');
   sessionStorage.removeItem('voxa-unsent');
   const code = document.querySelector<HTMLInputElement>('[name="code"]')!;
   code.addEventListener('input', () => { if (/^\d{6}$/.test(code.value)) code.form!.requestSubmit(); });

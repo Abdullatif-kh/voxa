@@ -5,10 +5,10 @@ const { lang, user } = Astro.locals;
 const t = translator(lang);
 Astro.response.status = 404;
 ---
-<Site title={t('Not found · Voxa', 'غير موجود · فوكسا')}>
+<Site title={t('Not found · Voxa', 'الصفحة مو موجودة · فوكسا')}>
   <div class="mx-auto grid min-h-[60vh] max-w-7xl content-center justify-items-start px-5 py-16 sm:px-8">
     <h1 class="text-5xl sm:text-7xl"><span class="finding" aria-hidden="true"></span>{t('Nothing here', 'لا يوجد شيء هنا')}</h1>
-    <p class="mt-5 text-lg text-muted">{t('The page moved, or it is not yours to open.', 'الصفحة نُقلت، أو ليست متاحة لحسابك.')}</p>
+    <p class="mt-5 text-lg text-muted">{t('The page moved, or it is not yours to open.', 'الصفحة نقلت، أو ليست متاحة لحسابك.')}</p>
     <a href={localPath(lang, user ? '/app' : '/')} class="btn btn-main mt-8">{user ? t('Back to your scans', 'العودة إلى أشعاتك') : t('Go to the home page', 'اذهب إلى الرئيسية')}</a>
   </div>
 </Site>

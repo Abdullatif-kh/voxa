@@ -17,7 +17,7 @@ const patients = await patientsOf(Astro.locals.user!.hospitalId, q);
 <App title={t('People', 'الأصحاء')} active="patients">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl sm:text-4xl">{t('People', 'الأصحاء')}</h1>
-    {admin && <button type="button" id="add" class="btn btn-main"><Icon name="plus" />{t('Add a health file', 'أضف ملفًا صحيًا')}</button>}
+    {admin && <button type="button" id="add" class="btn btn-main"><Icon name="plus" />{t('Add a health file', 'إضافة ملف صحي')}</button>}
   </div>
   {(q || patients.length > 0) && <Search label={named ? t('Search by name or file number', 'ابحث بالاسم أو رقم الملف') : t('Search by file number', 'ابحث برقم الملف')} value={q} />}
   {patients.length ? (
@@ -30,8 +30,8 @@ const patients = await patientsOf(Astro.locals.user!.hospitalId, q);
         </a></li>
       ))}
     </ul>
-  ) : q ? <Empty title={t('No file found', 'لم نجد ملفًا')} />
-    : <Empty title={t('No health files yet', 'لا توجد ملفات صحية بعد')} text={admin ? t('Add the first one, then open a scan for it.', 'أضف أول ملف، ثم ارفع أشعته.') : t('Your hospital’s admin adds them.', 'مدير المستشفى هو من يضيفها.')} />}
+  ) : q ? <Empty title={t('No file found', 'ما لقينا ملف')} />
+    : <Empty title={t('No health files yet', 'ما فيه ملفات صحية للحين')} text={admin ? t('Add the first one, then open a scan for it.', 'أضف أول ملف، ثم ارفع أشعته.') : t('Your hospital’s admin adds them.', 'مدير المستشفى هو اللي يضيفها.')} />}
 </App>
 <script>
   import { local } from '~/client/dom';

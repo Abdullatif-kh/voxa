@@ -16,11 +16,11 @@ export const POST = route({ access: 'public', body: z.object({ email: fields.ema
 
   const user = await one<Row>('SELECT u.id, u.name, u.password_hash, u.status, u.hospital_id, h.paused_at FROM users u JOIN hospitals h ON h.id = u.hospital_id WHERE u.email = ?', email);
   const correct = await checkPassword(body.password, user?.password_hash ?? DUMMY_HASH);
-  if (!user || !correct) throw new Problem(401, ['The email or password is wrong.', 'البريد أو كلمة المرور غير صحيحة.'], 'bad_login');
+  if (!user || !correct) throw new Problem(401, ['The email or password is wrong.', 'البريد أو كلمة المرور غلط.'], 'bad_login');
   if (user.status === 'suspended')
     throw new Problem(403, ['This account is paused. Ask your hospital admin.', 'هذا الحساب موقوف. تواصل مع مدير المستشفى.'], 'suspended');
 
-  if (user.paused_at) throw new Problem(403, ['Your hospital’s account is paused.', 'حساب مستشفاك موقوف حاليًا.'], 'paused');
+  if (user.paused_at) throw new Problem(403, ['Your hospital’s account is paused.', 'حساب مستشفاك موقوف حاليا.'], 'paused');
 
   await run('DELETE FROM limits WHERE key = ?', key);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');

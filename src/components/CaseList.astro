@@ -6,9 +6,9 @@ interface Props { cases: CaseLine[]; show: 'patient' | 'doctor' }
 const { cases, show } = Astro.props;
 const { lang } = Astro.locals;
 const t = translator(lang);
-const state = (c: CaseLine) => (c.signed_at ? t('Signed', 'موقّعة') : c.verdict ? t('Doctor answered', 'أبدى الطبيب رأيه') : t('Waiting for the doctor', 'بانتظار رأي الطبيب'));
+const state = (c: CaseLine) => (c.signed_at ? t('Signed', 'موقعة') : c.verdict ? t('Doctor answered', 'أبدى الطبيب رأيه') : t('Waiting for the doctor', 'بانتظار رأي الطبيب'));
 // What the model found, until the doctor says it is wrong.
-const found = (c: CaseLine) => (c.verdict === 'disagree' ? t('The doctor did not agree with the model', 'لم يوافق الطبيب على رأي النموذج') : c.finding ? t(JSON.parse(c.finding) as [string, string]) : t('No opinion yet', 'لا يوجد رأي بعد'));
+const found = (c: CaseLine) => (c.verdict === 'disagree' ? t('The doctor did not agree with the model', 'الطبيب ما وافق على رأي النموذج') : c.finding ? t(JSON.parse(c.finding) as [string, string]) : t('No opinion yet', 'لا يوجد رأي بعد'));
 const who = (c: CaseLine) => (show === 'doctor' ? c.doctor : c.person || c.code || t('No health file yet', 'بدون ملف صحي'));
 ---
 <ul class="grid gap-2">

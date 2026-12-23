@@ -15,10 +15,10 @@ type Maker = new () => Listener;
 const maker = () => (window as unknown as { SpeechRecognition?: Maker; webkitSpeechRecognition?: Maker }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: Maker }).webkitSpeechRecognition;
 
 const PROBLEMS: Record<string, string> = {
-  'not-allowed': t('Allow the microphone for this site, then try again.', 'اسمح للموقع باستخدام الميكروفون، ثم حاول مرة أخرى.'),
-  'audio-capture': t('No microphone was found.', 'لم نجد ميكروفونًا.'),
+  'not-allowed': t('Allow the microphone for this site, then try again.', 'اسمح للموقع يستخدم الميكروفون، وجرب مرة ثانية.'),
+  'audio-capture': t('No microphone was found.', 'ما لقينا ميكروفون.'),
 };
-const OTHER = t('This browser cannot turn speech into text. Open Voxa in Chrome or Edge.', 'هذا المتصفح لا يحوّل الصوت إلى نص. افتح فوكسا في Chrome أو Edge.');
+const OTHER = t('This browser cannot turn speech into text. Open Voxa in Chrome or Edge.', 'هذا المتصفح ما يحول الصوت إلى نص. افتح فوكسا في Chrome أو Edge.');
 
 /** `root` is a Voice component, and `box` is the text it writes into. */
 export function voice(root: HTMLElement, box: HTMLTextAreaElement): void {
@@ -31,7 +31,7 @@ export function voice(root: HTMLElement, box: HTMLTextAreaElement): void {
   const draw = () => {
     root.classList.toggle('is-on', Boolean(speech));
     button.setAttribute('aria-pressed', String(Boolean(speech)));
-    name.textContent = speech ? t('Stop', 'أوقف') : t('Speak', 'تكلّم');
+    name.textContent = speech ? t('Stop', 'أوقف') : t('Speak', 'تكلم');
     if (!speech) live.textContent = '';
     else if (!live.textContent) live.textContent = t('Listening…', 'أسمعك…');
   };

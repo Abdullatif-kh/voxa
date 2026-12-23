@@ -22,7 +22,7 @@ type Extension = keyof typeof TYPES;
 const typeOf = (data: ArrayBuffer): Extension => {
   const head = new Uint8Array(data, 0, Math.min(8, data.byteLength));
   const extension = (Object.keys(TYPES) as Extension[]).find((k) => TYPES[k].every((byte, i) => head[i] === byte));
-  if (!extension) throw new Problem(415, ['Voxa cannot read this file type.', 'لا يستطيع فوكسا قراءة هذا النوع من الملفات.'], 'bad_type');
+  if (!extension) throw new Problem(415, ['Voxa cannot read this file type.', 'فوكسا ما يقرأ هذا النوع من الملفات.'], 'bad_type');
   return extension;
 };
 
@@ -46,13 +46,13 @@ async function save(caseId: string, role: string, id: string, extension: Extensi
 export const PUT = route({ access: 'doctor' }, async ({ user, context }) => {
   const { item, role, folder } = await target(user, context);
   const size = Number(context.request.headers.get('content-length'));
-  if (!size || size > PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدًا.'], 'too_large');
+  if (!size || size > PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدا.'], 'too_large');
   const data = await context.request.arrayBuffer();
   const { searchParams } = context.url;
   const upload = searchParams.get('upload');
   if (upload) {
     const number = Number(searchParams.get('part'));
-    if (!Number.isInteger(number) || number < 1 || number * PART > limit(user) + PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدًا.'], 'too_large');
+    if (!Number.isInteger(number) || number < 1 || number * PART > limit(user) + PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدا.'], 'too_large');
     if (number === 1) typeOf(data);
     const { etag, partNumber } = await env.FILES.resumeMultipartUpload(`${folder}/${role}-${fileId(searchParams)}.nii.gz`, upload).uploadPart(number, data);
     return { etag, partNumber };
@@ -66,7 +66,7 @@ export const PUT = route({ access: 'doctor' }, async ({ user, context }) => {
 
 const fileId = (search: URLSearchParams) => {
   const id = search.get('file') ?? '';
-  if (!/^fil_[\w-]{8,40}$/.test(id)) throw new Problem(422, ['This upload is not valid.', 'هذا الرفع غير صالح.']);
+  if (!/^fil_[\w-]{8,40}$/.test(id)) throw new Problem(422, ['This upload is not valid.', 'صار خطأ في الرفع. جرب مرة ثانية.']);
   return id;
 };
 

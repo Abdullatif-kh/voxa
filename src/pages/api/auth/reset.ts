@@ -26,7 +26,7 @@ export const PUT = route(
   { access: 'public', body: z.object({ email: fields.email, code: fields.code, password: fields.password }) },
   async ({ body }) => {
     const user = await find(body.email);
-    if (!user) throw new Problem(400, ['That code is wrong or too old.', 'الرمز غير صحيح أو انتهت صلاحيته.'], 'bad_code');
+    if (!user) throw new Problem(400, ['That code is wrong or too old.', 'الرمز غلط أو انتهى وقته.'], 'bad_code');
     await useCode(user.id, 'reset', body.code);
     await batch([
       // The code arrived by email, so the address is confirmed too.

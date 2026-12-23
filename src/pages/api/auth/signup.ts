@@ -25,7 +25,7 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
     throw new Problem(429, ['Too many new accounts. Try again in an hour.', 'محاولات كثيرة. حاول بعد ساعة.']);
 
   const existing = await one<{ id: string }>('SELECT id FROM users WHERE email = ?', await emailHash(body.email));
-  if (existing) throw new Problem(409, ['This email already has an account. Sign in instead.', 'هذا البريد مسجّل. سجّل الدخول بدلًا من ذلك.'], 'email_taken');
+  if (existing) throw new Problem(409, ['This email already has an account. Sign in instead.', 'هذا البريد مسجل. سجل الدخول بدلا من ذلك.'], 'email_taken');
 
   const now = Date.now();
   const hospitalId = newId('hos');

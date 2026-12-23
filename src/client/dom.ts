@@ -48,10 +48,10 @@ export async function api<T = Record<string, unknown>>(method: string, url: stri
   try {
     response = await fetch(url, body instanceof Blob ? { method, body } : { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
   } catch {
-    throw new ApiError(t('No connection. Check your internet and try again.', 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.'), 'offline');
+    throw new ApiError(t('No connection. Check your internet and try again.', 'ما فيه اتصال. شوف النت وجرب مرة ثانية.'), 'offline');
   }
   const data = (await response.json().catch(() => ({}))) as { error?: string; code?: string; field?: string };
-  if (!response.ok) throw new ApiError(data.error ?? t('Something went wrong. Please try again.', 'حدث خطأ. حاول مرة أخرى.'), data.code ?? 'server', data.field);
+  if (!response.ok) throw new ApiError(data.error ?? t('Something went wrong. Please try again.', 'صار خطأ. جرب مرة ثانية.'), data.code ?? 'server', data.field);
   return data as T;
 }
 
@@ -70,7 +70,7 @@ export async function busy(button: HTMLButtonElement, work: () => Promise<void>)
   try {
     await work();
   } catch (error) {
-    toast(error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'حدث خطأ. حاول مرة أخرى.'));
+    toast(error instanceof ApiError ? error.message : t('Something went wrong. Please try again.', 'صار خطأ. جرب مرة ثانية.'));
     if (!(error instanceof ApiError)) console.error(error);
   } finally {
     button.disabled = false;

@@ -11,7 +11,7 @@ const PRIVATE = /^(localhost|.*\.(localhost|local|internal)|\d+\.\d+\.\d+\.\d+|\
 
 /** Accepts public https addresses only, so nobody can point Voxa at a private network. */
 export function cleanAddress(input: string): string {
-  const bad = new Problem(422, ['Use a full address that starts with https://', 'اكتب العنوان كاملًا ويبدأ بـ https://'], 'bad_address');
+  const bad = new Problem(422, ['Use a full address that starts with https://', 'اكتب العنوان كاملا ويبدأ بـ https://'], 'bad_address');
   let url: URL;
   try {
     url = new URL(input.trim());
@@ -32,7 +32,7 @@ export async function askHealth(address: string, key: string, wait = 90_000): Pr
   } catch {
     throw new Problem(422, ['No answer from this address. Is the model server running?', 'لا يوجد رد من هذا العنوان. هل سيرفر النموذج يعمل؟'], 'no_answer');
   }
-  if (response.status === 401) throw new Problem(422, ['The server answered, but the key is wrong.', 'السيرفر رد، لكن المفتاح غير صحيح.'], 'bad_key');
+  if (response.status === 401) throw new Problem(422, ['The server answered, but the key is wrong.', 'السيرفر رد، بس المفتاح غلط.'], 'bad_key');
   const health = Health.safeParse(await response.json().catch(() => null));
   if (!response.ok || !health.success)
     throw new Problem(422, ['Something answered, but it does not speak the Voxa Model API.', 'وصل رد، لكنه لا يتبع واجهة نماذج فوكسا.'], 'bad_answer');

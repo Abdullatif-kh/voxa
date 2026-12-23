@@ -8,8 +8,8 @@ const t = translator(lang);
 if (user && !user.isDemo) return Astro.redirect(localPath(lang, user.status === 'pending' ? '/verify' : '/app'));
 const alone = Astro.url.searchParams.get('kind') === 'individual';
 ---
-<Auth title={t('Create an account', 'أنشئ حسابًا')}>
-  <h1 class="text-4xl">{t('Create an account', 'أنشئ حسابًا')}</h1>
+<Auth title={t('Create an account', 'أنشئ حساب')}>
+  <h1 class="text-4xl">{t('Create an account', 'أنشئ حساب')}</h1>
   <form data-go data-send="/api/auth/signup" class="mt-7 grid gap-5">
     <fieldset class="grid grid-cols-2 gap-2">
       <legend class="sr-only">{t('Who is it for?', 'لمن الحساب؟')}</legend>
@@ -25,7 +25,7 @@ const alone = Astro.url.searchParams.get('kind') === 'individual';
     <p class="error" role="alert" hidden></p>
     <button class="btn btn-main">{t('Continue', 'متابعة')}</button>
   </form>
-  <p class="mt-4 text-muted">{t('Have an account?', 'لديك حساب؟')} <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signin')}>{t('Sign in', 'سجّل الدخول')}</a></p>
+  <p class="mt-4 text-muted">{t('Have an account?', 'لديك حساب؟')} <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signin')}>{t('Sign in', 'سجل الدخول')}</a></p>
 </Auth>
 <style>
   .kind { box-shadow: inset 0 0 0 1.5px #b9cbe2; }

@@ -2,7 +2,7 @@ import type { Text } from './tasks';
 
 export type Lang = 'en' | 'ar';
 
-/** t('Hello', 'مرحبًا') or t(pair) returns the text in the page's language. */
+/** t('Hello', 'مرحبا') or t(pair) returns the text in the page's language. */
 export function translator(lang: Lang) {
   return (en: string | Text, ar?: string): string => {
     const [first, second] = typeof en === 'string' ? [en, ar ?? en] : en;

@@ -6,10 +6,10 @@ const { lang, user } = Astro.locals;
 const t = translator(lang);
 const repo = 'https://github.com/Abdullatif-kh/voxa/tree/main/models';
 const places = [
-  { id: 'own', name: t('Your own computer', 'جهازك'), price: t('Free', 'مجانًا'), text: t('Best for trying it. The tunnel gives your computer an address that starts with https.', 'الأنسب للتجربة. النفق يعطي جهازك عنوانًا يبدأ بـ https.'), code: 'pip install -r requirements.txt\nVOXA_MODEL=mammoscreen VOXA_KEY=choose-a-long-key uvicorn voxa_models.server:app\n\n# in a second window\ncloudflared tunnel --url http://localhost:8000' },
-  { id: 'modal', name: 'Modal', price: t('About $0.54 an hour (T4)', 'نحو 0.54$ للساعة (T4)'), text: t('Best for a few scans a day. The GPU starts when a doctor asks, and stops two minutes later. You pay only while it runs.', 'الأنسب لعدد قليل من الأشعات يوميًا. المعالج يعمل عندما يسأل الطبيب ويتوقف بعد دقيقتين، وتدفع وقت التشغيل فقط.'), code: 'pip install modal && modal setup\nmodal secret create voxa-key VOXA_KEY=choose-a-long-key\nVOXA_MODEL=mammoscreen modal deploy modal_app.py' },
-  { id: 'runpod', name: 'RunPod', price: t('From about $0.27 an hour (A5000)', 'من نحو 0.27$ للساعة (A5000)'), text: t('Best when scans arrive all day. The GPU stays on until you stop it, and so does the bill.', 'الأنسب عندما تصل الأشعات طوال اليوم. المعالج يبقى يعمل حتى توقفه، والحساب كذلك.'), code: 'docker build -t your-name/voxa-model .\ndocker push your-name/voxa-model\n# then start a pod from this image, with port 8000 open' },
-  { id: 'hospital', name: t('Inside the hospital', 'داخل المستشفى'), price: t('Your own server', 'سيرفر المستشفى'), text: t('Best for real people. The model stays on a machine you own. Voxa needs an https address to reach it.', 'الأنسب للأشعات الحقيقية. النموذج يبقى على جهاز تملكه، ويحتاج فوكسا إلى عنوان https للوصول إليه.'), code: 'docker build -t voxa-model .\ndocker run --gpus all -p 8000:8000 \\\n  -e VOXA_MODEL=mammoscreen -e VOXA_KEY=choose-a-long-key voxa-model' },
+  { id: 'own', name: t('Your own computer', 'جهازك'), price: t('Free', 'مجانا'), text: t('Best for trying it. The tunnel gives your computer an address that starts with https.', 'الأنسب للتجربة. النفق يعطي جهازك عنوان يبدأ بـ https.'), code: 'pip install -r requirements.txt\nVOXA_MODEL=mammoscreen VOXA_KEY=choose-a-long-key uvicorn voxa_models.server:app\n\n# in a second window\ncloudflared tunnel --url http://localhost:8000' },
+  { id: 'modal', name: 'Modal', price: t('About $0.54 an hour (T4)', 'حوالي 0.54$ للساعة (T4)'), text: t('Best for a few scans a day. The GPU starts when a doctor asks, and stops two minutes later. You pay only while it runs.', 'الأنسب لو عندك أشعات قليلة كل يوم. المعالج يشتغل لما الطبيب يسأل ويوقف بعد دقيقتين، وتدفع وقت التشغيل بس.'), code: 'pip install modal && modal setup\nmodal secret create voxa-key VOXA_KEY=choose-a-long-key\nVOXA_MODEL=mammoscreen modal deploy modal_app.py' },
+  { id: 'runpod', name: 'RunPod', price: t('From about $0.27 an hour (A5000)', 'من حوالي 0.27$ للساعة (A5000)'), text: t('Best when scans arrive all day. The GPU stays on until you stop it, and so does the bill.', 'الأنسب لو الأشعات توصل طول اليوم. المعالج يبقى شغال إلى أن توقفه، والحساب كذلك.'), code: 'docker build -t your-name/voxa-model .\ndocker push your-name/voxa-model\n# then start a pod from this image, with port 8000 open' },
+  { id: 'hospital', name: t('Inside the hospital', 'داخل المستشفى'), price: t('Your own server', 'سيرفر المستشفى'), text: t('Best for real people. The model stays on a machine you own. Voxa needs an https address to reach it.', 'الأنسب للأشعات الحقيقية. النموذج يبقى على جهاز تملكه، ويحتاج عنوان https عشان فوكسا يوصله.'), code: 'docker build -t voxa-model .\ndocker run --gpus all -p 8000:8000 \\\n  -e VOXA_MODEL=mammoscreen -e VOXA_KEY=choose-a-long-key voxa-model' },
 ];
 const own = `class YourModel(Adapter):
     name = "Brain lesions"
@@ -22,18 +22,18 @@ const own = `class YourModel(Adapter):
         mask = self.net(read(files))
         return Result(mask=Mask.from_array(mask, LABELS))`;
 const here = [
-  { image: 'brain', name: 'BraTS SegResNet', href: 'https://huggingface.co/MONAI/brats_mri_segmentation', exam: t('Brain MRI', 'رنين الدماغ'), text: t('Draws the tumour and measures it. Needs a computer, and four aligned series with the skull removed.', 'يحدد الورم ويقيسه. يحتاج إلى كمبيوتر، وأربع سلاسل متطابقة أزيلت منها الجمجمة.'), size: t('9 MB, downloaded once', '9 ميجابايت تُحمَّل مرة واحدة') },
-  { image: 'xray', name: 'TorchXRayVision', href: 'https://github.com/mlmed/torchxrayvision', exam: t('Chest X-ray', 'أشعة الصدر السينية'), text: t('Looks for 18 findings in an X-ray taken from the front. It does not say where.', 'يبحث عن 18 علامة في أشعة من الأمام. لا يحدد المكان.'), size: t('14 MB, downloaded once', '14 ميجابايت تُحمَّل مرة واحدة') },
+  { image: 'brain', name: 'BraTS SegResNet', href: 'https://huggingface.co/MONAI/brats_mri_segmentation', exam: t('Brain MRI', 'رنين الدماغ'), text: t('Draws the tumour and measures it. Needs a computer, and four aligned series with the skull removed.', 'يحدد الورم ويقيسه. يحتاج كمبيوتر، وأربع صور متطابقة بدون الجمجمة.'), size: t('9 MB, downloaded once', '9 ميجابايت، تتحمل مرة واحدة') },
+  { image: 'xray', name: 'TorchXRayVision', href: 'https://github.com/mlmed/torchxrayvision', exam: t('Chest X-ray', 'أشعة الصدر السينية'), text: t('Looks for 18 findings in an X-ray taken from the front. It does not say where.', 'يدور على 18 علامة في أشعة من الأمام. وما يحدد المكان.'), size: t('14 MB, downloaded once', '14 ميجابايت، تتحمل مرة واحدة') },
 ];
 ---
-<Site title={t('How the models run · Voxa', 'طريقة تشغيل النماذج · فوكسا')} description={t('Two models run free in your browser. Heavier ones run on a server you choose.', 'نموذجان يعملان مجانًا في متصفحك، والأثقل يعمل على سيرفر تختاره.')}>
+<Site title={t('Where the models run · Voxa', 'النماذج وين تشتغل؟ · فوكسا')} description={t('Two models run free in your browser. The others need a hosted server.', 'نموذجين يشتغلون مجانا في متصفحك، والباقي يحتاج استضافة سيرفر.')}>
   <div class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
-    <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h1>
-    <p class="mt-6 max-w-2xl text-lg text-muted">{t('The models in Voxa are real, and they read the scan you upload. Light ones run in your browser for free. Heavy ones need a server.', 'النماذج في فوكسا حقيقية، وتقرأ الأشعة التي ترفعها بنفسك. الخفيفة تعمل في متصفحك مجانًا، والثقيلة تحتاج سيرفرًا.')}</p>
+    <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('Where the models run', 'النماذج وين تشتغل؟')}</h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted">{t('The models in Voxa are real, and they read the scan you upload. The brain and chest models run in the browser of any normal computer. The breast model, and any other model, needs a hosted server.', 'النماذج هنا حقيقية، وتقرأ الأشعة اللي ترفعها أنت. نموذج الدماغ ونموذج الصدر يشتغلون على متصفح أي كمبيوتر عادي. ونموذج الثدي وأي نموذج ثاني يحتاج استضافة سيرفر.')}</p>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('Free, in your browser', 'مجانًا داخل متصفحك')}</h2>
-      <p class="mt-3 max-w-2xl text-lg text-muted">{t('These two are in every account, with nothing to set up. Your own computer does the work, so the scan is not sent to any model server.', 'هذان النموذجان في كل حساب وبدون أي إعداد. جهازك هو الذي يشغّلهما، فلا تُرسل الأشعة إلى أي سيرفر نماذج.')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('Free, in your browser', 'مجانا، من متصفحك')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('These two are in every account, with nothing to set up. Your own computer does the work, so the scan is not sent to any model server.', 'موجودين في كل حساب وبدون أي إعداد. الشغل كله على جهازك، والأشعة ما تنرسل لأي سيرفر نموذج.')}</p>
       <ul class="mt-6 grid gap-4 md:grid-cols-2">
         {here.map((m) => (
           <li class="flex gap-5 rounded-2xl bg-paper p-5 sm:p-6"><img src={`/images/exam-${m.image}.webp`} width="96" height="96" alt="" class="size-20 shrink-0 rounded-xl object-cover sm:size-24" /><div><h3 class="text-2xl"><a class="link" href={m.href}><bdi>{m.name}</bdi></a></h3><p class="mt-1 font-medium">{m.exam}</p><p class="mt-3 text-muted">{m.text}</p><p class="mt-3 text-muted">{m.size}</p></div></li>
@@ -42,21 +42,21 @@ const here = [
     </section>
 
     <section class="mt-20">
-      <h2 class="text-3xl sm:text-4xl">{t('Heavy models need a server', 'النماذج الثقيلة تحتاج سيرفرًا')}</h2>
-      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The mammogram model, Mammoscreen, is 244 MB. That is too much for a browser. Voxa has the server code ready, for this model and for your own. You only choose where it runs.', 'نموذج الثدي Mammoscreen حجمه 244 ميجابايت، وهذا كثير على المتصفح. كود السيرفر جاهز في فوكسا، لهذا النموذج ولنموذجك أيضًا، وأنت تختار أين يعمل.')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('The others need a hosted server', 'الباقي يحتاج استضافة سيرفر')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The mammogram model, Mammoscreen, is 244 MB. That is too much for a browser. Voxa has the server code ready, for this model and for your own. You only choose where it runs.', 'نموذج الثدي Mammoscreen حجمه 244 ميجابايت، وهذا كبير على المتصفح. كود السيرفر جاهز، لهذا النموذج ولأي نموذج عندك، وأنت تختار وين تستضيفه.')}</p>
     </section>
 
     <section class="mt-14">
       <h2 class="text-3xl">{t('1. Choose the model', '1. اختر النموذج')}</h2>
-      <p class="mt-3 max-w-2xl text-muted"><a class="link" href="https://huggingface.co/ianpan/mammoscreen">Mammoscreen</a> {t('reads two views of the breast. It gives a cancer score and the breast density, and does not say where. Its licence is Apache-2.0.', 'يقرأ صورتين للثدي، ويعطي درجة اشتباه وكثافة الثدي، ولا يحدد المكان. رخصته Apache-2.0.')}</p>
+      <p class="mt-3 max-w-2xl text-muted"><a class="link" href="https://huggingface.co/ianpan/mammoscreen">Mammoscreen</a> {t('reads two views of the breast. It gives a cancer score and the breast density, and does not say where. Its licence is Apache-2.0.', 'يقرأ صورتين للثدي، ويعطي درجة اشتباه وكثافة الثدي، وما يحدد المكان. رخصته Apache-2.0.')}</p>
       <h3 class="mt-10 text-2xl">{t('Or add your own, in one Python file', 'أو أضف نموذجك في ملف Python واحد')}</h3>
       <Shell code={own} />
-      <p class="mt-4"><a class="link inline-flex min-h-11 items-center" href={`${repo}#add-your-model`}>{t('Read the steps', 'اقرأ الخطوات')}</a></p>
+      <p class="mt-4"><a class="link inline-flex min-h-11 items-center" href={`${repo}#add-your-model`}>{t('Read the steps', 'شوف الخطوات')}</a></p>
     </section>
 
     <section class="mt-16">
-      <h2 class="text-3xl">{t('2. Choose where it runs', '2. اختر أين يعمل')}</h2>
-      <p class="mt-3 max-w-2xl text-muted">{t('Download the project and open its models folder first. Replace the key with one of your own, at least 16 characters.', 'نزّل المشروع وافتح مجلد models أولًا. واستبدل المفتاح بمفتاح من عندك، 16 حرفًا على الأقل.')} <a class="link" href={repo}>{t('Open the folder', 'افتح المجلد')}</a></p>
+      <h2 class="text-3xl">{t('2. Choose where it runs', '2. اختر وين تستضيفه')}</h2>
+      <p class="mt-3 max-w-2xl text-muted">{t('Download the project and open its models folder first. Replace the key with one of your own, at least 16 characters.', 'نزل المشروع وافتح مجلد models أول. وبدل المفتاح بمفتاح من عندك، 16 حرف على الأقل.')} <a class="link" href={repo}>{t('Open the folder', 'افتح المجلد')}</a></p>
       <div class="mt-6 grid grid-cols-1 gap-3">
         {places.map((x, i) => (
           <details class="place rounded-2xl" open={i === 0} name="place">
@@ -65,35 +65,35 @@ const here = [
           </details>
         ))}
       </div>
-      <p class="mt-4 text-sm text-muted">{t('Prices were checked in December 2026 and can change.', 'الأسعار روجعت في ديسمبر 2026 وقد تتغير.')}</p>
+      <p class="mt-4 text-sm text-muted">{t('Prices were checked in December 2026 and can change.', 'الأسعار من ديسمبر 2026 وممكن تتغير.')}</p>
     </section>
 
     <section class="mt-16">
       <h2 class="text-3xl">{t('3. Paste its address', '3. الصق عنوانه')}</h2>
-      <p class="mt-3 max-w-2xl text-lg text-muted">{t('Open your hospital page, then Models, and paste the address and the key. Voxa tests the model before it saves anything.', 'افتح صفحة المستشفى ثم النماذج، والصق العنوان والمفتاح. فوكسا يختبر النموذج قبل أن يحفظ أي شيء.')}</p>
-      <a class="btn btn-main mt-6" href={localPath(lang, user && !user.isDemo ? '/app/hospital?tab=models' : '/signup')}>{user && !user.isDemo ? t('Open your models', 'افتح نماذجك') : t('Create an account', 'أنشئ حسابًا')}</a>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('Open your hospital page, then Models, and paste the address and the key. Voxa tests the model before it saves anything.', 'افتح صفحة المستشفى وبعدها النماذج، والصق العنوان والمفتاح. فوكسا يجرب النموذج قبل ما يحفظ أي شي.')}</p>
+      <a class="btn btn-main mt-6" href={localPath(lang, user && !user.isDemo ? '/app/hospital?tab=models' : '/signup')}>{user && !user.isDemo ? t('Open your models', 'افتح نماذجك') : t('Create an account', 'أنشئ حساب')}</a>
     </section>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('Voxa recommends the right one', 'فوكسا يقترح الأنسب')}</h2>
-      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The doctor sees every model for the scan, with the recommended one first. Voxa checks in this order:', 'يرى الطبيب كل نماذج هذه الأشعة، وأولها الموصى به. وفوكسا يفحص بهذا الترتيب:')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('Voxa recommends the right one', 'فوكسا يرشح لك الأنسب')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The doctor sees every model for the scan, with the recommended one first. Voxa checks in this order:', 'الطبيب يشوف كل نماذج الأشعة، وأولها الموصى به. وفوكسا يتأكد من ثلاثة أشياء بالترتيب:')}</p>
       <ol class="mt-6 grid gap-5 md:grid-cols-3">
         {[
-          [t('Was it made for this?', 'هل صُنع لهذا؟'), t('The kind of scan and the part of the body must match.', 'لا بد أن يتطابق نوع الأشعة والجزء المصوَّر.')],
-          [t('Is everything there?', 'هل كل شيء موجود؟'), t('The series it needs, and slices close enough together.', 'السلاسل التي يحتاجها، ومقاطع متقاربة بما يكفي.')],
-          [t('Do your doctors agree with it?', 'هل يوافقه أطباؤك؟'), t('After 10 answers in your hospital, their agreement decides.', 'بعد 10 ردود في مستشفاك، نسبة موافقتهم هي التي ترجّح.')],
+          [t('Was it made for this?', 'هل هو مصمم لهذا؟'), t('The kind of scan and the part of the body must match.', 'لازم يطابق نوع الأشعة وجزء الجسم.')],
+          [t('Is everything there?', 'هل كل شي موجود؟'), t('The series it needs, and slices close enough together.', 'الصور اللي يحتاجها، ومقاطع قريبة من بعض.')],
+          [t('Do your doctors agree with it?', 'هل أطباءك يوافقونه؟'), t('After 10 answers in your hospital, their agreement decides.', 'بعد 10 ردود في مستشفاك، نسبة موافقتهم هي اللي ترجح.')],
         ].map(([title, text]) => <li class="rounded-2xl bg-paper p-6"><h3 class="text-xl">{title}</h3><p class="mt-2 text-muted">{text}</p></li>)}
       </ol>
       <p class="mt-5"><a class="link inline-flex min-h-11 items-center" href="https://github.com/Abdullatif-kh/voxa/blob/main/docs/engineering/06-models.md">{t('The medical sources behind this order', 'المصادر الطبية لهذا الترتيب')}</a></p>
     </section>
 
     <section class="mt-16 border-t-[1.5px] border-line pt-10">
-      <h2 class="text-3xl sm:text-4xl">{t('What a server receives', 'ما الذي يصل إلى السيرفر')}</h2>
+      <h2 class="text-3xl sm:text-4xl">{t('What a server receives', 'وش يوصل للسيرفر؟')}</h2>
       <ul class="mt-6 grid gap-6 md:grid-cols-3">
         {[
-          [t('The picture, not the name', 'الصورة وليس الاسم'), t('The browser removes personal details before anything is sent.', 'المتصفح يحذف البيانات الشخصية قبل إرسال أي شيء.')],
-          [t('Links that expire', 'روابط تنتهي'), t('The model gets a private link to the scan that stops after 30 minutes.', 'يستلم النموذج رابطًا خاصًا للأشعة يتوقف بعد 30 دقيقة.')],
-          [t('A locked key', 'مفتاح مقفل'), t('Your key is stored encrypted, and is never shown again.', 'مفتاحك يُحفظ مشفّرًا، ولا يظهر مرة أخرى.')],
+          [t('The picture, not the name', 'الصورة بدون الاسم'), t('The browser removes personal details before anything is sent.', 'المتصفح يحذف البيانات الشخصية قبل ما يرسل أي شي.')],
+          [t('Links that expire', 'روابط تنتهي'), t('The model gets a private link to the scan that stops after 30 minutes.', 'النموذج ياخذ رابط خاص للأشعة، ويوقف بعد 30 دقيقة.')],
+          [t('A locked key', 'مفتاح مقفل'), t('Your key is stored encrypted, and is never shown again.', 'مفتاحك ينحفظ مشفر، وما يطلع مرة ثانية.')],
         ].map(([title, text]) => <li><h3 class="text-xl">{title}</h3><p class="mt-2 text-muted">{text}</p></li>)}
       </ul>
     </section>

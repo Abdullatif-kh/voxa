@@ -19,10 +19,10 @@ await logActivity(user.hospitalId, user.name, 'patient_opened', patient.code).ru
     <h1 class="text-3xl sm:text-4xl"><bdi>{patient.name || patient.code}</bdi>{patient.name && <bdi class="block text-lg font-normal text-muted">{patient.code}</bdi>}</h1>
     <a href={localPath(lang, `/app?for=${patient.id}`)} class="btn btn-main"><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
   </div>
-  <div class="mt-6">{cases.length ? <CaseList cases={cases} show="doctor" /> : <p class="text-muted">{t('No scans in this file.', 'لا توجد أشعات في هذا الملف.')}</p>}</div>
+  <div class="mt-6">{cases.length ? <CaseList cases={cases} show="doctor" /> : <p class="text-muted">{t('No scans in this file.', 'ما فيه أشعات في هذا الملف.')}</p>}</div>
   {user.role === 'admin' && (
     <div id="manage" class="mt-10 flex flex-wrap gap-3 border-t-[1.5px] border-line pt-6" data-file={JSON.stringify(patient)}>
-      <button id="change" type="button" class="btn btn-quiet">{t('Change the file', 'عدّل الملف')}</button>
+      <button id="change" type="button" class="btn btn-quiet">{t('Change the file', 'تعديل الملف')}</button>
       <button id="forget" type="button" class="btn text-[#a52a0c] hover:bg-paper">{t('Delete the file', 'احذف الملف')}</button>
     </div>
   )}
@@ -36,7 +36,7 @@ await logActivity(user.hospitalId, user.name, 'patient_opened', patient.code).ru
   document.getElementById('change')?.addEventListener('click', async () => { if (await fileForm(JSON.parse(manage!.dataset.file!) as PatientFile)) location.reload(); });
   button?.addEventListener('click', async () => {
     const { id, code } = JSON.parse(manage!.dataset.file!) as PatientFile;
-    if (!(await confirmDialog(t(`Delete file ${code}?`, `حذف الملف ${code}؟`), t('Every scan, opinion and report in it is deleted for good, signed ones too.', 'ستُحذف كل أشعاته وآرائه وتقاريره نهائيًا، حتى الموقّعة.'), t('Delete', 'احذف')))) return;
+    if (!(await confirmDialog(t(`Delete file ${code}?`, `حذف الملف ${code}؟`), t('Every scan, opinion and report in it is deleted for good, signed ones too.', 'تنحذف كل أشعاته وتقاريره نهائيا، حتى الموقعة.'), t('Delete', 'احذف')))) return;
     await busy(button, async () => { location.href = local((await api<{ next: string }>('DELETE', `/api/patients/${id}`)).next); });
   });
 </script>

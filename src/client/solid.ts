@@ -12,7 +12,7 @@ export function showSolid(host: HTMLElement, volume: Volume, mask: { data: Uint8
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true });
   } catch {
-    host.textContent = t('This device cannot show 3D.', 'هذا الجهاز لا يعرض المشهد المجسّم.');
+    host.textContent = t('This device cannot show 3D.', 'هذا الجهاز لا يعرض المشهد المجسم.');
     return { dispose: () => host.replaceChildren() };
   }
   const scene = new Scene();
@@ -53,7 +53,7 @@ export function showSolid(host: HTMLElement, volume: Volume, mask: { data: Uint8
   const camera = new PerspectiveCamera(32, 1, 1, reach * 10);
   const canvas = renderer.domElement;
   canvas.style.touchAction = 'pan-y';
-  canvas.setAttribute('aria-label', t('3D view. Drag to turn.', 'عرض مجسّم. اسحب لتدويره.'));
+  canvas.setAttribute('aria-label', t('3D view. Drag to turn.', 'عرض مجسم. اسحب لتدويره.'));
   host.replaceChildren(canvas);
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

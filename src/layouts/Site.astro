@@ -11,10 +11,10 @@ const { lang, path, user } = Astro.locals;
 const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
 const other = lang === 'ar' ? path : localPath('ar', path);
-const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]];
+const links = [[p('/#demo'), t('See it work', 'شوفه يشتغل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]];
 const more: [string, [string, string][]][] = [
-  [t('Product', 'فوكسا'), [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]]],
-  [t('Hospitals', 'المستشفيات'), [[p('/signup'), t('Create an account', 'أنشئ حسابًا')], [p('/signin'), t('Doctors’ sign-in', 'دخول الأطباء')], [p('/connect'), t('How the models run', 'طريقة تشغيل النماذج')]]],
+  [t('Product', 'فوكسا'), [[p('/#demo'), t('See it work', 'شوفه يشتغل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]]],
+  [t('Hospitals', 'المستشفيات'), [[p('/signup'), t('Create an account', 'أنشئ حساب')], [p('/signin'), t('Doctors’ sign-in', 'دخول الأطباء')], [p('/connect'), t('Where the models run', 'النماذج وين تشتغل؟')]]],
   [t('Trust', 'الثقة'), [[p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')], [p('/data'), t('Data and credits', 'البيانات والمصادر')], ['https://github.com/Abdullatif-kh/voxa', t('Source code', 'الكود المصدري')]]],
 ];
 ---
@@ -43,7 +43,7 @@ const more: [string, [string, string][]][] = [
       <div class="grid gap-12 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16 lg:py-20">
         <div>
           <a href={p('/')} class="inline-block" aria-label={t('Voxa home', 'الصفحة الرئيسية')}><Logo class="h-9 text-white sm:h-11" /></a>
-          <p class="mt-4 max-w-72">{t('A doctor’s second opinion on medical scans.', 'رأي ثانٍ للطبيب في الأشعة.')}</p>
+          <p class="mt-4 max-w-72">{t('A doctor’s second opinion on medical scans.', 'رأي ثاني للطبيب في الأشعة.')}</p>
           <DemoButton class="btn-film mt-7" />
         </div>
         <nav class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3" aria-label={t('More', 'المزيد')}>

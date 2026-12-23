@@ -7,7 +7,7 @@ const t = translator(Astro.locals.lang);
 ---
 <div id={Astro.props.id} class:list={['voice no-print', Astro.props.class]}>
   <div class="flex flex-wrap items-center gap-2">
-    <button type="button" data-id="mic" class="btn btn-small btn-quiet" aria-pressed="false" data-tip={t('Write with your voice', 'اكتب بصوتك')} data-tip-text={t('Your browser turns the sound into text: Google in Chrome, Microsoft in Edge.', 'المتصفح يحوّل الصوت إلى نص: Google في Chrome، وMicrosoft في Edge.')}><Icon name="mic" size={20} /><span data-id="mic-name">{t('Speak', 'تكلّم')}</span></button>
+    <button type="button" data-id="mic" class="btn btn-small btn-quiet" aria-pressed="false" data-tip={t('Write with your voice', 'اكتب بصوتك')} data-tip-text={t('Your browser turns the sound into text: Google in Chrome, Microsoft in Edge.', 'المتصفح يحول صوتك إلى نص: Google في Chrome، وMicrosoft في Edge.')}><Icon name="mic" size={20} /><span data-id="mic-name">{t('Speak', 'تكلم')}</span></button>
     <button type="button" data-id="mic-lang" class="min-h-11 rounded-lg px-3 text-sm font-medium text-muted hover:bg-paper" data-tip={t('The language you speak', 'لغة كلامك')}></button>
   </div>
   <p data-id="mic-live" class="mt-2 text-muted empty:hidden" dir="auto" aria-live="off"></p>

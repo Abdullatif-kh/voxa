@@ -10,7 +10,7 @@ const t = translator(lang);
   <form id="ask" data-send="/api/auth/reset" class="mt-8 grid gap-5">
     <Field label={t('Your email', 'بريدك الإلكتروني')} name="email" type="email" autocomplete="email" />
     <p class="error" role="alert" hidden></p>
-    <button class="btn btn-main">{t('Send me a code', 'أرسل لي رمزًا')}</button>
+    <button class="btn btn-main">{t('Send me a code', 'أرسل لي رمزا')}</button>
   </form>
   <form id="set" data-send="/api/auth/reset" data-method="PUT" class="mt-6 grid gap-5" hidden>
     <p class="text-muted">{t('If this email has an account, a code is on its way.', 'إذا كان لهذا البريد حساب، فالرمز في الطريق إليه.')}</p>
@@ -19,7 +19,7 @@ const t = translator(lang);
     <Field label={t('Code', 'الرمز')} name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" />
     <Field label={t('New password', 'كلمة المرور الجديدة')} name="password" type="password" autocomplete="new-password" minlength="10" hint={t('At least 10 characters', '10 أحرف على الأقل')} />
     <p class="error" role="alert" hidden></p>
-    <button class="btn btn-main">{t('Save and sign in', 'احفظ وسجّل الدخول')}</button>
+    <button class="btn btn-main">{t('Save and sign in', 'احفظ وسجل الدخول')}</button>
   </form>
   <a class="link mt-4 inline-flex min-h-11 w-fit items-center" href={localPath(lang, '/signin')}>{t('Back to sign in', 'العودة لتسجيل الدخول')}</a>
 </Auth>
@@ -34,7 +34,7 @@ const t = translator(lang);
     set.hidden = false;
     const note = document.getElementById('shown')!;
     note.hidden = !shown;
-    if (shown) note.textContent = t(`No email is sent on this computer. Your code is ${shown}`, `لا يُرسل بريد من هذا الجهاز. رمزك هو ${shown}`);
+    if (shown) note.textContent = t(`No email is sent on this computer. Your code is ${shown}`, `هذا الجهاز ما يرسل بريد. رمزك هو ${shown}`);
     set.querySelector<HTMLInputElement>('[name="code"]')!.focus();
   });
   wire<{ next: string }>(set, go);

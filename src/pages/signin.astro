@@ -8,7 +8,7 @@ const t = translator(lang);
 if (user && !user.isDemo) return Astro.redirect(localPath(lang, user.status === 'pending' ? '/verify' : '/app'));
 ---
 <Auth title={t('Sign in', 'دخول')}>
-  <h1 class="text-4xl">{t('Welcome back', 'أهلًا بعودتك')}</h1>
+  <h1 class="text-4xl">{t('Welcome back', 'أهلا بعودتك')}</h1>
   <form data-go data-send="/api/auth/signin" class="mt-8 grid gap-5">
     <Field label={t('Email', 'البريد الإلكتروني')} name="email" type="email" autocomplete="email" />
     <Field label={t('Password', 'كلمة المرور')} name="password" type="password" autocomplete="current-password" />
@@ -16,9 +16,9 @@ if (user && !user.isDemo) return Astro.redirect(localPath(lang, user.status === 
     <button class="btn btn-main">{t('Sign in', 'دخول')}</button>
   </form>
   <div class="mt-4 flex flex-wrap justify-between gap-x-6">
-    <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signup')}>{t('Create an account', 'أنشئ حسابًا')}</a>
+    <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signup')}>{t('Create an account', 'أنشئ حساب')}</a>
     <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/reset')}>{t('Forgot your password?', 'نسيت كلمة المرور؟')}</a>
   </div>
-  <div class="mt-8 border-t-[1.5px] border-line pt-6"><DemoButton class="btn-quiet w-full">{t('Try it without an account', 'جرّب بدون حساب')}</DemoButton></div>
+  <div class="mt-8 border-t-[1.5px] border-line pt-6"><DemoButton class="btn-quiet w-full">{t('Try it without an account', 'جرب بدون حساب')}</DemoButton></div>
 </Auth>
 <script>import '~/client/demo';</script>

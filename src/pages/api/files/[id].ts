@@ -14,7 +14,7 @@ export const GET = route({ access: 'public' }, async ({ user, context }) => {
   const until = Number(searchParams.get('until'));
   const signed = until > Date.now() && sameText(searchParams.get('signature') ?? '', await signFile(id, until));
   if (!signed) {
-    if (!user || user.status !== 'active') throw new Problem(401, ['Please sign in again.', 'سجّل الدخول مرة أخرى.'], 'signed_out');
+    if (!user || user.status !== 'active') throw new Problem(401, ['Please sign in again.', 'سجل الدخول من جديد.'], 'signed_out');
     await getCase(user, file.case_id, 'read');
   }
   const object = await env.FILES.get(file.r2_key);

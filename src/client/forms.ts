@@ -4,11 +4,11 @@ import { api, ApiError, busy, local, t } from './dom';
 const HINTS: Record<string, string> = {
   name: t('Write at least two letters.', 'اكتب حرفين على الأقل.'),
   hospital: t('Write the name of the hospital.', 'اكتب اسم المستشفى.'),
-  email: t('Write a full email address.', 'اكتب البريد كاملًا.'),
+  email: t('Write a full email address.', 'اكتب البريد كامل.'),
   phone: t('Write the number with its country code, such as +966.', 'اكتب الرقم مع رمز الدولة، مثل ‎+966.'),
   password: t('Use at least 10 characters.', 'استخدم 10 أحرف على الأقل.'),
   code: t('The code has 6 digits.', 'الرمز من 6 أرقام.'),
-  key: t('The key has at least 16 characters.', 'المفتاح 16 حرفًا على الأقل.'),
+  key: t('The key has at least 16 characters.', 'المفتاح 16 حرفا على الأقل.'),
 };
 
 export function wire<T extends Record<string, unknown>>(form: HTMLFormElement, done: (answer: T) => void | Promise<void>): void {
@@ -32,7 +32,7 @@ export function wire<T extends Record<string, unknown>>(form: HTMLFormElement, d
       }
     };
     const empty = [...form.elements].find((i): i is HTMLInputElement => i instanceof HTMLInputElement && !i.disabled && i.offsetParent !== null && !i.checkValidity());
-    if (empty) return fail(empty.value ? (HINTS[empty.name] ?? empty.validationMessage) : t('Please fill this in.', 'املأ هذا الحقل.'), empty.name);
+    if (empty) return fail(empty.value ? (HINTS[empty.name] ?? empty.validationMessage) : t('Please fill this in.', 'عبي هذا الحقل.'), empty.name);
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"], button:not([type])')!;
     void busy(button, async () => {
       try {
