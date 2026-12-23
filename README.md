@@ -150,7 +150,7 @@ npx cf auth login
 npm run deploy
 ```
 
-Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fill in your addresses. The first deploy creates the database and the storage. Then create the tables with `npx cf d1 migrations apply <database id> --remote`, and add your `ENCRYPTION_KEY` as a secret.
+Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fill in your addresses. The first deploy creates the database and the storage. Then create the tables with `npx cf d1 migrations apply <database id>`, and add your `ENCRYPTION_KEY` as a secret.
 
 ### Update by itself
 
@@ -159,7 +159,7 @@ Connect the repository to the Worker in Cloudflare, under Settings, Builds. Afte
 | Setting | Value |
 |---|---|
 | Build command | `npx tsc --noEmit -p . && npm test && npm run build` |
-| Deploy command | `npx cf d1 migrations apply <database id> --remote && npx cf deploy --prebuilt` |
+| Deploy command | `npx cf d1 migrations apply <database id> && npx cf deploy --prebuilt` |
 | Build variables | The same names as `.env.deploy`, such as `VOXA_DOMAIN` |
 
 ### What each part needs
