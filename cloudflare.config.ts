@@ -28,7 +28,6 @@ export default defineConfig({
         OWNER_DOMAIN: bindings.text(local ? 'admin.localhost' : VOXA_OWNER_DOMAIN),
         OWNER_EMAIL: bindings.text(local ? '' : VOXA_OWNER_EMAIL),
         GOOGLE_CLIENT_ID: bindings.text(local ? '' : VOXA_GOOGLE_CLIENT_ID),
-        ...(!local && VOXA_GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
         // 32 random bytes in base64. It protects emails, model keys and scan links. Never change it: without it nobody can sign in.
         ENCRYPTION_KEY: bindings.secret(),
         // The open models that the demo uses, separated by commas. On your own computer: npm run models

@@ -32,6 +32,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - A way back on every page.
 
 ### Changed
+- The owner signs in with Google without a Google secret. Voxa checks Google's signature instead.
 - **Accounts open at once on a site without email.** The code is asked for again as soon as an email service is set up.
 - The privacy policy says how the password, the email and the phone are protected.
 - **One step instead of two.** The opinion and the report were two tabs. Now the doctor's answer writes the report, on the same page.

@@ -18,7 +18,6 @@ declare module 'cloudflare:workers' {
     OWNER_DOMAIN?: string;
     OWNER_EMAIL?: string;
     GOOGLE_CLIENT_ID?: string;
-    GOOGLE_CLIENT_SECRET?: string;
     ENCRYPTION_KEY: string;
     SHOW_CODES?: string; // local work only, see cloudflare.config.ts
     DEMO_MODELS: string; // addresses separated by commas

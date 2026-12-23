@@ -33,7 +33,7 @@ const local = canSkipGoogle(Astro.url.hostname);
       <div class="w-full max-w-md rounded-2xl bg-white p-8 text-center sm:p-10">
         <Logo class="mx-auto h-7" />
         <h1 class="mt-8 text-3xl">{t('Owner’s page', 'صفحة المالك')}</h1>
-        {Astro.url.searchParams.has('problem') && <p class="error mt-5" role="alert">{t('This Google account cannot open this page.', 'حساب Google هذا ما يقدر يفتح الصفحة.')}</p>}
+        <p id="problem" class="error mt-5" role="alert" hidden={!Astro.url.searchParams.has('problem')}>{t('Sign-in did not work. Please try again.', 'ما تم الدخول. جرب مرة ثانية.')}</p>
         {google && <a href="/api/owner/google" class="btn btn-ink mt-8 w-full">{t('Sign in with Google', 'ادخل بحساب Google')}</a>}
         {local && <><button id="local" type="button" class="btn btn-ink mt-8 w-full">{t('Open on this computer', 'افتحها على هذا الجهاز')}</button><p class="mt-4 text-muted">{t('Google sign-in replaces this button once the site is online.', 'يحل محل هذا الزر الدخول بحساب Google عند نشر الموقع.')}</p></>}
         {!google && !local && <p class="mt-6 text-muted">{t('Google sign-in is not set up yet.', 'الدخول بحساب Google باقي ما انضبط.')}</p>}
@@ -80,6 +80,17 @@ const local = canSkipGoogle(Astro.url.hostname);
   };
   press('local', () => api('POST', '/api/owner/session'));
   press('leave', () => api('DELETE', '/api/owner/session'));
+  // Google's answer comes after the #, so it never reaches a server log.
+  const answer = new URLSearchParams(location.hash.slice(1));
+  if (answer.has('state')) {
+    const state = answer.get('state')!;
+    const home = state.endsWith('.ar') ? '/ar' : '/';
+    history.replaceState(null, '', location.pathname);
+    api('POST', '/api/owner/google', { token: answer.get('id_token') ?? '', state }).then(() => location.replace(home), (error: Error) => {
+      const problem = document.getElementById('problem');
+      if (problem) { problem.textContent = error.message; problem.hidden = false; }
+    });
+  }
   document.querySelectorAll<HTMLSelectElement>('[data-plan]').forEach((select) => {
     let old = select.value;
     select.addEventListener('change', () => void api('PATCH', `/api/owner/hospitals/${select.dataset.plan}`, { plan: select.value })

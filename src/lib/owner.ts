@@ -10,7 +10,7 @@ const LIFETIME = 1000 * 60 * 60 * 12;
 
 export const isOwnerDomain = (hostname: string) => Boolean(env.OWNER_DOMAIN) && hostname === env.OWNER_DOMAIN;
 const owners = () => (env.OWNER_EMAIL ?? '').toLowerCase().split(',').map((email) => email.trim()).filter(Boolean);
-export const hasGoogle = () => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && owners().length);
+export const hasGoogle = () => Boolean(env.GOOGLE_CLIENT_ID && owners().length);
 /** Local work has no Google, so one button signs in. SHOW_CODES is always off on Cloudflare. */
 export const canSkipGoogle = (hostname: string) => env.SHOW_CODES === 'true' && !hasGoogle() && hostname.endsWith('.localhost');
 
@@ -37,17 +37,12 @@ export async function endOwner(cookies: AstroCookies): Promise<void> {
   cookies.delete(COOKIE, { path: '/' });
 }
 
-const back = (origin: string) => `${origin}/api/owner/callback`;
-
-/** The Google address to send the owner to. The three secrets wait in a cookie until Google answers. */
-export async function askGoogle(cookies: AstroCookies, url: URL): Promise<string> {
-  const [state, nonce, verifier] = [randomToken(), randomToken(), randomToken()];
-  cookies.set(WAITING, `${state}.${nonce}.${verifier}`, { httpOnly: true, secure: url.protocol === 'https:', sameSite: 'lax', path: '/api/owner', maxAge: 600 });
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  const challenge = btoa(String.fromCharCode(...digest)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+/** The Google address to send the owner to. Google answers with a signed token, so Voxa keeps no Google secret. */
+export function askGoogle(cookies: AstroCookies, url: URL, lang: string): string {
+  const [state, nonce] = [`${randomToken()}.${lang}`, randomToken()];
+  cookies.set(WAITING, JSON.stringify({ state, nonce }), { httpOnly: true, secure: url.protocol === 'https:', sameSite: 'lax', path: '/api/owner', maxAge: 600 });
   return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
-    client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: back(url.origin), response_type: 'code', scope: 'openid email',
-    state, nonce, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account',
+    client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: `${url.origin}/`, response_type: 'id_token', scope: 'openid email', state, nonce, prompt: 'select_account',
   })}`;
 }
 
@@ -61,23 +56,34 @@ export function acceptClaims(claims: Claims, want: { client: string; nonce: stri
   return good ? email : null;
 }
 
-/** Finishes the sign-in. The token comes straight from Google over https, so its content can be trusted. */
-export async function answerGoogle(cookies: AstroCookies, url: URL): Promise<string | null> {
-  const [state, nonce, verifier] = (cookies.get(WAITING)?.value ?? '').split('.');
-  cookies.delete(WAITING, { path: '/api/owner' });
-  const code = url.searchParams.get('code');
-  if (!state || !nonce || !verifier || !code || url.searchParams.get('state') !== state) return null;
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST', signal: AbortSignal.timeout(20_000),
-    body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, redirect_uri: back(url.origin), grant_type: 'authorization_code', code_verifier: verifier }),
-  }).catch(() => null);
-  if (!response?.ok) return null;
-  const { id_token: token } = (await response.json()) as { id_token?: string };
+const bytes = (text: string) => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+type Key = JsonWebKey & { kid?: string };
+
+/** What a token says, or null when none of these keys signed it. */
+export async function openToken(token: string, keys: Key[]): Promise<Claims | null> {
   try {
-    const part = token!.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
-    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0)))) as Claims;
-    return acceptClaims(claims, { client: env.GOOGLE_CLIENT_ID!, nonce, owners: owners(), now: Date.now() });
+    const [head, body, signature] = token.split('.') as [string, string, string];
+    const read = (part: string) => JSON.parse(new TextDecoder().decode(bytes(part)));
+    const { alg, kid } = read(head);
+    const jwk = keys.find((key) => key.kid === kid);
+    if (alg !== 'RS256' || !jwk) return null;
+    const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    const key = await crypto.subtle.importKey('jwk', jwk, rsa, false, ['verify']);
+    return (await crypto.subtle.verify(rsa, key, bytes(signature), new TextEncoder().encode(`${head}.${body}`))) ? read(body) : null;
   } catch {
     return null;
   }
+}
+
+/** Finishes the sign-in. The token came through the browser, so its signature is checked with Google's public keys. */
+export async function answerGoogle(cookies: AstroCookies, answer: { token: string; state: string }): Promise<string | null> {
+  const waiting = cookies.get(WAITING)?.value;
+  cookies.delete(WAITING, { path: '/api/owner' });
+  if (!waiting) return null;
+  const { state, nonce } = JSON.parse(waiting) as { state: string; nonce: string };
+  if (!state || !nonce || state !== answer.state) return null;
+  const response = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`Google keys: ${response.status}`);
+  const claims = await openToken(answer.token, ((await response.json()) as { keys: Key[] }).keys);
+  return claims && acceptClaims(claims, { client: env.GOOGLE_CLIENT_ID!, nonce, owners: owners(), now: Date.now() });
 }
