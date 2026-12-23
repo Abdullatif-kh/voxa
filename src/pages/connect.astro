@@ -21,31 +21,41 @@ const own = `class YourModel(Adapter):
     def predict(self, files, variant):
         mask = self.net(read(files))
         return Result(mask=Mask.from_array(mask, LABELS))`;
-const models = [
-  ['Mammoscreen', 'https://huggingface.co/ianpan/mammoscreen', t('Mammogram', 'أشعة الثدي'), t('A cancer score and the breast density. It does not say where.', 'درجة اشتباه وكثافة الثدي. لا يحدد المكان.')],
-  ['BraTS SegResNet', 'https://huggingface.co/MONAI/brats_mri_segmentation', t('Brain MRI', 'رنين الدماغ'), t('The tumour drawn in three parts, with volumes. Needs four aligned scans with the skull removed.', 'يرسم الورم في ثلاثة أجزاء مع أحجامها. يحتاج أربع أشعات متطابقة أزيلت منها الجمجمة.')],
+const here = [
+  { image: 'brain', name: 'BraTS SegResNet', href: 'https://huggingface.co/MONAI/brats_mri_segmentation', exam: t('Brain MRI', 'رنين الدماغ'), text: t('Draws the tumour and measures it. Needs a computer, and four aligned series with the skull removed.', 'يحدد الورم ويقيسه. يحتاج إلى كمبيوتر، وأربع سلاسل متطابقة أزيلت منها الجمجمة.'), size: t('9 MB, downloaded once', '9 ميجابايت تُحمَّل مرة واحدة') },
+  { image: 'xray', name: 'TorchXRayVision', href: 'https://github.com/mlmed/torchxrayvision', exam: t('Chest X-ray', 'أشعة الصدر السينية'), text: t('Looks for 18 findings in an X-ray taken from the front. It does not say where.', 'يبحث عن 18 علامة في أشعة من الأمام. لا يحدد المكان.'), size: t('14 MB, downloaded once', '14 ميجابايت تُحمَّل مرة واحدة') },
 ];
 ---
-<Site title={t('How the models run · Voxa', 'طريقة تشغيل النماذج · فوكسا')} description={t('Run an open model or your own, then paste its address into Voxa.', 'شغّل نموذجًا مفتوحًا أو نموذجك، ثم الصق عنوانه في فوكسا.')}>
+<Site title={t('How the models run · Voxa', 'طريقة تشغيل النماذج · فوكسا')} description={t('Two models run free in your browser. Heavier ones run on a server you choose.', 'نموذجان يعملان مجانًا في متصفحك، والأثقل يعمل على سيرفر تختاره.')}>
   <div class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
     <h1 class="max-w-3xl text-5xl sm:text-7xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h1>
-    <p class="mt-6 max-w-2xl text-lg text-muted">{t('Voxa sends the scan to a server you run. The server sends back an opinion. You can change the model any time, and nothing else changes for the doctors.', 'فوكسا يرسل الأشعة إلى سيرفر تشغّله أنت، والسيرفر يرد برأيه. يمكنك تغيير النموذج في أي وقت دون أن يتغير شيء على الأطباء.')}</p>
+    <p class="mt-6 max-w-2xl text-lg text-muted">{t('The models in Voxa are real, and they read the scan you upload. Light ones run in your browser for free. Heavy ones need a server.', 'النماذج في فوكسا حقيقية، وتقرأ الأشعة التي ترفعها بنفسك. الخفيفة تعمل في متصفحك مجانًا، والثقيلة تحتاج سيرفرًا.')}</p>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('1. Choose a model', '1. اختر نموذجًا')}</h2>
-      <p class="mt-3 max-w-2xl text-muted">{t('Two open models are ready to use. Both have the Apache-2.0 licence.', 'نموذجان مفتوحان جاهزان للاستخدام، وكلاهما برخصة Apache-2.0.')}</p>
+      <h2 class="text-3xl sm:text-4xl">{t('Free, in your browser', 'مجانًا داخل متصفحك')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('These two are in every account, with nothing to set up. Your own computer does the work, so the scan is not sent to any model server.', 'هذان النموذجان في كل حساب وبدون أي إعداد. جهازك هو الذي يشغّلهما، فلا تُرسل الأشعة إلى أي سيرفر نماذج.')}</p>
       <ul class="mt-6 grid gap-4 md:grid-cols-2">
-        {models.map(([name, href, exam, text]) => (
-          <li class="rounded-2xl bg-paper p-6"><h3 class="text-2xl"><a class="link" href={href}>{name}</a></h3><p class="mt-1 font-medium">{exam}</p><p class="mt-3 text-muted">{text}</p></li>
+        {here.map((m) => (
+          <li class="flex gap-5 rounded-2xl bg-paper p-5 sm:p-6"><img src={`/images/exam-${m.image}.webp`} width="96" height="96" alt="" class="size-20 shrink-0 rounded-xl object-cover sm:size-24" /><div><h3 class="text-2xl"><a class="link" href={m.href}><bdi>{m.name}</bdi></a></h3><p class="mt-1 font-medium">{m.exam}</p><p class="mt-3 text-muted">{m.text}</p><p class="mt-3 text-muted">{m.size}</p></div></li>
         ))}
       </ul>
+    </section>
+
+    <section class="mt-20">
+      <h2 class="text-3xl sm:text-4xl">{t('Heavy models need a server', 'النماذج الثقيلة تحتاج سيرفرًا')}</h2>
+      <p class="mt-3 max-w-2xl text-lg text-muted">{t('The mammogram model, Mammoscreen, is 244 MB. That is too much for a browser. Voxa has the server code ready, for this model and for your own. You only choose where it runs.', 'نموذج الثدي Mammoscreen حجمه 244 ميجابايت، وهذا كثير على المتصفح. كود السيرفر جاهز في فوكسا، لهذا النموذج ولنموذجك أيضًا، وأنت تختار أين يعمل.')}</p>
+    </section>
+
+    <section class="mt-14">
+      <h2 class="text-3xl">{t('1. Choose the model', '1. اختر النموذج')}</h2>
+      <p class="mt-3 max-w-2xl text-muted"><a class="link" href="https://huggingface.co/ianpan/mammoscreen">Mammoscreen</a> {t('reads two views of the breast. It gives a cancer score and the breast density, and does not say where. Its licence is Apache-2.0.', 'يقرأ صورتين للثدي، ويعطي درجة اشتباه وكثافة الثدي، ولا يحدد المكان. رخصته Apache-2.0.')}</p>
       <h3 class="mt-10 text-2xl">{t('Or add your own, in one Python file', 'أو أضف نموذجك في ملف Python واحد')}</h3>
       <Shell code={own} />
       <p class="mt-4"><a class="link inline-flex min-h-11 items-center" href={`${repo}#add-your-model`}>{t('Read the steps', 'اقرأ الخطوات')}</a></p>
     </section>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('2. Choose where it runs', '2. اختر أين يعمل')}</h2>
+      <h2 class="text-3xl">{t('2. Choose where it runs', '2. اختر أين يعمل')}</h2>
       <p class="mt-3 max-w-2xl text-muted">{t('Download the project and open its models folder first. Replace the key with one of your own, at least 16 characters.', 'نزّل المشروع وافتح مجلد models أولًا. واستبدل المفتاح بمفتاح من عندك، 16 حرفًا على الأقل.')} <a class="link" href={repo}>{t('Open the folder', 'افتح المجلد')}</a></p>
       <div class="mt-6 grid grid-cols-1 gap-3">
         {places.map((x, i) => (
@@ -59,13 +69,13 @@ const models = [
     </section>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('3. Paste its address', '3. الصق عنوانه')}</h2>
+      <h2 class="text-3xl">{t('3. Paste its address', '3. الصق عنوانه')}</h2>
       <p class="mt-3 max-w-2xl text-lg text-muted">{t('Open your hospital page, then Models, and paste the address and the key. Voxa tests the model before it saves anything.', 'افتح صفحة المستشفى ثم النماذج، والصق العنوان والمفتاح. فوكسا يختبر النموذج قبل أن يحفظ أي شيء.')}</p>
       <a class="btn btn-main mt-6" href={localPath(lang, user && !user.isDemo ? '/app/hospital?tab=models' : '/signup')}>{user && !user.isDemo ? t('Open your models', 'افتح نماذجك') : t('Create an account', 'أنشئ حسابًا')}</a>
     </section>
 
     <section class="mt-16">
-      <h2 class="text-3xl sm:text-4xl">{t('4. Voxa recommends the right one', '4. فوكسا يقترح الأنسب')}</h2>
+      <h2 class="text-3xl sm:text-4xl">{t('Voxa recommends the right one', 'فوكسا يقترح الأنسب')}</h2>
       <p class="mt-3 max-w-2xl text-lg text-muted">{t('The doctor sees every model for the scan, with the recommended one first. Voxa checks in this order:', 'يرى الطبيب كل نماذج هذه الأشعة، وأولها الموصى به. وفوكسا يفحص بهذا الترتيب:')}</p>
       <ol class="mt-6 grid gap-5 md:grid-cols-3">
         {[
@@ -78,7 +88,7 @@ const models = [
     </section>
 
     <section class="mt-16 border-t-[1.5px] border-line pt-10">
-      <h2 class="text-3xl sm:text-4xl">{t('What travels', 'ما الذي ينتقل')}</h2>
+      <h2 class="text-3xl sm:text-4xl">{t('What a server receives', 'ما الذي يصل إلى السيرفر')}</h2>
       <ul class="mt-6 grid gap-6 md:grid-cols-3">
         {[
           [t('The picture, not the name', 'الصورة وليس الاسم'), t('The browser removes personal details before anything is sent.', 'المتصفح يحذف البيانات الشخصية قبل إرسال أي شيء.')],

@@ -1,0 +1,23 @@
+---
+/** The models that are ready, and where each one runs. */
+import { translator } from '~/lib/i18n';
+const t = translator(Astro.locals.lang);
+const browser = t('Runs in your browser, free', 'يعمل في متصفحك مجانًا');
+const rows = [
+  { image: 'brain', name: 'BraTS SegResNet', exam: t('Brain MRI', 'رنين الدماغ'), where: browser, ready: true },
+  { image: 'xray', name: 'TorchXRayVision', exam: t('Chest X-ray', 'أشعة الصدر السينية'), where: browser, ready: true },
+  { image: 'breast', name: 'Mammoscreen', exam: t('Mammogram', 'أشعة الثدي'), where: t('Heavy, needs a server', 'ثقيل ويحتاج سيرفرًا'), ready: false },
+  { image: 'mri', name: t('Your hospital’s model', 'نموذج مستشفاك'), exam: t('Any kind of scan', 'أي نوع من الأشعة'), where: t('Runs on your server', 'يعمل على سيرفركم'), ready: false },
+];
+---
+<ul class="card grid gap-1 p-3 sm:p-4">
+  {rows.map((r) => (
+    <li class="flex items-center gap-4 rounded-xl p-2">
+      <img src={`/images/exam-${r.image}.webp`} width="64" height="64" alt="" class="size-16 shrink-0 rounded-lg object-cover" loading="lazy" />
+      <span class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span><span class="block text-lg font-medium"><bdi>{r.name}</bdi></span><span class="block text-muted">{r.exam}</span></span>
+        <span class:list={['rounded-md px-2.5 py-1 text-sm font-medium', r.ready ? 'bg-film' : 'shadow-[inset_0_0_0_1.5px_#b9cbe2]']}>{r.where}</span>
+      </span>
+    </li>
+  ))}
+</ul>

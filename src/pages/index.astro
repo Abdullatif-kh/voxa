@@ -2,7 +2,7 @@
 import DemoButton from '~/components/DemoButton.astro';
 import Faq from '~/components/Faq.astro';
 import Icon from '~/components/Icon.astro';
-import ModelMenuPicture from '~/components/ModelMenuPicture.astro';
+import ModelsHere from '~/components/ModelsHere.astro';
 import Viewer from '~/components/Viewer.astro';
 import Site from '~/layouts/Site.astro';
 import { formatNumber, localPath, translator } from '~/lib/i18n';
@@ -82,9 +82,9 @@ const plans = [
     <div class="mx-auto grid max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
       <div>
         <h2 class="text-4xl sm:text-5xl">{t('How the models run', 'طريقة تشغيل النماذج')}</h2>
-        <p class="mt-4 max-w-md text-lg text-muted">{t('The hospital chooses the models. For each scan, Voxa suggests the one that fits it best and says why. The doctor can always change it.', 'المستشفى يختار النماذج. ولكل أشعة يقترح فوكسا النموذج الأنسب ويذكر السبب، والطبيب يقدر يغيّره دائمًا.')}</p>
+        <p class="mt-4 max-w-md text-lg text-muted">{t('The brain and chest models are real, and they run for free inside your browser. Heavier models need a server of their own. For each scan Voxa suggests the model that fits, and the doctor can change it.', 'نموذجا الدماغ والصدر حقيقيان، ويعملان مجانًا داخل متصفحك. أما النماذج الثقيلة فتحتاج سيرفرًا خاصًا بها. ولكل أشعة يقترح فوكسا النموذج المناسب، والطبيب يقدر يغيّره.')}</p>
       </div>
-      <ModelMenuPicture />
+      <ModelsHere />
     </div>
   </section>
 
@@ -111,7 +111,7 @@ const plans = [
 
   <section id="faq" class="scroll-mt-4 py-16 sm:py-24">
     <div class="mx-auto max-w-4xl px-5 sm:px-8">
-      <h2 class="text-4xl sm:text-6xl">{t('Questions doctors ask', 'أسئلة يسألها الأطباء')}</h2>
+      <h2 class="text-4xl sm:text-6xl">{t('Frequently asked questions', 'الأسئلة الشائعة')}</h2>
       <Faq />
     </div>
   </section>

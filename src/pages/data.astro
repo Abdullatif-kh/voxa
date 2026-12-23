@@ -56,12 +56,16 @@ const cases = [['BRATS_241', 79, 85, 78], ['BRATS_341', 86, 93, 85], ['BRATS_369
       <ul class="mt-6 grid gap-5">
         <li><a class="link font-medium" href="https://huggingface.co/MONAI/brats_mri_segmentation">BraTS SegResNet</a><p class="mt-1 max-w-2xl">{t('Overlap with the specialists’ drawing (Dice): 90% for the whole tumour, 86% for its core, 79% for the bright part.', 'التطابق مع رسم المختصين (Dice): 90% للورم كاملًا، و86% للب، و79% للجزء المضيء.')}</p></li>
         <li><a class="link font-medium" href="https://huggingface.co/ianpan/mammoscreen">Mammoscreen</a><p class="mt-1 max-w-2xl">{t('AUC 0.945, the average of three test groups. 1 is perfect, and 0.5 is a coin toss.', 'AUC بقيمة 0.945، متوسط ثلاث مجموعات اختبار. الرقم 1 مثالي، و0.5 مثل رمي عملة.')}</p></li>
+        <li><a class="link font-medium" href="https://github.com/mlmed/torchxrayvision">TorchXRayVision</a><p class="mt-1 max-w-2xl">{t('The accuracy differs for each of the 18 findings. The authors’ paper has the tables.', 'الدقة تختلف لكل علامة من العلامات الـ 18، والجداول في بحث مطوّريه.')}</p></li>
       </ul>
     </section>
 
     <section class="mt-20">
       <h2 class="text-3xl sm:text-4xl">{t('Papers and pictures', 'الأبحاث والصور')}</h2>
       <ul class="mt-6 grid gap-4 text-muted" dir="ltr">
+        <li>Myronenko. 3D MRI brain tumor segmentation using autoencoder regularization. <i>BrainLes</i>, 2018. The network behind BraTS SegResNet.</li>
+        <li>Cohen et al. TorchXRayVision: a library of chest X-ray datasets and models. <i>MIDL</i>, 2022.</li>
+        <li><a class="link" href="https://onnxruntime.ai">ONNX Runtime Web</a> by Microsoft runs the models inside the browser. MIT licence.</li>
         <li>Antonelli et al. The Medical Segmentation Decathlon. <i>Nature Communications</i>, 2022.</li>
         <li>Armato et al. The Lung Image Database Consortium and Image Database Resource Initiative (LIDC-IDRI). <i>Medical Physics</i>, 2011.</li>
         <li>Lee et al. A curated mammography data set for use in computer-aided detection and diagnosis research. <i>Scientific Data</i>, 2017.</li>

@@ -12,7 +12,7 @@ const other = (lang === 'ar' ? path : localPath('ar', path)) + Astro.url.search;
   <div class="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
     <div class="flex min-h-dvh flex-col px-5 sm:px-10">
       <header class="flex h-20 items-center justify-between">
-        <a href={localPath(lang, '/')} aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-9' : 'h-6'} /></a>
+        <a href={localPath(lang, '/')} aria-label="Voxa"><Logo class="h-6" /></a>
         <a href={other} class="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-paper" lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? 'English' : 'العربية'}</a>
       </header>
       <Back />

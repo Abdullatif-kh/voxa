@@ -31,7 +31,7 @@ const local = canSkipGoogle(Astro.url.hostname);
   {!owner ? (
     <main id="main" class="grid min-h-dvh place-items-center bg-film px-5">
       <div class="w-full max-w-md rounded-2xl bg-white p-8 text-center sm:p-10">
-        <Logo class:list={['mx-auto', lang === 'ar' ? 'h-10' : 'h-7']} />
+        <Logo class="mx-auto h-7" />
         <h1 class="mt-8 text-3xl">{t('Owner’s page', 'صفحة المالك')}</h1>
         {Astro.url.searchParams.has('problem') && <p class="error mt-5" role="alert">{t('This Google account cannot open this page.', 'حساب Google هذا لا يستطيع فتح الصفحة.')}</p>}
         {google && <a href="/api/owner/google" class="btn btn-ink mt-8 w-full">{t('Sign in with Google', 'ادخل بحساب Google')}</a>}
@@ -42,7 +42,7 @@ const local = canSkipGoogle(Astro.url.hostname);
   ) : (
     <>
       <header class="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Logo class={lang === 'ar' ? 'h-9' : 'h-6'} />
+        <Logo class="h-6" />
         <div class="flex items-center gap-1"><a href={lang === 'ar' ? '/' : '/ar'} class="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-paper" lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? 'English' : 'العربية'}</a>
           <button id="leave" type="button" class="btn btn-small btn-quiet">{t('Sign out', 'خروج')}</button></div>
       </header>

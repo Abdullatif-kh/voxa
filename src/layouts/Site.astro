@@ -1,6 +1,8 @@
 ---
 import Base from './Base.astro';
 import Back from '~/components/Back.astro';
+import DemoButton from '~/components/DemoButton.astro';
+import Icon from '~/components/Icon.astro';
 import Logo from '~/components/Logo.astro';
 import { localPath, translator } from '~/lib/i18n';
 interface Props { title: string; description?: string; tone?: 'film' | 'white' }
@@ -10,13 +12,17 @@ const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
 const other = lang === 'ar' ? path : localPath('ar', path);
 const links = [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]];
-const more = [[p('/connect'), t('Connect a model', 'اربط نموذجًا')], [p('/data'), t('Data and credits', 'البيانات والمصادر')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')], [p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')], ['https://github.com/Abdullatif-kh/voxa', t('Source code', 'الكود المصدري')]];
+const more: [string, [string, string][]][] = [
+  [t('Product', 'فوكسا'), [[p('/#demo'), t('See it work', 'شاهده يعمل')], [p('/#plans'), t('Plans', 'الخطط')], [p('/#faq'), t('FAQ', 'الأسئلة الشائعة')]]],
+  [t('Hospitals', 'المستشفيات'), [[p('/signup'), t('Create an account', 'أنشئ حسابًا')], [p('/signin'), t('Doctors’ sign-in', 'دخول الأطباء')], [p('/connect'), t('How the models run', 'طريقة تشغيل النماذج')]]],
+  [t('Trust', 'الثقة'), [[p('/privacy'), t('Privacy policy', 'سياسة الخصوصية')], [p('/data'), t('Data and credits', 'البيانات والمصادر')], ['https://github.com/Abdullatif-kh/voxa', t('Source code', 'الكود المصدري')]]],
+];
 ---
 <Base title={title} description={description}>
   <a href="#main" class="btn btn-ink sr-only z-50 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('Skip to content', 'انتقل إلى المحتوى')}</a>
   <header class:list={['relative z-30', tone === 'film' && 'bg-film']}>
     <div class="mx-auto flex h-20 max-w-7xl items-center gap-8 px-5 sm:px-8">
-      <a href={p('/')} class="shrink-0" aria-label={t('Voxa home', 'الصفحة الرئيسية')}><Logo class={lang === 'ar' ? 'h-9' : 'h-6'} /></a>
+      <a href={p('/')} class="shrink-0" aria-label={t('Voxa home', 'الصفحة الرئيسية')}><Logo class="h-6" /></a>
       <nav class="hidden flex-1 gap-1 md:flex" aria-label={t('Main', 'الرئيسية')}>
         {links.map(([href, name]) => <a href={href} class="rounded-lg px-3.5 py-2.5 hover:bg-white/50">{name}</a>)}
       </nav>
@@ -33,11 +39,23 @@ const more = [[p('/connect'), t('Connect a model', 'اربط نموذجًا')], 
     <slot />
   </main>
   <footer class="on-ink bg-ink text-mist">
-    <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1fr_auto]">
-      <Logo class={lang === 'ar' ? 'h-10 text-white' : 'h-7 text-white'} />
-      <nav class="grid content-start gap-x-10 sm:grid-cols-2" aria-label={t('More', 'المزيد')}>
-        {more.map(([href, name]) => <a href={href} class="inline-flex min-h-11 items-center hover:text-white">{name}</a>)}
-      </nav>
+    <div class="mx-auto max-w-7xl px-5 sm:px-8">
+      <div class="grid gap-12 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16 lg:py-20">
+        <div>
+          <a href={p('/')} class="inline-block" aria-label={t('Voxa home', 'الصفحة الرئيسية')}><Logo class="h-9 text-white sm:h-11" /></a>
+          <p class="mt-4 max-w-72">{t('A doctor’s second opinion on medical scans.', 'رأي ثانٍ للطبيب في الأشعة.')}</p>
+          <DemoButton class="btn-film mt-7" />
+        </div>
+        <nav class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3" aria-label={t('More', 'المزيد')}>
+          {more.map(([name, items]) => (
+            <div><h2 class="mb-2 text-lg text-white">{name}</h2><ul>{items.map(([href, text]) => <li><a href={href} class="inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline">{text}</a></li>)}</ul></div>
+          ))}
+        </nav>
+      </div>
+      <div class="flex min-h-18 items-center justify-between gap-6 border-t-[1.5px] border-ink-3 py-3">
+        <p dir="ltr">© 2026 Voxa</p>
+        <a href={other} hreflang={lang === 'ar' ? 'en' : 'ar'} lang={lang === 'ar' ? 'en' : 'ar'} class="inline-flex min-h-11 items-center gap-2 hover:text-white"><Icon name="globe" size={20} />{lang === 'ar' ? 'English' : 'العربية'}</a>
+      </div>
     </div>
   </footer>
 </Base>

@@ -7,6 +7,9 @@ const p = (to: string) => localPath(lang, to);
 const items: { q: string; a: string; link?: [href: string, name: string] }[] = [
   { q: t('Does Voxa replace the radiologist?', 'هل يغني فوكسا عن طبيب الأشعة؟'),
     a: t('No. The model gives an opinion, and the doctor agrees or disagrees. Nothing goes into the health file until a doctor signs the report.', 'لا. النموذج يعطي رأيه، والطبيب يوافق أو لا يوافق. ولا يدخل شيء في الملف الصحي حتى يوقّع الطبيب التقرير.') },
+  { q: t('Do the models here really work?', 'هل النماذج هنا تعمل فعلًا؟'),
+    a: t('Yes. The brain MRI and chest X-ray models read the scan you upload on your own computer. The mammogram model is too heavy for a browser, so it needs a server. You can connect any other model the same way.', 'نعم. نموذجا رنين الدماغ وأشعة الصدر يقرآن الأشعة التي ترفعها على جهازك نفسه. أما نموذج الثدي فأثقل من أن يعمل في المتصفح، فيحتاج سيرفرًا. وأي نموذج آخر تربطه بنفس الطريقة.'),
+    link: [p('/connect'), t('How the models run', 'طريقة تشغيل النماذج')] },
   { q: t('How accurate are the results?', 'ما مدى دقة النتائج؟'),
     a: t('It depends on the model. Mammoscreen’s authors report an AUC of 0.945 on their test scans. BraTS SegResNet’s authors report 90% overlap with specialists for the whole tumour. Results can differ on your machines, so try a model on your own scans first.', 'تختلف من نموذج لآخر. مطوّرو Mammoscreen سجّلوا AUC بقيمة 0.945 على أشعات الاختبار عندهم، ومطوّرو BraTS SegResNet سجّلوا تطابقًا 90% مع المختصين للورم كاملًا. وقد تختلف النتائج على أجهزتكم، لذلك جرّبوا النموذج على أشعاتكم أولًا.'),
     link: [p('/data'), t('See the numbers', 'شاهد الأرقام')] },
