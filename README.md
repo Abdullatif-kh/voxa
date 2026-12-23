@@ -164,7 +164,7 @@ Connect the repository to the Worker in Cloudflare, under Settings, Builds. Afte
 
 ### What each part needs
 
-- **Email codes** are sent by Cloudflare Email Service, or by [Resend](https://resend.com) if you set `VOXA_EMAIL_SERVICE=resend` and add `RESEND_KEY` as a secret.
+- **Email codes** are sent by Cloudflare Email Service, or by [Resend](https://resend.com) if you set `VOXA_EMAIL_SERVICE=resend` and add `RESEND_KEY` as a secret. Without either, accounts open at once, and a forgotten password cannot be reset.
 - **The owner's page** opens on its own address with one Google account. Create an OAuth client in Google Cloud with the return address `https://<owner address>/api/owner/callback`, and add `GOOGLE_CLIENT_SECRET` as a secret. On your own computer the page is at http://admin.localhost:4321.
 
 - **Models for the demo** are optional. Put their addresses in `VOXA_DEMO_MODELS`, and their key in `DEMO_MODEL_KEY` as a secret.

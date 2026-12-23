@@ -27,7 +27,7 @@ Priority: **M** must have, **S** should have.
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | A person can sign up a hospital, or sign up as an individual doctor, with name, email, phone and password | M |
-| FR-02 | A new account must confirm its email with a 6-digit code before it can be used | M |
+| FR-02 | A new account must confirm its email with a 6-digit code before it can be used. On a site without an email service, accounts open at once | M |
 | FR-03 | An admin can create doctor accounts by sending an invitation link | M |
 | FR-04 | An admin can change a member's role, suspend them and restore them | M |
 | FR-05 | People can sign in, sign out, and change their name, password and language | M |

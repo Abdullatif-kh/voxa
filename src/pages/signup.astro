@@ -2,6 +2,7 @@
 import Field from '~/components/Field.astro';
 import Icon from '~/components/Icon.astro';
 import Auth from '~/layouts/Auth.astro';
+import { codesWork } from '~/lib/codes';
 import { localPath, translator } from '~/lib/i18n';
 const { lang, user } = Astro.locals;
 const t = translator(lang);
@@ -21,9 +22,9 @@ const alone = Astro.url.searchParams.get('kind') === 'individual';
     <Field label={t('Your name', 'اسمك')} name="name" autocomplete="name" minlength="2" />
     <Field label={t('Work email', 'بريد العمل')} name="email" type="email" autocomplete="email" />
     <Field label={t('Phone', 'رقم الجوال')} name="phone" type="tel" autocomplete="tel" placeholder="+966 5" pattern={String.raw`\+?[\d\s\(\)\-]{8,20}`} />
-    <Field label={t('Password', 'كلمة المرور')} name="password" type="password" autocomplete="new-password" minlength="10" hint={t('At least 10 characters', '10 أحرف على الأقل')} />
+    <Field label={t('Password', 'كلمة المرور')} name="password" type="password" autocomplete="new-password" minlength="10" hint={codesWork() ? t('At least 10 characters', '10 أحرف على الأقل') : t('At least 10 characters. Keep it safe: this site cannot send a new one by email.', '10 أحرف على الأقل. احفظها عندك، لأن الموقع ما يقدر يرسل لك بدلها على البريد.')} />
     <p class="error" role="alert" hidden></p>
-    <button class="btn btn-main">{t('Continue', 'متابعة')}</button>
+    <button class="btn btn-main">{codesWork() ? t('Continue', 'متابعة') : t('Create the account', 'أنشئ الحساب')}</button>
   </form>
   <p class="mt-4 text-muted">{t('Have an account?', 'لديك حساب؟')} <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signin')}>{t('Sign in', 'سجل الدخول')}</a></p>
 </Auth>

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { startSession } from '~/lib/auth';
-import { sendCode } from '~/lib/codes';
+import { codesWork, sendCode } from '~/lib/codes';
 import { emailHash, seal } from '~/lib/contact';
 import { hashPassword, newId } from '~/lib/crypto';
 import { allow, batch, logActivity, one, sql } from '~/lib/db';
@@ -30,15 +30,17 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   const now = Date.now();
   const hospitalId = newId('hos');
   const user = { id: newId('usr'), email: body.email };
+  const confirm = codesWork();
   const plan = body.kind === 'individual' ? 'solo' : 'clinic';
   await batch([
     sql('INSERT INTO hospitals (id, name, kind, plan, created_at) VALUES (?, ?, ?, ?, ?)', hospitalId, body.kind === 'hospital' ? body.hospital : body.name, body.kind, plan, now),
     ...allReaders(hospitalId, now), // two open models are ready from the first day
-    sql(`INSERT INTO users (id, hospital_id, name, email, email_sealed, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', 'pending', ?)`,
-      user.id, hospitalId, body.name, await emailHash(body.email), await seal(body.email), await seal(body.phone), await hashPassword(body.password), now),
+    sql(`INSERT INTO users (id, hospital_id, name, email, email_sealed, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', ?, ?)`,
+      user.id, hospitalId, body.name, await emailHash(body.email), await seal(body.email), await seal(body.phone), await hashPassword(body.password), confirm ? 'pending' : 'active', now),
     logActivity(hospitalId, body.name, 'signed_up'),
   ]);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');
+  if (!confirm) return { next: '/app' };
   // The account exists even if the email fails, and the next page can send the code again.
   const sent = await sendCode(user, 'verify', lang).catch((error) => {
     console.error('verification email failed', error);

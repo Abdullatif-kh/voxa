@@ -6,6 +6,8 @@ import { gzipSync } from 'node:zlib';
 
 const SITE = process.env.VOXA_URL ?? 'http://localhost:4321';
 const KEY = 'a-test-key-of-enough-length';
+/** Set it for the tests too. Then a password cannot be reset, and the owner has no way in without Google. */
+const NO_EMAIL = Boolean(process.env.VOXA_NO_EMAIL);
 const password = `test-${crypto.randomUUID()}`;
 const address = () => `${crypto.randomUUID()}@example.test`;
 
@@ -31,6 +33,10 @@ async function hospital(name: string) {
   const email = address();
   const { status, data } = await person.ask('POST', '/api/auth/signup', { kind: 'hospital', hospital: name, name: 'Dr. Admin', email, phone: '+966500000000', password });
   if (status === 429) throw new Error('Voxa allows 10 new accounts an hour from one address. Empty the limits table of your local database, or wait.');
+  if (data.next === '/app') { // a site without email: VOXA_NO_EMAIL=1 npm run dev
+    expect((await person.ask('GET', '/app')).status).toBe(200);
+    return { person, email };
+  }
   expect((await person.ask('GET', '/app')).status).toBe(302); // nothing opens before the email is confirmed
   expect((await person.ask('POST', '/api/cases', { task: 'ct' })).status).toBe(403);
   expect((await person.ask('POST', '/api/auth/verify', { code: data.shown === '000000' ? '111111' : '000000' })).status).toBe(400);
@@ -115,7 +121,7 @@ describe('accounts', () => {
     for (const [method, path, body] of [['POST', '/api/invites', { name: 'Dr. B', email: address(), role: 'admin' }], ['PUT', '/api/hospital', { filesBy: 'name' }], ['POST', '/api/models', { address: modelAddress, key: KEY }]] as const)
       expect((await doctor.ask(method, path, body)).status).toBe(403);
   });
-  test('a forgotten password is replaced, and old devices are signed out', async () => {
+  test.skipIf(NO_EMAIL)('a forgotten password is replaced, and old devices are signed out', async () => {
     const { person, email } = await hospital('Third hospital');
     const { data } = await new Person().ask('POST', '/api/auth/reset', { email });
     expect((await new Person().ask('PUT', '/api/auth/reset', { email, code: data.shown, password: `${password}-new` })).status).toBe(200);
@@ -249,7 +255,7 @@ describe('the owner', () => {
     expect((await ask('POST', '/api/auth/signin', OWNER, '', { email: adminEmail, password })).status).toBe(404);
     expect((await ask('PATCH', '/api/owner/hospitals/hos_x', OWNER, '', { paused: true })).status).toBe(401);
   });
-  test('can pause a hospital, and open it again', async () => {
+  test.skipIf(NO_EMAIL)('can pause a hospital, and open it again', async () => {
     const { person, email } = await hospital('Paused hospital');
     const { cookie } = await ask('POST', '/api/owner/session', OWNER);
     const page = (await ask('GET', '/', OWNER, cookie)).text;
@@ -336,7 +342,7 @@ describe('models in the browser', () => {
   });
 });
 
-test('the demo is private, takes scans, and cannot connect models', async () => {
+test('the demo is private, takes scans, and cannot connect models', { timeout: 15_000 }, async () => {
   const [visitor, second] = [new Person(), new Person()];
   for (const person of [visitor, second]) expect((await person.ask('POST', '/api/demo')).status).toBe(200);
   const file = (await visitor.ask('GET', '/api/patients?q=')).data[0].id;

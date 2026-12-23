@@ -1,9 +1,11 @@
 ---
 import Field from '~/components/Field.astro';
 import Auth from '~/layouts/Auth.astro';
+import { codesWork } from '~/lib/codes';
 import { localPath, translator } from '~/lib/i18n';
 const { lang } = Astro.locals;
 const t = translator(lang);
+if (!codesWork()) return Astro.redirect(localPath(lang, '/signin'));
 ---
 <Auth title={t('New password', 'كلمة مرور جديدة')}>
   <h1 class="text-4xl">{t('Set a new password', 'اختر كلمة مرور جديدة')}</h1>

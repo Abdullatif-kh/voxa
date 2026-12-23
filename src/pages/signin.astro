@@ -2,6 +2,7 @@
 import DemoButton from '~/components/DemoButton.astro';
 import Field from '~/components/Field.astro';
 import Auth from '~/layouts/Auth.astro';
+import { codesWork } from '~/lib/codes';
 import { localPath, translator } from '~/lib/i18n';
 const { lang, user } = Astro.locals;
 const t = translator(lang);
@@ -17,7 +18,7 @@ if (user && !user.isDemo) return Astro.redirect(localPath(lang, user.status === 
   </form>
   <div class="mt-4 flex flex-wrap justify-between gap-x-6">
     <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/signup')}>{t('Create an account', 'أنشئ حساب')}</a>
-    <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/reset')}>{t('Forgot your password?', 'نسيت كلمة المرور؟')}</a>
+    {codesWork() && <a class="link inline-flex min-h-11 items-center" href={localPath(lang, '/reset')}>{t('Forgot your password?', 'نسيت كلمة المرور؟')}</a>}
   </div>
   <div class="mt-8 border-t-[1.5px] border-line pt-6"><DemoButton class="btn-quiet w-full">{t('Try it without an account', 'جرب بدون حساب')}</DemoButton></div>
 </Auth>

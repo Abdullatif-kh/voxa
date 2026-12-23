@@ -11,6 +11,9 @@ const MINUTE = 60_000;
 /** Cloudflare sends the email, or Resend when RESEND_KEY is set. */
 const canSend = () => Boolean(env.EMAIL_FROM && (env.RESEND_KEY || env.EMAIL));
 
+/** False on a site without an email service. Accounts then open at once, and a password cannot be reset by email. */
+export const codesWork = () => canSend() || env.SHOW_CODES === 'true';
+
 async function email(to: string, code: string, purpose: Purpose, lang: Lang) {
   const ar = lang === 'ar';
   const subject = purpose === 'verify'
@@ -33,7 +36,7 @@ async function email(to: string, code: string, purpose: Purpose, lang: Lang) {
 /** Sends a new code. Returns it only in local work, where SHOW_CODES is on and no email leaves the machine. */
 export async function sendCode(user: { id: string; email: string }, purpose: Purpose, lang: Lang): Promise<{ shown?: string }> {
   const show = env.SHOW_CODES === 'true';
-  if (!canSend() && !show)
+  if (!codesWork())
     throw new Problem(503, ['Email is not set up on this site yet.', 'البريد باقي ما انضبط في هذا الموقع.'], 'no_email');
   const last = await one<{ sent_at: number }>('SELECT sent_at FROM codes WHERE user_id = ? AND purpose = ?', user.id, purpose);
   if (last && Date.now() - last.sent_at < MINUTE / 2)

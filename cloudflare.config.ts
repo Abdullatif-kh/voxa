@@ -34,8 +34,8 @@ export default defineConfig({
         // The open models that the demo uses, separated by commas. On your own computer: npm run models
         DEMO_MODELS: bindings.text(local ? 'http://127.0.0.1:8801,http://127.0.0.1:8802,http://127.0.0.1:8803' : VOXA_DEMO_MODELS),
         ...(local ? { DEMO_MODEL_KEY: bindings.text('only-for-this-computer') } : VOXA_DEMO_MODELS ? { DEMO_MODEL_KEY: bindings.secret() } : {}),
-        // Shows email codes on screen, because no email is sent from your own computer. Always off on Cloudflare.
-        SHOW_CODES: bindings.text(local ? 'true' : ''),
+        // Shows email codes on screen, because no email is sent from your own computer. VOXA_NO_EMAIL=1 tries the site without email. Always off on Cloudflare.
+        SHOW_CODES: bindings.text(local && !process.env.VOXA_NO_EMAIL ? 'true' : ''),
         // Lets you connect a model server that runs on this computer. Always off on Cloudflare.
         ALLOW_LOCAL_MODELS: bindings.text(local ? 'true' : ''),
       },

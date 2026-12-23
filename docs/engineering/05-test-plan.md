@@ -15,7 +15,7 @@ The tests build their own small DICOM files, so the repository holds no private 
 
 | Requirement | Check | Layer |
 |---|---|---|
-| FR-01, FR-02 | Sign-up, a wrong code, the right code. Nothing opens before the email is confirmed | Site |
+| FR-01, FR-02 | Sign-up, a wrong code, the right code. Nothing opens before the email is confirmed. Run it again with `VOXA_NO_EMAIL=1` for a site without email | Site |
 | FR-03 | A doctor joins by invitation, and the link works once | Site |
 | FR-04 | A doctor cannot do what an admin does | Site |
 | FR-05 | A new password signs out the old devices. A wrong password and an unknown email look the same | Site |

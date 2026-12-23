@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { startSession } from '~/lib/auth';
+import { codesWork } from '~/lib/codes';
 import { emailHash } from '~/lib/contact';
 import { checkPassword, DUMMY_HASH } from '~/lib/crypto';
 import { allow, batch, logActivity, one, run, sql } from '~/lib/db';
@@ -22,12 +23,13 @@ export const POST = route({ access: 'public', body: z.object({ email: fields.ema
 
   if (user.paused_at) throw new Problem(403, ['Your hospital’s account is paused.', 'حساب مستشفاك موقوف حاليا.'], 'paused');
 
+  const waiting = user.status === 'pending' && codesWork();
   await run('DELETE FROM limits WHERE key = ?', key);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');
   await batch([
-    sql('UPDATE users SET last_seen_at = ? WHERE id = ?', Date.now(), user.id),
+    sql('UPDATE users SET last_seen_at = ?, status = ? WHERE id = ?', Date.now(), waiting ? 'pending' : 'active', user.id),
     sql('DELETE FROM sessions WHERE expires_at < ?', Date.now()),
     logActivity(user.hospital_id, user.name, 'signed_in'),
   ]);
-  return { next: user.status === 'pending' ? '/verify' : '/app' };
+  return { next: waiting ? '/verify' : '/app' };
 });
