@@ -31,7 +31,10 @@ The tests build their own small DICOM files, so the repository holds no private 
 | FR-38 | A real brain MRI and a real chest X-ray, read in Chrome with the production build | Browser |
 | FR-39 | One series, then the other three, before and after the upload | Browser |
 | FR-14 | The draft leaves out a model the doctor disagreed with, and includes measurements | Unit |
-| FR-15, FR-27 | Nothing changes after signing | Site |
+| FR-15, FR-27 | Nothing changes after signing, except a new version by the same doctor. The first one is kept | Site |
+| FR-40 | Four brain series are told apart by their names, then by how they look. The same image twice is added once | Unit |
+| FR-40 | Four files at once, with clear names and with names that say nothing | Browser |
+| FR-41 | A picture is seen by the same hospital only, and only a small, real picture is accepted | Site |
 | FR-17 | Wrong key, private address, and a key that never appears on a page | Site |
 | FR-18 | How often doctors agree | Browser |
 | FR-20 | The demo is private, takes scans, and cannot connect models | Site |
@@ -50,9 +53,10 @@ The tests build their own small DICOM files, so the repository holds no private 
 
 ## Browser checklist
 
-Every page, at 375, 820 and 1440 pixels wide, in English and Arabic:
+Every page, at 360, 390, 768, 820, 1024, 1180, 1366 × 650 and 1917 × 877 pixels, in English and Arabic:
 
 - [ ] Nothing is wider than the screen
+- [ ] From 1024 pixels wide, a case fits the screen without scrolling the page
 - [ ] No text under 14 px, and no button under 40 px on a phone
 - [ ] No error in the console
 - [ ] Arabic reads from the right, and scans, numbers and codes keep their direction

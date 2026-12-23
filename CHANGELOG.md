@@ -7,12 +7,16 @@ New entries go under **Unreleased** until the next release. How to make a releas
 ## [Unreleased]
 
 ### Added
+- **All the images at once.** Voxa finds the kind of each one from the file, or from how it looks, and asks only when it is not sure. An image chosen twice is added once.
+- **A signed report can be edited** by its own doctor. The signed versions before it are kept.
+- **A picture for each account**, seen by colleagues in the same hospital only.
+- **A clear sign that the model is working**, with its step and the time.
 - **Two real models inside the browser.** The brain MRI and chest X-ray models run on the doctor's own computer, with nothing to host. The scan is not sent to a model server. [How the models run](docs/engineering/06-models.md#where-a-model-runs).
 - **The report is written beside the scan**, with voice, automatic saving and the signature. The separate page is only for printing.
 - **A real picture of every image before it is sent**, an empty place for each series a model still needs, and a way to add files later.
 - **How the models are doing:** the hospital sees which model is used most and which one its doctors agree with most.
 - **A page for each doctor**, where the admin sees their scans.
-- **An account menu** with settings, the language and the way back to the home page, on every screen.
+- **An account window** in the middle of the page: picture, name, phone, language, password and the way back to the home page.
 - Lists say what was found, and where.
 - **A recommended model.** Voxa recommends one model for each scan and says why. Models that cannot read the scan say what is missing. [The rules and their sources](docs/engineering/06-models.md).
 - **Numbers or names.** Each hospital decides how its health files are known. With numbers only, no name is stored.
@@ -27,6 +31,11 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - A way back on every page.
 
 ### Changed
+- **One step instead of two.** The opinion and the report were two tabs. Now the doctor's answer writes the report, on the same page.
+- **Every screen size shows everything.** The scan, its controls, the opinion and the report fit on one screen from a tablet up, and each part of the home page fits its own.
+- The viewer has fewer buttons: one for the mouse tool, one for the view, and one for CT windows.
+- "Fast", "Careful" and "Specialists" are now "Read once", "Read 8 times" and "Drawn by doctors".
+- Simpler Arabic everywhere, closer to how people speak.
 - The exam, the part of the body, the kind of image and the model are chosen with one press. The lists that had to be opened are gone.
 - A model is shown by its name. What it is best for, and what it needs, appears when the mouse rests on it.
 - The logo is the same in both languages.
@@ -46,6 +55,8 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - Changing the plan inside the hospital's page.
 
 ### Fixed
+- An image with an unclear name could be given the wrong kind, and the same image could be used for two kinds.
+- A long hospital name was cut off under the account name.
 - A scan with missing series said that no model was connected. It now names the series that are missing.
 - A question about deleting names appeared after any click on the hospital page.
 - Scores out of 100 were shown the wrong way round in Arabic.

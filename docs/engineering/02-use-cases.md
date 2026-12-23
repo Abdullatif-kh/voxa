@@ -59,7 +59,7 @@ The person in the scan never signs in. They appear here because every use case t
 2. The browser reads them, removes personal details, and works out the kind of scan.
 3. The doctor checks the guess and presses **Read this scan**.
 4. The model answers. The doctor sees the scan and the opinion side by side.
-5. The doctor chooses *agree*, *partly* or *disagree*, and can write a note.
+5. The doctor chooses *agree*, *partly* or *disagree*, and the answer becomes the start of the report.
 
 **Other paths**
 
@@ -97,18 +97,20 @@ The person in the scan never signs in. They appear here because every use case t
 |---|---|
 | **Actor** | Doctor of the case |
 | **Goal** | A final report under the doctor's name |
-| **After** | The report and the whole case are locked |
+| **After** | The case is locked, and only a new signature changes the report |
 | **Covers** | FR-14, FR-15, FR-27 |
 
 **Main path**
 
-1. The doctor opens the report. A draft is already written from the opinion, the doctor's answer and the doctor's measurements.
+1. The doctor presses *agree*, *partly* or *disagree* beside the scan. The answer writes the report, with the opinion and the doctor's measurements in it.
 2. The doctor edits it by typing or by voice, and presses **Sign**.
 3. Voxa asks once more, then locks the case. The report can be printed or saved as PDF.
 
 **Other paths**
 
+- 1a. The doctor writes first, and answers the model later or not at all. Voxa asks before it replaces their words.
 - 2a. A `[blank]` from the draft is still in the text. Voxa points to it and does not sign.
+- 3a. The report has to change after signing. Its doctor presses **Edit the report** and signs again. The older version stays below the new one.
 
 ## UC-4: Follow a person over time
 

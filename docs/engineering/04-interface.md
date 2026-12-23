@@ -9,7 +9,9 @@
 5. **The same place every time.** Cases on the side, the scan in the middle, the opinion next to it.
 6. **Nothing is lost.** A new opinion never replaces an old one.
 7. **Choices are in sight.** A doctor presses the exam or the model, and never opens a list to find it.
-8. **The logo never changes.** Voxa is a brand, so it is written the same way in every language.
+8. **Everything is on the screen.** The scan, its controls, the opinion and the report fit together on a laptop, whatever its height.
+9. **Voxa asks only what it cannot find out.** Choices appear when it is not sure, or when the doctor wants to correct it.
+10. **The logo never changes.** Voxa is a brand, so it is written the same way in every language.
 
 ## The words we chose
 
@@ -35,15 +37,15 @@ flowchart TD
   case --> report[Print view]
   start --> people[People] --> file[Health file] --> case
   start --> hospital["Hospital: doctors, models, plan, activity"] --> doctor["One doctor's scans"]
-  start --> account["Account menu: settings, language, home page"]
+  start --> account["Account window: picture, name, language, password"]
   home --> plans[Payment] --> signup
   owner["Owner's page, on its own address"]
 ```
 
 | Screen | Goal | Main button | Requirements |
 |---|---|---|---|
-| New scan | Choose the person, then give Voxa their scan | Read this scan | FR-07, FR-08, FR-10, FR-21, FR-26, FR-36 |
-| Case | Compare your view with the model's, and write the report beside the scan | Write the report, then Sign | FR-09 to FR-15, FR-27, FR-30 to FR-33, FR-37 to FR-39 |
+| New scan | Choose the person, then give Voxa their scan | Read this scan | FR-07, FR-08, FR-10, FR-21, FR-26, FR-36, FR-40 |
+| Case | Answer the model. The answer becomes the report beside the scan | Sign the report | FR-09 to FR-15, FR-27, FR-30 to FR-33, FR-37 to FR-39 |
 | Print view | Print, or save as PDF | Print | FR-14 |
 | People | Find a file | Search | FR-22, FR-23 |
 | Health file | See the history | Open a scan | FR-23, FR-24, FR-28, FR-29 |
@@ -71,7 +73,8 @@ This table is the check that nothing was forgotten. The tests for each line are 
 | FR-10 to FR-13 | Case | `lib/cases.ts`, `pages/api/runs` |
 | FR-36 | New scan, Case | `lib/recommend.ts`, `client/choices.ts` |
 | FR-38 | Case | `client/reader.ts`, `client/reader.worker.ts`, `lib/reading.ts`, `lib/open-models.ts` |
-| FR-39 | New scan, Case | `client/series.ts`, `client/preview.ts` |
+| FR-39, FR-40 | New scan, Case | `client/series.ts`, `client/preview.ts`, `client/intake.ts`, `lib/sequence.ts` |
+| FR-41 | Every screen | `components/Settings.astro`, `pages/api/account` |
 | FR-14, FR-15, FR-27 | Case, Print view | `lib/summary.ts`, `pages/api/cases/[id]/report.ts` |
 | FR-16 | Side list, Case | `pages/api/cases/[id]/index.ts` |
 | FR-17, FR-18 | Hospital: models | `lib/models.ts`, `pages/api/models` |

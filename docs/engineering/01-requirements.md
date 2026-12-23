@@ -50,7 +50,9 @@ Priority: **M** must have, **S** should have.
 | FR-12 | A doctor can run the same scan again with another version, and compare the answers | M |
 | FR-13 | A doctor can agree, partly agree or disagree, and write their own reading | M |
 | FR-14 | Voxa drafts a report from the opinion. The doctor edits and signs it beside the scan, then prints it or saves it as PDF | M |
-| FR-15 | A signed report cannot be changed | M |
+| FR-15 | A signed report changes only when its own doctor signs a new version. Every signed version is kept | M |
+| FR-40 | Several images can be chosen at once, and Voxa finds the kind of each one. It asks only when the files do not say it | M |
+| FR-41 | A doctor can change their name, phone, picture, language and password in one window, over any page | S |
 | FR-37 | A doctor can write the note and the report by voice, in Arabic or English | S |
 | FR-16 | A doctor can find, rename and delete their past cases | M |
 | FR-30 | A doctor can open a full CT, MRI or X-ray study, not only the exams a model reads, and finish a report with no model at all | M |

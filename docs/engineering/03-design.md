@@ -118,6 +118,7 @@ erDiagram
   cases ||--o{ files : holds
   cases ||--o{ runs : asks
   cases ||--o| reports : ends_in
+  cases ||--o{ report_versions : keeps
   runs ||--o| opinions : answered_by
 
   patients {
@@ -145,6 +146,13 @@ erDiagram
   }
   reports {
     text case_id PK
+    text body
+    text signed_by
+    int signed_at
+  }
+  report_versions {
+    int id PK
+    text case_id FK
     text body
     text signed_by
     int signed_at
@@ -222,6 +230,7 @@ stateDiagram-v2
   Decided --> Reading: another version
   Decided --> Signed: file linked, report signed
   Answered --> Signed: file linked, report signed
+  Signed --> Signed: its doctor signs a new version
   Signed --> [*]: locked
 ```
 
@@ -268,7 +277,7 @@ A radiologist should not have to learn it. It behaves like the programs hospital
 | The name is in the file name | The file name is dropped, and the server makes its own |
 | A scan lands in the wrong file | The doctor sees "new" or "existing" before confirming, and signing needs a linked file |
 | Someone looks through health files | Each visit is in the activity log |
-| A signed report changes later | The database refuses it, not only the button |
+| A signed report changes later | Only its own doctor can, by signing again. The version before is kept, and the change is in the activity log |
 | The model is wrong | The opinion is never final. The doctor answers it, and both stay in the case |
 | The person asks to be forgotten | An admin deletes the file, its scans and results together |
 | Text burned into the picture itself | Voxa cannot see it. The upload screen asks the doctor to check |

@@ -21,11 +21,11 @@ Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measur
 
 <img src="docs/images/chest.webp" alt="A chest CT in three linked planes, with the nodules marked" width="100%">
 
-**An opinion, never a decision.** The model marks what it sees. One button hides the marks. The doctor agrees or disagrees, can ask another version, and the report follows the doctor's answer.
+**An opinion, never a decision.** The model marks what it sees. One button hides the marks. The doctor agrees or disagrees, and that answer writes the report. The doctor edits it and signs it.
 
 <img src="docs/images/brain.webp" alt="A brain MRI with a tumour marked by the model, and the opinion beside it" width="100%">
 
-| Mammogram: the model's score, with the radiologist's outline | Lower back MRI: discs graded by specialists |
+| Mammogram: the model's score, with the radiologist's outline | Lower back MRI: discs graded by doctors |
 |---|---|
 | <img src="docs/images/breast.webp" alt="Two mammogram views"> | <img src="docs/images/spine.webp" alt="A side view of the lower back"> |
 | **Report: drafted, edited, signed and locked** | **Hospital: doctors, models, plan and activity** |
@@ -167,7 +167,7 @@ Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fi
 
 ## Where the scans come from
 
-Every sample is a real, de-identified scan that was published for research. Brain and breast results were produced by the models above and saved. Chest and lower back were read by specialists.
+Every sample is a real, de-identified scan that was published for research. Brain and breast results were produced by the models above and saved. Chest and lower back were read by doctors.
 
 | Sample | Data set | Licence |
 |---|---|---|
