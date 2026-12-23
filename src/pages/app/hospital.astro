@@ -5,6 +5,7 @@ import App from '~/layouts/App.astro';
 import { unseal } from '~/lib/contact';
 import { all, one } from '~/lib/db';
 import { formatDate, formatNumber, localPath, translator } from '~/lib/i18n';
+import { OPEN_MODELS, READERS, addressOf, readerOf } from '~/lib/open-models';
 import { PLANS } from '~/lib/plans';
 import { TASKS, type Task } from '~/lib/tasks';
 
@@ -23,10 +24,15 @@ const members = tab === 'doctors' ? await all<{ id: string; name: string; email_
   `SELECT u.id, u.name, u.email_sealed, u.role, u.status, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
 const invites = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; expires_at: number }>('SELECT id, name, email_sealed, expires_at FROM invites WHERE hospital_id = ? AND expires_at > ? ORDER BY created_at DESC', user.hospitalId, Date.now()) : [];
 const models = tab === 'models' ? await all<{ id: string; name: string; version: string; task: Task; base_url: string; checked_at: number; variants: string }>('SELECT * FROM models WHERE hospital_id = ? ORDER BY created_at DESC', user.hospitalId) : [];
-// How often doctors agreed with each model they answered. "Partly" is counted on its own, not as agreement.
-const rates = tab === 'models' ? await all<{ name: string; n: number; agree: number; partly: number }>(
-  `SELECT r.model_name AS name, COUNT(*) AS n, SUM(o.verdict = 'agree') AS agree, SUM(o.verdict = 'partly') AS partly
-   FROM opinions o JOIN runs r ON r.id = o.run_id JOIN cases c ON c.id = r.case_id WHERE c.hospital_id = ? AND r.variant != 'reference' GROUP BY r.model_name ORDER BY n DESC`, user.hospitalId) : [];
+const ready = tab === 'models' ? READERS.filter((r) => !models.some((m) => m.base_url === addressOf(r))) : [];
+// How often each model was used, and how often doctors agreed with it. "Partly" is counted on its own, not as agreement.
+const stats = tab === 'models' ? await all<{ name: string; reads: number; n: number; agree: number; partly: number }>(
+  `SELECT r.model_name AS name, COUNT(*) AS reads, COUNT(o.run_id) AS n, IFNULL(SUM(o.verdict = 'agree'), 0) AS agree, IFNULL(SUM(o.verdict = 'partly'), 0) AS partly
+   FROM runs r JOIN cases c ON c.id = r.case_id LEFT JOIN opinions o ON o.run_id = r.id
+   WHERE c.hospital_id = ? AND r.variant != 'reference' AND r.status = 'done' GROUP BY r.model_name ORDER BY reads DESC, n DESC`, user.hospitalId) : [];
+const accepted = stats.filter((s) => s.agree > 0).sort((a, b) => b.agree / b.n - a.agree / a.n || b.n - a.n)[0];
+const reads = (n: number) => t(n === 1 ? '1 reading' : `${n} readings`, n === 1 ? 'قراءة واحدة' : n === 2 ? 'قراءتان' : n <= 10 ? `${n} قراءات` : `${n} قراءة`);
+const answers = (n: number) => t(n === 1 ? '1 answer' : `${n} answers`, n === 1 ? 'رد واحد' : n === 2 ? 'ردان' : n <= 10 ? `${n} ردود` : `${n} ردًا`);
 const usage = tab === 'plan' ? await one<{ scans: number; doctors: number }>(
   `SELECT (SELECT COUNT(*) FROM cases WHERE hospital_id = ?1 AND created_at >= ?2) AS scans, (SELECT COUNT(*) FROM users WHERE hospital_id = ?1 AND status != 'suspended') AS doctors`, user.hospitalId, month) : null;
 const activity = tab === 'activity' ? await all<{ user_name: string; action: string; target: string; created_at: number }>('SELECT user_name, action, target, created_at FROM activity WHERE hospital_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100', user.hospitalId) : [];
@@ -52,9 +58,10 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
       <ul class="mt-5 grid grid-cols-1 gap-2">
         {await Promise.all(members.map(async (m) => (
           <li class="row">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{(await unseal(m.email_sealed)) || t('Demo account', 'حساب تجريبي')}</bdi></span>
+            <a class="group min-w-0 flex-1 py-2" href={localPath(lang, `/app/hospital/doctors/${m.id}`)}><span class="block truncate font-medium group-hover:underline">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{(await unseal(m.email_sealed)) || t('Demo account', 'حساب تجريبي')}</bdi></a>
             <span class="text-sm max-sm:hidden">{m.status === 'suspended' ? t('Paused', 'موقوف') : m.role === 'admin' ? t('Admin', 'مدير') : t('Doctor', 'طبيب')}</span>
-            <span class="w-24 text-end text-sm text-muted max-sm:hidden">{t(`${m.scans} this month`, `${m.scans} هذا الشهر`)}</span>
+            <span class="w-32 text-end text-sm text-muted max-sm:hidden">{t(`${m.scans} this month`, `هذا الشهر: ${m.scans}`)}</span>
+            <a class="btn btn-small btn-quiet" href={localPath(lang, `/app/hospital/doctors/${m.id}`)}>{t('Scans', 'الأشعات')}</a>
             {m.id === user.id || m.status === 'pending' ? <span class="w-11"></span> : (
               <details class="menu relative"><summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t(`Options for ${m.name}`, `خيارات ${m.name}`)}><Icon name="more" /></summary>
                 <div class="pop">
@@ -99,25 +106,42 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
       {models.length > 0 && <ul class="mt-5 grid grid-cols-1 gap-2">
         {models.map((m) => (
           <li class="row">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name} <span class="font-normal text-muted">{m.version}</span></span><span class="block truncate text-sm text-muted">{t(TASKS[m.task].name)}، <bdi>{new URL(m.base_url).host}</bdi></span></span>
-            <span class="text-sm text-muted max-sm:hidden">{t(`Answered ${formatDate(lang, m.checked_at)}`, `آخر رد ${formatDate(lang, m.checked_at)}`)}</span>
-            <button type="button" class="btn btn-small btn-quiet" data-test={m.id}>{t('Test', 'اختبر')}</button>
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name} <span class="font-normal text-muted">{m.version}</span></span><span class="block truncate text-sm text-muted">{t(TASKS[m.task].name)}{t(', ', '، ')}{readerOf(m.base_url) ? t('runs on the doctor’s computer, free', 'يعمل على جهاز الطبيب مجانًا') : <bdi>{new URL(m.base_url).host}</bdi>}</span></span>
+            {!readerOf(m.base_url) && <><span class="text-sm text-muted max-sm:hidden">{t(`Answered ${formatDate(lang, m.checked_at)}`, `آخر رد ${formatDate(lang, m.checked_at)}`)}</span>
+            <button type="button" class="btn btn-small btn-quiet" data-test={m.id}>{t('Test', 'اختبر')}</button></>}
             <button type="button" class="grid size-11 place-items-center rounded-lg hover:bg-paper" data-drop={m.id} data-name={m.name} aria-label={t(`Remove ${m.name}`, `أزل ${m.name}`)} data-tip={t('Remove', 'إزالة')}><Icon name="trash" /></button>
           </li>
         ))}
       </ul>}
       {!models.length && <p class="mt-5 rounded-2xl bg-paper px-6 py-10 text-center text-muted">{t('No model is connected. Doctors can still open scans, measure them and write reports.', 'لا يوجد نموذج مرتبط. يستطيع الأطباء فتح الأشعات وقياسها وكتابة التقارير بدونه.')}</p>}
-      {rates.length > 0 && (
+      {ready.length > 0 && (
         <div class="mt-10">
-          <h2 class="text-2xl">{t('Do doctors agree with it?', 'هل يوافقه الأطباء؟')}</h2>
-          <ul class="mt-4 grid gap-5">
-            {rates.map((r) => (
+          <h2 class="text-2xl">{t('Free and ready to add', 'جاهزة ومجانية')}</h2>
+          <p class="mt-1 text-muted">{t('They run on the doctor’s computer, so they need no server.', 'تعمل على جهاز الطبيب، فلا تحتاج سيرفرًا.')}</p>
+          <ul class="mt-4 grid gap-2">{ready.map((r) => (
+            <li class="row"><span class="min-w-0 flex-1"><span class="block truncate font-medium"><bdi>{OPEN_MODELS[r].name}</bdi></span><span class="block text-sm text-muted">{t(TASKS[OPEN_MODELS[r].task].name)}</span></span><button type="button" class="btn btn-small btn-quiet" data-reader={r}>{t('Add', 'أضفه')}</button></li>
+          ))}</ul>
+        </div>
+      )}
+      {stats.length > 0 && (
+        <div class="mt-12">
+          <h2 class="text-2xl">{t('How are they doing?', 'أداء النماذج')}</h2>
+          <dl class="mt-4 grid gap-6 rounded-2xl bg-paper p-6 sm:grid-cols-2">
+            <div><dt class="text-muted">{t('Used most', 'الأكثر استخدامًا')}</dt><dd class="mt-1"><span class="block text-2xl font-medium"><bdi>{stats[0]!.name}</bdi></span>{reads(stats[0]!.reads)}</dd></div>
+            <div><dt class="text-muted">{t('Doctors agree with it most', 'الأكثر قبولًا عند الأطباء')}</dt><dd class="mt-1">{accepted
+              ? <><span class="block text-2xl font-medium"><bdi>{accepted.name}</bdi></span>{t(`Agreed ${accepted.agree} of ${accepted.n}`, `وافقوه في ${accepted.agree} من ${accepted.n}`)}</>
+              : <span class="block text-2xl font-medium">{t('Not known yet', 'لم يتضح بعد')}</span>}</dd></div>
+          </dl>
+          <ul class="mt-8 grid gap-7">
+            {stats.map((r) => (
               <li>
-                <p class="flex justify-between gap-4"><span class="font-medium">{r.name}</span><span class="text-muted">{r.n === 1 ? t('1 answer', 'رد واحد') : t(`${r.n} answers`, `${r.n} ردود`)}</span></p>
-                <div class="mt-2 flex h-4 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
-                  {r.agree > 0 && <span class="bg-beam" style={`flex:${r.agree}`}></span>}{r.partly > 0 && <span class="bg-film" style={`flex:${r.partly}`}></span>}{r.n - r.agree - r.partly > 0 && <span class="bg-ink-3" style={`flex:${r.n - r.agree - r.partly}`}></span>}
-                </div>
-                <p class="mt-2 flex flex-wrap gap-x-5 text-sm"><span><i class="key bg-beam"></i>{t('Agree', 'موافق')} {percent(r.agree, r.n)}%</span><span><i class="key bg-film"></i>{t('Partly', 'جزئيًا')} {percent(r.partly, r.n)}%</span><span><i class="key bg-ink-3"></i>{t('Disagree', 'غير موافق')} {percent(r.n - r.agree - r.partly, r.n)}%</span></p>
+                <p class="flex flex-wrap justify-between gap-x-4"><bdi class="text-lg font-medium">{r.name}</bdi><span class="text-muted">{reads(r.reads)}{t(', ', '، ')}{r.n ? answers(r.n) : t('no answers yet', 'بدون ردود بعد')}</span></p>
+                {r.n > 0 && <>
+                  <div class="mt-2 flex h-4 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
+                    {r.agree > 0 && <span class="bg-beam" style={`flex:${r.agree}`}></span>}{r.partly > 0 && <span class="bg-film" style={`flex:${r.partly}`}></span>}{r.n - r.agree - r.partly > 0 && <span class="bg-ink-3" style={`flex:${r.n - r.agree - r.partly}`}></span>}
+                  </div>
+                  <p class="mt-2 flex flex-wrap gap-x-5"><span><i class="key bg-beam"></i>{t('Agree', 'موافق')} {r.agree}</span><span><i class="key bg-film"></i>{t('Partly', 'جزئيًا')} {r.partly}</span><span><i class="key bg-ink-3"></i>{t('Disagree', 'غير موافق')} {r.n - r.agree - r.partly}</span></p>
+                </>}
               </li>
             ))}
           </ul>
@@ -185,7 +209,6 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
   .row { display: flex; align-items: center; gap: 1rem; min-block-size: 4.5rem; border-radius: 0.75rem; padding: 0.5rem 0.5rem 0.5rem 1.25rem; box-shadow: inset 0 0 0 1.5px var(--color-line); }
   .row:dir(rtl) { padding: 0.5rem 1.25rem 0.5rem 0.5rem; }
   .key { display: inline-block; inline-size: 0.8rem; block-size: 0.8rem; margin-inline-end: 0.4rem; border-radius: 2px; }
-  .menu > summary { list-style: none; }
   .pop { position: absolute; inset-inline-end: 0; inset-block-start: 3rem; z-index: 20; display: grid; inline-size: 14rem; border-radius: 0.75rem; padding: 0.4rem; background: #fff; box-shadow: 0 0 0 1.5px var(--color-line), 0 16px 40px rgb(11 18 32 / 0.16); }
   .pop button { min-block-size: 2.75rem; border-radius: 0.5rem; padding-inline: 0.75rem; text-align: start; }
   .pop button:hover { background: var(--color-paper); }
@@ -195,7 +218,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
   import { api, busy, t, toast } from '~/client/dom';
   import { wire } from '~/client/forms';
 
-  const dialog = document.querySelector<HTMLDialogElement>('dialog.dialog');
+  const dialog = document.querySelector<HTMLDialogElement>('#invite, #connect');
   document.getElementById('open')?.addEventListener('click', () => dialog?.showModal());
   dialog?.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
   dialog?.querySelector('[data-done]')?.addEventListener('click', () => location.reload());
@@ -223,6 +246,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
     return api('PUT', '/api/hospital', { filesBy });
   });
   each('test', async (_, id) => { await api('POST', `/api/models/${id}`); toast(t('The model answered.', 'النموذج رد.')); return false; });
+  each('reader', (_, reader) => api('POST', '/api/models', { reader }));
   each('drop', async (b, id) => {
     if (!(await confirmDialog(t(`Remove ${b.dataset.name}?`, `إزالة ${b.dataset.name}؟`), t('Doctors can no longer ask it. Its earlier opinions stay in the scans.', 'لن يستطيع الأطباء سؤاله، وتبقى آراؤه السابقة في الأشعات.'), t('Remove', 'أزل')))) return false;
     return api('DELETE', `/api/models/${id}`);

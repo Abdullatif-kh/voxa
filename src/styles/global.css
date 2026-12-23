@@ -80,6 +80,11 @@
   .dot { @apply size-3.5 shrink-0; box-shadow: 0 0 0 1px rgb(11 18 32 / 0.25); }
   .grow { flex: 1; }
 
+  .menu > summary { list-style: none; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu-list { @apply grid rounded-xl bg-white p-1.5; box-shadow: 0 0 0 1.5px var(--color-line), 0 16px 40px rgb(11 18 32 / 0.18); }
+  .menu-item { @apply flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-start; }
+  .menu-item:hover { @apply bg-paper; }
   .side-link { @apply flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5; }
   .side-link:hover { background: #e3edf9; }
   .side-link.is-on { background: #d8e7fa; font-weight: 500; }
@@ -107,33 +112,38 @@
   .opinion-row.is-level strong { @apply w-16; direction: ltr; }
   .meter { @apply mt-4 h-3 overflow-hidden rounded-sm; background: var(--rule); }
   .meter span { display: block; block-size: 100%; background: var(--color-signal); }
+  .meter.is-progress span { @apply bg-beam; transition: inline-size 0.4s; }
   .more { @apply mt-4 text-sm; }
   .more summary { @apply flex min-h-11 items-center font-medium; color: var(--press); }
   .more p { @apply py-1.5; color: var(--quiet); }
 
-  /* The model list: one button, and the choices behind it. */
   .person-row { @apply flex min-h-16 w-full items-center gap-4 rounded-xl px-4 py-2 text-start transition-colors; box-shadow: inset 0 0 0 1.5px var(--color-line); }
   .person-row:hover { @apply bg-paper; }
-  .model-menu { @apply relative min-w-0; }
-  .model-button { @apply flex min-h-12 max-w-full items-center gap-2 rounded-lg px-3 font-medium transition-colors; }
-  .field .model-button { @apply min-h-13 w-full justify-between rounded-lg bg-white px-4; box-shadow: inset 0 0 0 1.5px #8fb2dd; }
-  .field .model-button svg { margin-inline-start: auto; }
-  .field .model-list { inset-inline: 0; width: auto; }
-  .field .model-button:hover,
-  .model-button:hover, .model-button[aria-expanded='true'] { @apply bg-paper; }
-  .model-list { @apply absolute end-0 top-full z-30 mt-2 grid w-[min(26rem,calc(100vw-3rem))] gap-1 overflow-y-auto rounded-2xl bg-white p-2; box-shadow: 0 0 0 1.5px var(--color-line), 0 18px 44px rgb(11 18 32 / 0.2); }
-  .model-menu.opens-up .model-list { top: auto; bottom: 100%; margin-block: 0 0.5rem; }
-  .model-row { @apply flex min-h-14 w-full items-center gap-4 rounded-xl px-3.5 py-2.5 text-start; }
-  .model-row:hover:not(:disabled), .model-row[aria-pressed='true'] { @apply bg-paper; }
-  .model-row:disabled { color: var(--color-muted); }
-  .model-row .model-check { visibility: hidden; }
-  .model-row[aria-pressed='true'] .model-check { visibility: visible; }
+  /* Choices that are all in sight. */
+  .choices { @apply flex flex-wrap gap-2; }
+  .choice { @apply inline-flex min-h-12 items-center gap-2 rounded-xl px-4 py-2 text-start font-medium transition-colors; line-height: 1.35; box-shadow: inset 0 0 0 1.5px #b9cbe2; }
+  .choice:hover:not([aria-disabled='true']) { @apply bg-paper; }
+  .choice[aria-pressed='true'] { @apply bg-ink text-white; box-shadow: none; }
+  .choice[aria-pressed='true']:hover { @apply bg-ink; }
+  .choice[aria-disabled='true'] { @apply text-muted; background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-line); cursor: help; }
+  .choice-note { @apply mt-3 rounded-lg bg-paper px-4 py-3 text-sm; white-space: pre-line; }
+  @media (hover: hover) { .choice-note.is-touch-only { display: none; } }
   .model-badge { @apply rounded-md bg-film px-2 py-0.5 text-sm font-medium text-ink; line-height: 1.5; }
-  .model-why { @apply mt-1 block text-sm; }
-  .model-why.is-recommended { @apply text-beam; }
-  .model-why.is-careful { color: #a5380c; }
 
-  .viewer { @apply relative flex flex-col overflow-hidden rounded-2xl bg-ink text-white; }
+  /* The images of a scan before they are sent. */
+  .series { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
+  .series-card { @apply grid content-start gap-3; }
+  .series-card .choices { @apply gap-1.5; }
+  .series-card .choice { @apply min-h-11 rounded-lg px-3 py-1 text-sm; }
+  .series-frame { @apply relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-black; }
+  .series-picture { inline-size: min(100%, 100% * var(--shape, 1)); block-size: auto; max-block-size: 100%; aspect-ratio: var(--shape, auto); touch-action: pan-y; }
+  img.series-picture { inline-size: 100%; block-size: 100%; object-fit: contain; }
+  .series-remove { @apply absolute end-1.5 top-1.5 grid size-11 place-items-center rounded-lg text-white; background: rgb(11 18 32 / 0.72); }
+  .series-remove:hover { @apply bg-ink-3; }
+  .series-empty { @apply grid aspect-square content-center justify-items-center gap-1.5 rounded-xl bg-paper p-3 text-center; border: 2px dashed #8fb2dd; }
+  .series-empty:hover { @apply bg-film; }
+
+  .viewer { container: viewer / inline-size; @apply relative flex flex-col overflow-hidden rounded-2xl bg-ink text-white; }
   .viewer-stage { @apply relative min-h-0 flex-1 bg-black; }
   .viewer canvas { @apply absolute inset-0 size-full; }
   .viewer-canvas { outline: none !important; }
@@ -143,7 +153,8 @@
   .viewer-tab:hover, .viewer-icon:hover { @apply bg-ink-2 text-white; }
   .viewer-tab[aria-pressed='true'], .viewer-icon[aria-pressed='true'] { @apply bg-ink-3 text-white; }
   .viewer-bar { @apply flex min-h-14 items-center gap-1 px-2 max-sm:flex-wrap max-sm:py-1; }
-  @media (width < 40rem) { .viewer-bar > [data-id='series']:not(:empty) { flex: 1 0 100% !important; order: 2; } }
+  /* A narrow viewer gives the series their own line, so none of them is hidden. */
+  @container viewer (width < 46rem) { .viewer-bar { flex-wrap: wrap; } .viewer-bar > [data-id='series']:not(:empty) { flex: 1 0 100% !important; order: 2; } }
   .viewer.is-solid .viewer-tools > :not([data-id='full']) { display: none; }
   .viewer-marks, .viewer-preset { @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-mist transition-colors; }
   .viewer-marks { @apply me-1; box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
@@ -166,7 +177,7 @@
   .tip { position: fixed; inset: 0 auto auto 0; z-index: 95; inline-size: max-content; max-inline-size: 17rem; pointer-events: none; border-radius: 0.625rem; padding: 0.6rem 0.8rem; background: #fff; color: var(--color-ink); box-shadow: 0 0 0 1.5px var(--color-line), 0 12px 30px rgb(11 18 32 / 0.28); }
   .tip-name { @apply flex items-center justify-between gap-4 font-medium; line-height: 1.4; }
   .tip-name kbd { color: var(--color-muted); box-shadow: inset 0 0 0 1.5px #b9cbe2; }
-  .tip-text { @apply mt-0.5 text-sm text-muted; line-height: 1.45; }
+  .tip-text { @apply mt-1 text-sm text-muted; line-height: 1.5; white-space: pre-line; }
   .viewer-full { position: fixed !important; inset: 0; z-index: 80; border-radius: 0 !important; block-size: 100dvh !important; aspect-ratio: auto !important; }
   .slices.is-off .slices-control { visibility: hidden; }
   .range { appearance: none; background: transparent; block-size: 2.75rem; inline-size: 100%; cursor: pointer; direction: ltr; }
@@ -183,4 +194,5 @@
 @media print { .no-print { display: none !important; } }
 
 .dialog { inline-size: min(28rem, calc(100vw - 2rem)); margin: auto; border-radius: 1.25rem; padding: 1.5rem; background: #fff; color: var(--color-ink); }
+.dialog-wide { inline-size: min(48rem, calc(100vw - 2rem)); }
 .dialog::backdrop { background: rgb(11 18 32 / 0.55); }

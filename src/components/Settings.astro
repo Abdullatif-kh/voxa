@@ -1,0 +1,57 @@
+---
+import Field from './Field.astro';
+import { translator } from '~/lib/i18n';
+/** The person's own details, in a window over the page they are on. */
+const user = Astro.locals.user!;
+const t = translator(Astro.locals.lang);
+---
+<dialog id="settings" class="dialog" aria-label={t('Account settings', 'إعدادات الحساب')}>
+  <h2 class="text-2xl">{t('Account settings', 'إعدادات الحساب')}</h2>
+  <form id="settings-me" data-send="/api/account" data-method="PATCH" class="mt-5 grid gap-5">
+    <Field label={t('Name', 'الاسم')} name="name" value={user.name} minlength="2" autocomplete="name" />
+    <Field label={t('Phone', 'رقم الجوال')} name="phone" type="tel" required={false} autocomplete="tel" />
+    {!user.isDemo && <p class="text-muted">{t('You sign in with', 'تسجّل الدخول بالبريد')} <bdi id="settings-email"></bdi></p>}
+    <p class="error" role="alert" hidden></p>
+    <div class="flex gap-3"><button class="btn btn-main flex-1">{t('Save', 'حفظ')}</button><button type="button" class="btn btn-quiet" data-close>{t('Close', 'إغلاق')}</button></div>
+  </form>
+  {!user.isDemo && (
+    <details class="mt-5 border-t-[1.5px] border-line pt-2">
+      <summary class="flex min-h-12 items-center font-medium text-beam">{t('Change password', 'غيّر كلمة المرور')}</summary>
+      <form id="settings-password" data-send="/api/account" data-method="PUT" class="mt-3 grid gap-5">
+        <Field label={t('Current password', 'كلمة المرور الحالية')} name="current" type="password" autocomplete="current-password" />
+        <Field label={t('New password', 'كلمة المرور الجديدة')} name="password" type="password" minlength="10" autocomplete="new-password" hint={t('At least 10 characters. Other devices are signed out.', '10 أحرف على الأقل. وستخرج الأجهزة الأخرى.')} />
+        <p class="error" role="alert" hidden></p>
+        <button class="btn btn-main">{t('Change it', 'غيّرها')}</button>
+      </form>
+    </details>
+  )}
+</dialog>
+<script>
+  import { api, busy, local, t, toast } from '~/client/dom';
+  import { wire } from '~/client/forms';
+
+  const dialog = document.getElementById('settings') as HTMLDialogElement;
+  const me = document.getElementById('settings-me') as HTMLFormElement;
+  const menus = () => document.querySelectorAll<HTMLDetailsElement>('details.menu[open]');
+  document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', async () => {
+    menus().forEach((m) => (m.open = false));
+    dialog.showModal();
+    // The contact details are read only when they are asked for.
+    const { email, phone } = await api<{ email: string; phone: string }>('GET', '/api/account').catch(() => ({ email: '', phone: '' }));
+    const box = me.elements.namedItem('phone') as HTMLInputElement;
+    if (!box.value) box.value = phone;
+    const mail = document.getElementById('settings-email');
+    if (mail) mail.textContent = email;
+  }));
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  wire(me, () => location.reload());
+  const password = document.getElementById('settings-password') as HTMLFormElement | null;
+  if (password) wire(password, () => { password.reset(); dialog.close(); toast(t('Password changed', 'تغيّرت كلمة المرور')); });
+  document.querySelectorAll<HTMLButtonElement>('[data-sign-out]').forEach((b) => b.addEventListener('click', () => void busy(b, async () => { await api('POST', '/api/auth/signout'); location.href = local('/'); })));
+  // The same page in the other language keeps the part that was open.
+  document.querySelectorAll<HTMLAnchorElement>('[data-language]').forEach((a) => a.addEventListener('click', () => { a.hash = location.hash; }));
+  // A menu closes when the person presses anywhere else, or Escape.
+  document.addEventListener('pointerdown', (e) => menus().forEach((m) => { if (!m.contains(e.target as Node)) m.open = false; }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menus().forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); }); });
+</script>

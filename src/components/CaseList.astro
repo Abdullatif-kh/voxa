@@ -6,14 +6,21 @@ interface Props { cases: CaseLine[]; show: 'patient' | 'doctor' }
 const { cases, show } = Astro.props;
 const { lang } = Astro.locals;
 const t = translator(lang);
-const state = (c: CaseLine) => (c.signed_at ? t('Signed', 'موقّعة') : c.verdict ? t('Answered', 'تم الرد') : t('To read', 'تنتظر القراءة'));
+const state = (c: CaseLine) => (c.signed_at ? t('Signed', 'موقّعة') : c.verdict ? t('Doctor answered', 'أبدى الطبيب رأيه') : t('Waiting for the doctor', 'بانتظار رأي الطبيب'));
+// What the model found, until the doctor says it is wrong.
+const found = (c: CaseLine) => (c.verdict === 'disagree' ? t('The doctor did not agree with the model', 'لم يوافق الطبيب على رأي النموذج') : c.finding ? t(JSON.parse(c.finding) as [string, string]) : t('No opinion yet', 'لا يوجد رأي بعد'));
+const who = (c: CaseLine) => (show === 'doctor' ? c.doctor : c.person || c.code || t('No health file yet', 'بدون ملف صحي'));
 ---
 <ul class="grid gap-2">
   {cases.map((c) => (
     <li><a href={localPath(lang, `/app/cases/${c.id}`)} class="line flex items-center gap-4 rounded-xl p-2.5 pe-5">
-      <img src={`/images/exam-${TASKS[c.task].sample ?? c.task}.webp`} width="56" height="56" alt="" class="size-14 rounded-lg object-cover" loading="lazy" />
-      <span class="min-w-0 flex-1"><span class="block truncate font-medium">{t(titleOf(c.task, c.title))}</span><span class="block truncate text-sm text-muted">{show === 'doctor' ? c.doctor : c.code ? <bdi>{c.person || c.code}</bdi> : t('No health file yet', 'بدون ملف صحي')}</span></span>
-      <span class="shrink-0 text-end text-sm"><span class:list={['block font-medium', !c.signed_at && !c.verdict && 'text-beam']}>{state(c)}</span><span class="block text-muted">{formatDate(lang, c.created_at)}</span></span>
+      <img src={`/images/exam-${TASKS[c.task].sample ?? c.task}.webp`} width="64" height="64" alt="" class="size-16 shrink-0 self-start rounded-lg object-cover" loading="lazy" />
+      <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-baseline gap-x-2"><bdi class="font-medium">{show === 'doctor' ? t(titleOf(c.task, c.title, c.body)) : who(c)}</bdi><bdi class="text-sm text-muted">{show === 'doctor' ? who(c) : t(titleOf(c.task, c.title, c.body))}</bdi></span>
+        <span class="mt-0.5 block sm:truncate">{found(c)}</span>
+        <span class:list={['mt-0.5 block text-sm sm:hidden', c.signed_at || c.verdict ? 'text-muted' : 'font-medium text-beam']}>{state(c)}</span>
+      </span>
+      <span class="shrink-0 text-end text-sm max-sm:hidden"><span class:list={['block font-medium', !c.signed_at && !c.verdict && 'text-beam']}>{state(c)}</span><span class="block text-muted">{formatDate(lang, c.created_at)}</span></span>
     </a></li>
   ))}
 </ul>

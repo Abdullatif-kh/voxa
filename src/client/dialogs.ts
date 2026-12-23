@@ -1,9 +1,9 @@
 import { el, t } from './dom';
 
 /** Opens a small window and waits for the answer. Resolves to null when the person closes it. */
-export function open<T>(build: (done: (value: T | null) => void) => Node[]): Promise<T | null> {
+export function open<T>(build: (done: (value: T | null) => void) => Node[], look = 'dialog'): Promise<T | null> {
   return new Promise((resolve) => {
-    const dialog = el('dialog', { class: 'dialog' });
+    const dialog = el('dialog', { class: look });
     const done = (value: T | null) => {
       dialog.close();
       dialog.remove();

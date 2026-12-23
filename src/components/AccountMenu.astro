@@ -1,0 +1,26 @@
+---
+import Icon from './Icon.astro';
+import { localPath, translator } from '~/lib/i18n';
+/** Settings, language, the home page and signing out, behind the person's name. */
+interface Props { compact?: boolean }
+const { compact } = Astro.props;
+const { lang, path } = Astro.locals;
+const user = Astro.locals.user!;
+const t = translator(lang);
+const other = (lang === 'ar' ? path : localPath('ar', path)) + Astro.url.search;
+const letter = user.name.replace(/^(dr\.?|د\.?)\s*/i, '').charAt(0).toUpperCase();
+---
+<details class:list={['menu relative', compact ? '' : 'mt-3']}>
+  <summary class:list={[compact ? 'grid size-11 place-items-center rounded-lg hover:bg-paper' : 'side-link']} aria-label={compact ? t('Your account', 'حسابك') : undefined}>
+    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-film font-medium">{letter}</span>
+    {!compact && <span class="min-w-0 flex-1"><span class="block truncate leading-5">{user.name}</span><span class="block truncate text-sm leading-5 text-muted">{user.hospitalName}</span></span>}
+    {!compact && <Icon name="more" size={20} class="text-muted" />}
+  </summary>
+  <div class:list={['menu-list absolute z-50', compact ? 'end-0 top-12 w-64' : 'inset-x-0 bottom-full mb-2']}>
+    {compact && <p class="border-b-[1.5px] border-line px-3 pt-1.5 pb-3"><span class="block truncate font-medium">{user.name}</span><span class="block truncate text-sm text-muted">{user.hospitalName}</span></p>}
+    <button type="button" class="menu-item" data-settings><Icon name="user" size={20} />{t('Account settings', 'إعدادات الحساب')}</button>
+    <a class="menu-item" href={other} lang={lang === 'ar' ? 'en' : 'ar'} data-language><Icon name="globe" size={20} />{lang === 'ar' ? 'English' : 'العربية'}</a>
+    <a class="menu-item" href={localPath(lang, '/')}><Icon name="home" size={20} />{t('Voxa’s home page', 'الصفحة الرئيسية')}</a>
+    <button type="button" class="menu-item" data-sign-out><Icon name="exit" size={20} />{t('Sign out', 'تسجيل الخروج')}</button>
+  </div>
+</details>

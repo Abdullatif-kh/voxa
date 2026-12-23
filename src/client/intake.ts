@@ -15,6 +15,7 @@ export interface Item {
 export interface Intake {
   task: Task;
   items: Item[];
+  found: Found[]; // everything that was read, so more files can be added later
   left: number; // images that found no place
   words: string; // what the files call the scan. It stays on this computer
   body?: Body;
@@ -38,7 +39,7 @@ interface Slice {
   read: () => Promise<Values>;
 }
 type Values = Uint8Array | Int8Array | Int16Array | Uint16Array;
-interface Found {
+export interface Found {
   kind: 'volume' | 'picture';
   modality: string; // CT, MR, MG… or empty when the file does not say
   words: string; // file name and series description, used only to guess
@@ -161,19 +162,23 @@ export function guessRole(task: Task, words: string): string | null {
   return null;
 }
 
-/** Gives every image its place. Anything unclear takes the next free one, and the doctor can change it. */
-export function sort(found: Found[], task = guessTask(found)): Intake {
+/** Gives every image its place. What the doctor chose comes first, then what the file says. Anything unclear takes the next
+ *  free place, and the doctor can change it. `used` are places that already hold an image. */
+export function sort(found: Found[], task = guessTask(found), chosen = new Map<Blob, string>(), used: string[] = []): Intake {
   const kind = TASKS[task].volume ? 'volume' : 'picture';
   const fits = found.filter((f) => f.kind === kind).sort((a, b) => b.slices - a.slices);
-  const free = Object.keys(TASKS[task].roles);
+  const free = Object.keys(TASKS[task].roles).filter((role) => !used.includes(role));
   const take = (role: string | null) => {
     const at = role ? free.indexOf(role) : -1;
     return at >= 0 ? free.splice(at, 1)[0]! : null;
   };
-  const first = fits.map((f) => take(guessRole(task, f.words)));
+  const mine = fits.map((f) => take(chosen.get(f.blob) ?? null));
+  const first = fits.map((f, i) => mine[i] ?? take(guessRole(task, f.words)));
   const all = fits.map((f, i) => ({ role: first[i] ?? free.shift() ?? '', blob: f.blob, label: f.label, gaps: f.gaps }));
   const words = found.map((f) => f.words).join(' ');
-  return { task, items: all.filter((i) => i.role), left: all.filter((i) => !i.role).length, words, body: bodyOf(task, words), slice: fits[0]?.step, people: 0 };
+  const order = Object.keys(TASKS[task].roles);
+  const items = all.filter((i) => i.role).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+  return { task, found, items, left: all.filter((i) => !i.role).length, words, body: bodyOf(task, words), slice: fits[0]?.step, people: 0 };
 }
 
 async function pack(bytes: Uint8Array<ArrayBuffer>, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {

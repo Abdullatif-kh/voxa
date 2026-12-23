@@ -4,24 +4,29 @@ import Viewer from '~/components/Viewer.astro';
 import Voice from '~/components/Voice.astro';
 import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
-import { all } from '~/lib/db';
+import { all, one } from '~/lib/db';
 import { formatDate, localPath, translator } from '~/lib/i18n';
 import { versionOf } from '~/lib/labels';
 import { offersOf } from '~/lib/models';
 import { recommend, type Choice } from '~/lib/recommend';
-import { RECORDED, titleOf } from '~/lib/tasks';
+import { readerOf } from '~/lib/open-models';
+import { RECORDED, TASKS, titleOf } from '~/lib/tasks';
 
 const { lang } = Astro.locals;
 const t = translator(lang);
 const user = Astro.locals.user!;
 const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
 if (!item) return Astro.rewrite('/404');
-const title = t(titleOf(item.task, item.title));
-const [runs, files, offers] = await Promise.all([
+const title = t(titleOf(item.task, item.title, item.body));
+const [runs, stored, offers, report] = await Promise.all([
   getRuns(item.id),
   all<{ id: string; role: string; name: string }>('SELECT id, role, name FROM files WHERE case_id = ?', item.id),
   offersOf(user.hospitalId),
+  one<{ body: string; signed_by: string | null }>('SELECT body, signed_by FROM reports WHERE case_id = ?', item.id),
 ]);
+// A model's marks follow the first image, so the order never depends on which file was sent first.
+const places = Object.keys(TASKS[item.task].roles);
+const files = stored.sort((a, b) => places.indexOf(a.role) - places.indexOf(b.role));
 const mine = item.doctor_id === user.id;
 const open = mine && !item.signed_at;
 const recorded = item.sample ? RECORDED[item.task] : undefined;
@@ -30,25 +35,24 @@ const choices: Choice[] = recorded
   : recommend(offers.filter((m) => m.task === item.task), { task: item.task, roles: files.map((f) => f.role), body: item.body || undefined, slice: item.slice_mm ?? undefined });
 const p = (to: string) => localPath(lang, to);
 const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? versionOf(r.variant_name)) : t(versionOf(r.variant_name)));
-const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, choices, runs: runs.map((r) => ({ id: r.id, value: `${r.source === 'recorded' ? 'recorded' : r.model_id}|${r.variant}`, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : [r.model_name, choices.find((c) => c.value === `${r.model_id}|${r.variant}`)?.version === '' ? '' : nameOf(r)].filter(Boolean).join(t(', ', '، ')) })) };
+const wanted = TASKS[item.task].sorted ? places.filter((role) => offers.some((m) => m.task === item.task && m.required.includes(role))) : [];
+const data = { id: item.id, task: item.task, title, wanted, file: item.patient_code ? { id: item.patient_id, code: item.patient_code, name: item.patient_name ?? '' } : null, report: report?.body ?? '', sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, choices, runs: runs.map((r) => ({ id: r.id, value: `${r.source === 'recorded' ? 'recorded' : r.model_id}|${r.variant}`, status: r.status, error: r.error, reader: readerOf(r.address), verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : [r.model_name, choices.find((c) => c.value === `${r.model_id}|${r.variant}`)?.version === '' ? '' : nameOf(r)].filter(Boolean).join(t(', ', '، ')) })) };
 ---
 <App title={title} active="cases" caseId={item.id} wide>
   <a href={p('/app/cases')} class="-mt-2 inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Scans', 'الأشعات')}</a>
-  <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
-    <div class="min-w-0">
+  <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+    <div id="viewer-box" class="min-w-0">
       <div class="flex min-h-14 items-center gap-2 pb-3 sm:gap-3">
         <h1 id="title" class="min-w-0 flex-1 truncate text-xl sm:text-2xl">{title}</h1>
         {!mine && <span class="max-w-32 truncate text-sm text-muted sm:max-w-none">{item.doctor_name}</span>}
-        {open
-          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name" class="max-w-40 truncate">{item.patient_name || item.patient_code || t('Choose the health file', 'اختر الملف الصحي')}</bdi></button>
-          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)}><Icon name="people" size={20} /><bdi class="max-w-40 truncate">{item.patient_name || item.patient_code}</bdi></a>}
+        {item.patient_id && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)} data-tip={t('Open the health file', 'افتح الملف الصحي')}><Icon name="file" size={20} /><bdi class="max-w-40 truncate">{item.patient_name || item.patient_code}</bdi></a>}
         {open && (
           <details class="menu relative shrink-0">
             <summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('More', 'المزيد')}><Icon name="more" /></summary>
-            <div class="absolute end-0 top-12 z-30 grid w-56 rounded-xl bg-white p-1.5 shadow-[0_0_0_1.5px_var(--color-line),0_16px_40px_rgb(11_18_32/0.16)]">
-              {item.patient_id && <a class="menu-item" href={p(`/app/people/${item.patient_id}`)}>{t('Open health file', 'افتح الملف الصحي')}</a>}
-              <button type="button" class="menu-item" id="rename">{t('Rename', 'غيّر الاسم')}</button>
-              <button type="button" class="menu-item text-[#a52a0c]" id="remove">{t('Delete scan', 'احذف الأشعة')}</button>
+            <div class="menu-list absolute end-0 top-12 z-30 w-72">
+              <button type="button" class="menu-item" id="rename">{t('Rename this scan', 'غيّر اسم الأشعة')}</button>
+              <button type="button" class="menu-item" id="move">{t('This scan belongs to someone else', 'الأشعة لشخص آخر')}</button>
+              <button type="button" class="menu-item text-[#a52a0c]" id="remove">{t('Delete this scan', 'احذف الأشعة')}</button>
             </div>
           </details>
         )}
@@ -56,24 +60,23 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
       <Viewer id="viewer" class="h-[min(66svh,36rem)] xl:h-[calc(100dvh-11.25rem)] xl:min-h-[34rem]" />
     </div>
 
-    <section class="flex flex-col xl:max-h-[calc(100dvh-6.25rem)] xl:overflow-y-auto" aria-label={t('Opinion', 'الرأي')}>
-      <div id="pager" class="flex min-h-14 items-center gap-1 pb-3" hidden>
-        <p id="model-name" class="min-w-0 flex-1 truncate text-sm text-muted"></p>
-        <div id="pages" class="flex items-center" hidden>
-          <button type="button" id="before" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Earlier opinion', 'الرأي السابق')}><Icon name="next" class="rotate-180" /></button>
-          <span id="page" class="min-w-10 text-center text-sm tabular-nums" dir="ltr"></span>
-          <button type="button" id="after" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Later opinion', 'الرأي التالي')}><Icon name="next" /></button>
-        </div>
+    <section class="flex min-w-0 flex-col xl:h-[calc(100dvh-6.25rem)] xl:min-h-[38rem]" aria-label={t('Opinion and report', 'الرأي والتقرير')}>
+      <div class="tabs mb-3 flex min-h-11 gap-1 rounded-xl bg-paper p-1" role="group">
+        <button type="button" class="segment" data-side="opinion" aria-pressed="true">{t('Opinion', 'الرأي')}</button>
+        <button type="button" class="segment" data-side="report" aria-pressed="false">{t('Report', 'التقرير')}{item.signed_at && <Icon name="lock" size={16} class="ms-1.5 inline-block align-[-2px]" />}</button>
       </div>
-      <div class="card flex flex-1 flex-col">
-        <div id="opinion" class="opinion" aria-live="polite"></div>
 
-        {open && choices.length > (runs.length ? 1 : 0) && (
-          <div id="again" class="mt-5 flex items-center gap-2 rounded-xl bg-paper p-1.5">
-            <div id="model" class="flex-1"></div>
-            <button id="ask" type="button" class="btn btn-small btn-ink shrink-0">{runs.length ? t('Ask', 'اسأله') : t('Read the scan', 'اقرأ الأشعة')}</button>
+      <div id="side-opinion" class="card flex min-h-0 flex-1 flex-col xl:overflow-y-auto">
+        <div id="pager" class="mb-3 flex min-h-11 items-center gap-1" hidden>
+          <p id="model-name" class="min-w-0 flex-1 truncate text-sm text-muted"></p>
+          <div id="pages" class="flex items-center" hidden>
+            <button type="button" id="before" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Earlier opinion', 'الرأي السابق')}><Icon name="next" class="rotate-180" /></button>
+            <span id="page" class="min-w-10 text-center text-sm tabular-nums" dir="ltr"></span>
+            <button type="button" id="after" class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('Later opinion', 'الرأي التالي')}><Icon name="next" /></button>
           </div>
-        )}
+        </div>
+        <div id="opinion" class="opinion" aria-live="polite"></div>
+        {open && data.wanted.length > 0 && <button type="button" id="add" class="btn btn-quiet mt-4 w-full" hidden><Icon name="plus" size={20} />{t('Add the missing images', 'أضف الصور الناقصة')}</button>}
 
         <div id="answer" class="mt-6" hidden>
           <h2 class="text-xl">{open ? t('What do you think?', 'ما رأيك؟') : t('The doctor’s answer', 'رد الطبيب')}</h2>
@@ -85,41 +88,84 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
           <label id="note-field" class="field mt-3" hidden={!open}><span>{t('Your reading', 'قراءتك')}</span><textarea id="note" class="input min-h-28" maxlength="4000" placeholder={t('Write what you see', 'اكتب ما تراه')} readonly={!open}></textarea></label>
           {open && <Voice id="voice" class="mt-2" />}
         </div>
-        {(open || item.signed_at) && <a id="report" href={p(`/app/cases/${item.id}/report`)} class="btn btn-main mt-6 w-full">{item.signed_at ? t('Open the signed report', 'افتح التقرير الموقّع') : t('Write the report', 'اكتب التقرير')}</a>}
-        {item.signed_at && <p class="mt-3 flex items-center gap-2 text-sm text-muted"><Icon name="lock" size={18} />{t(`Signed ${formatDate(lang, item.signed_at)}`, `وُقّع في ${formatDate(lang, item.signed_at)}`)}</p>}
+
+        {open && choices.length > (runs.length ? 1 : 0) && (
+          <div id="again" class="mt-6 border-t-[1.5px] border-line pt-5">
+            <h2 id="again-title" class="mb-3 text-xl">{runs.length ? t('Ask another model', 'اسأل نموذجًا آخر') : t('Model', 'النموذج')}</h2>
+            <div id="model"></div>
+            <button id="ask" type="button" class="btn btn-ink mt-3 w-full">{runs.length ? t('Ask', 'اسأله') : t('Read the scan', 'اقرأ الأشعة')}</button>
+          </div>
+        )}
+        {open && <div class="mt-auto pt-6"><button type="button" id="write" class="btn btn-main w-full">{t('Write the report', 'اكتب التقرير')}</button></div>}
+      </div>
+
+      <div id="side-report" class="card flex min-h-0 flex-1 flex-col p-4 sm:p-5" hidden>
+        {open ? (
+          <>
+            <Voice id="report-voice" class="mb-3" />
+            <textarea id="body" class="input min-h-72 flex-1 resize-none leading-relaxed" maxlength="20000" aria-label={t('Report text', 'نص التقرير')}></textarea>
+            <div class="mt-3 flex items-center gap-3">
+              <button id="sign" type="button" class="btn btn-main flex-1">{t('Sign the report', 'وقّع التقرير')}</button>
+              <a class="btn btn-quiet px-4" id="print" href={p(`/app/cases/${item.id}/report`)} aria-label={t('Print view', 'نسخة الطباعة')} data-tip={t('Print view', 'نسخة الطباعة')}><Icon name="print" /></a>
+            </div>
+            <p id="saved" class="mt-2 min-h-6 text-sm text-muted" aria-live="polite"></p>
+          </>
+        ) : report ? (
+          <>
+            <div class="min-h-0 flex-1 overflow-y-auto whitespace-pre-line">{report.body}</div>
+            {item.signed_at && <p class="mt-4 flex items-center gap-2 border-t-[1.5px] border-line pt-4 text-sm"><Icon name="lock" size={18} />{t(`Signed by ${report.signed_by}, ${formatDate(lang, item.signed_at)}`, `وقّعه ${report.signed_by}، ${formatDate(lang, item.signed_at)}`)}</p>}
+            <a class="btn btn-quiet mt-4 w-full" href={p(`/app/cases/${item.id}/report`)}><Icon name="print" />{t('Print or save as PDF', 'اطبع أو احفظ PDF')}</a>
+          </>
+        ) : <p class="text-muted">{t('No report was written yet.', 'لم يُكتب تقرير بعد.')}</p>}
       </div>
     </section>
   </div>
   <script type="application/json" id="data" set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />
 </App>
 <style>
-  .menu > summary { list-style: none; }
-  .menu-item { display: flex; min-block-size: 2.75rem; align-items: center; border-radius: 0.5rem; padding-inline: 0.75rem; text-align: start; }
-  .menu-item:hover { background: var(--color-paper); }
+  /* On a small screen the scan stays in view while the report is written below it. */
+  @media (width < 80rem) {
+    #case:global(.is-writing) #viewer-box { position: sticky; inset-block-start: 0; z-index: 20; background: #fff; padding-block-end: 0.5rem; }
+    #case:global(.is-writing) :global(#viewer) { block-size: min(42svh, 24rem); }
+  }
+  /* On a phone only the picture and its slider stay, so there is room to write. */
+  @media (width < 40rem) {
+    #case:global(.is-writing) #viewer-box > :first-child, #case:global(.is-writing) :global([data-id='layouts']) { display: none; }
+    #case:global(.is-writing) #viewer-box { padding-block-start: 0.5rem; }
+  }
 </style>
 <script>
+  import { ModelPicker } from '~/client/choices';
   import { ask, confirmDialog } from '~/client/dialogs';
   import { api, busy, el, local, t, toast } from '~/client/dom';
-  import { ModelMenu } from '~/client/model-menu';
   import { showOpinion } from '~/client/opinion';
-  import { askPatient, labelOfFile, type PatientFile } from '~/client/people';
+  import { askPatient, type PatientFile } from '~/client/people';
+  import { canRead, onThisDevice, readHere } from '~/client/reader';
+  import { addSeries } from '~/client/series';
   import { sampleStudy, uploadedStudy } from '~/client/study';
   import type { Mark } from '~/client/marks';
   import { Viewer } from '~/client/viewer';
   import { voice } from '~/client/voice';
   import type { ModelResult } from '~/lib/contract';
+  import type { Reader } from '~/lib/open-models';
+  import { versionOf } from '~/lib/labels';
+  import { listed } from '~/lib/i18n';
+  import { draftReport } from '~/lib/summary';
   import type { Choice } from '~/lib/recommend';
-  import type { Task } from '~/lib/tasks';
+  import { TASKS, type Task } from '~/lib/tasks';
 
-  interface Run { id: string; value: string; status: 'running' | 'done' | 'failed'; error: string | null; verdict: string | null; note: string; model: string }
+  interface Run { id: string; value: string; reader?: Reader; status: 'running' | 'done' | 'failed'; error: string | null; verdict: string | null; note: string; model: string }
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; sample: boolean; marks: Mark[]; open: boolean; choices: Choice[]; files: { id: string; role: string; name: string }[]; runs: Run[] };
+  const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; title: string; wanted: string[]; file: PatientFile | null; report: string; sample: boolean; marks: Mark[]; open: boolean; choices: Choice[]; files: { id: string; role: string; name: string }[]; runs: Run[] };
+  data.choices = onThisDevice(data.choices);
+  let marks = data.marks;
   let saveMarks = 0;
   const viewer = new Viewer(get('viewer'), data.task, {
     keys: true, // this page is about the scan, so its shortcuts always work
-    onMarks: data.open ? (marks) => { clearTimeout(saveMarks); saveMarks = window.setTimeout(() => void api('PATCH', `/api/cases/${data.id}`, { marks }).catch((e: Error) => toast(e.message)), 500); } : undefined,
+    onMarks: data.open ? (now) => { marks = now; clearTimeout(saveMarks); saveMarks = window.setTimeout(() => void api('PATCH', `/api/cases/${data.id}`, { marks }).catch((e: Error) => toast(e.message)), 500); } : undefined,
   });
-  const opened = (async () => viewer.open(data.sample ? await sampleStudy(data.task) : uploadedStudy(data.files), data.marks))();
+  const study = (async () => (data.sample ? sampleStudy(data.task) : uploadedStudy(data.files)))();
+  const opened = study.then((s) => viewer.open(s, data.marks));
   const results = new Map<string, Promise<ModelResult>>();
   const note = get<HTMLTextAreaElement>('note');
   const host = get('opinion');
@@ -129,6 +175,9 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
   const message = (title: string, text: string) => host.replaceChildren(el('h2', { class: 'opinion-title' }, title), el('p', { class: 'opinion-text' }, text));
   const REASONS: Record<string, string> = {
     unreachable: t('The model server did not answer. It may be asleep.', 'سيرفر النموذج لم يرد. ربما يكون متوقفًا.'),
+    different_sizes: t('The four series do not have the same size. The model needs scans that are aligned with each other.', 'السلاسل الأربع ليست بنفس الحجم. النموذج يحتاج أشعات متطابقة مع بعضها.'),
+    download: t('The model did not download. Check your connection, then ask it again.', 'لم يُحمَّل النموذج. تأكد من الاتصال ثم اسأله مرة أخرى.'),
+    browser: t('This browser could not run the model. Close other programs and ask it again, or use a stronger computer.', 'لم يستطع المتصفح تشغيل النموذج. أغلق البرامج الأخرى واسأله مرة أخرى، أو استخدم جهازًا أقوى.'),
     bad_answer: t('The model sent an answer Voxa does not understand.', 'أرسل النموذج إجابة لا يفهمها فوكسا.'),
   };
 
@@ -138,14 +187,25 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     get('pager').hidden = !run;
     get('answer').hidden = true; // until there is something to answer
     offer();
-    if (!run) return data.choices.some((c) => c.state !== 'no')
-      ? message(t('No opinion yet', 'لا يوجد رأي بعد'), t('Choose a model, or read the scan yourself and write the report.', 'اختر نموذجًا، أو اقرأ الأشعة بنفسك واكتب التقرير.'))
-      : message(t('Your reading', 'قراءتك'), t('View and measure the scan, then write the report. No AI model is connected for this exam.', 'اعرض الأشعة وقِس عليها ثم اكتب التقرير. لا يوجد نموذج مرتبط لهذا الفحص.'));
+    const missing = data.wanted.filter((role) => !data.files.some((f) => f.role === role));
+    const add = document.getElementById('add');
+    if (add) add.hidden = data.sample || !missing.length;
+    if (!run) {
+      if (data.choices.some((c) => c.state !== 'no')) return message(t('No opinion yet', 'لا يوجد رأي بعد'), t('Choose a model, or read the scan yourself and write the report.', 'اختر نموذجًا، أو اقرأ الأشعة بنفسك واكتب التقرير.'));
+      if (missing.length && data.open && !data.sample) {
+        const names = missing.map((role) => TASKS[data.task].roles[role]!);
+        return message(t('Some images are missing', 'تنقص الأشعة صور'), t(`The model also needs ${listed(names.map((n) => n[0]), 'en')}. You can add them now, or read the scan yourself.`, `النموذج يحتاج أيضًا ${listed(names.map((n) => n[1]), 'ar')}. أضفها الآن، أو اقرأ الأشعة بنفسك.`));
+      }
+      return data.choices.length
+        ? message(t('Your reading', 'قراءتك'), t('No model fits this scan. The reason is on each model below.', 'لا يوجد نموذج يناسب هذه الأشعة. السبب مكتوب على كل نموذج بالأسفل.'))
+        : message(t('Your reading', 'قراءتك'), t('View and measure the scan, then write the report. No model is connected for this exam.', 'اعرض الأشعة وقِس عليها ثم اكتب التقرير. لا يوجد نموذج مرتبط لهذا الفحص.'));
+    }
     get('model-name').textContent = run.model;
     get('pages').hidden = data.runs.length < 2;
     get('page').textContent = `${index + 1} / ${data.runs.length}`;
     get<HTMLButtonElement>('before').disabled = index === 0;
     get<HTMLButtonElement>('after').disabled = index === data.runs.length - 1;
+    if (run.status === 'running' && run.reader && data.open) return read(run, run.reader);
     if (run.status === 'running') {
       message(t('Reading the scan…', 'جارٍ قراءة الأشعة…'), t('This can take a few minutes. You can leave this page.', 'قد يستغرق دقائق. يمكنك مغادرة الصفحة.'));
       await opened;
@@ -170,17 +230,59 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     if (mine === turn) await viewer.setResult(result);
   }
 
+  /** Runs an open model on this computer. Opening the page again starts it over, so nothing is lost. */
+  let reading = '';
+  async function read(run: Run, reader: Reader): Promise<void> {
+    if (!canRead(reader)) return message(t('Open this scan on a computer', 'افتح هذه الأشعة على كمبيوتر'), t('This model runs inside the browser, and this device has too little memory for it.', 'هذا النموذج يعمل داخل المتصفح، وذاكرة هذا الجهاز لا تكفيه.'));
+    const mine = turn;
+    const bar = el('span', { style: 'inline-size:0%' });
+    const say = el('p', { class: 'opinion-text', 'aria-live': 'off' }, t('Opening the images…', 'جارٍ فتح الصور…'));
+    const draw = () => { if (mine === turn) host.replaceChildren(el('h2', { class: 'opinion-title' }, t('Reading the scan…', 'جارٍ قراءة الأشعة…')), say, el('div', { class: 'meter is-progress' }, bar), el('p', { class: 'opinion-text text-sm' }, t('The model runs on your computer. Keep this page open.', 'النموذج يعمل على جهازك. اترك هذه الصفحة مفتوحة.'))); };
+    draw();
+    await opened;
+    if (mine === turn) await viewer.setResult(null);
+    if (reading) return;
+    reading = run.id;
+    const variant = run.value.split('|')[1]!;
+    const started = performance.now();
+    const answer = await readHere(reader, variant, await study, (step, part) => {
+      bar.style.inlineSize = `${Math.round(step === 'load' ? part * 25 : 25 + part * 75)}%`;
+      say.textContent = step === 'load' ? t('Getting the model ready…', 'جارٍ تجهيز النموذج…') : reader === 'brain' ? (variant === 'careful' ? t('Looking for the tumour from eight directions…', 'يبحث عن الورم من ثمانية اتجاهات…') : t('Looking for the tumour…', 'يبحث عن الورم…')) : t('Looking for 18 findings…', 'يبحث عن 18 علامة…');
+    }).then((result) => ({ status: 'done' as const, result }), (error: Error) => {
+      console.error(error);
+      return { status: 'failed' as const, error: ['different_sizes', 'download', 'missing_files'].includes(error.message) ? error.message : 'browser' };
+    });
+    console.info(`Read in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+    reading = '';
+    try {
+      await api('PUT', `/api/runs/${run.id}/result`, answer);
+      run.status = answer.status;
+      if (answer.status === 'failed') run.error = answer.error;
+      else results.set(run.id, Promise.resolve(answer.result));
+    } catch (error) {
+      toast((error as Error).message);
+      return;
+    }
+    if (data.runs[index] === run) await show();
+    free();
+  }
+
   /** Offers the best model that was not asked yet. */
-  const menu = document.getElementById('model') && new ModelMenu(get('model'), () => free());
+  const menu = document.getElementById('model') && new ModelPicker(get('model'), () => free());
   const free = () => {
-    const open = data.runs.some((r) => r.status !== 'failed' && r.value === menu?.value);
-    get<HTMLButtonElement>('ask').disabled = !menu?.value || open || data.runs.some((r) => r.status === 'running');
+    if (!menu) return;
+    const open = data.runs.some((r) => r.status !== 'failed' && r.value === menu.value);
+    get('ask').hidden = !data.choices.some((c) => c.state !== 'no');
+    get<HTMLButtonElement>('ask').disabled = !menu.value || open || data.runs.some((r) => r.status === 'running');
   };
   function offer(): void {
     if (!menu) return;
     const done = data.runs.filter((r) => r.status !== 'failed').map((r) => r.value);
-    const left = data.choices.filter((c) => c.state !== 'no' && !done.includes(c.value));
-    menu.set(data.choices, (left.find((c) => c.state === 'recommended') ?? left[0] ?? data.choices[0]!).value, done);
+    const left = data.choices.filter((c) => !done.includes(c.value));
+    const open = left.filter((c) => c.state !== 'no');
+    // Once a model has answered, only the ones that can still answer are offered.
+    get('again').hidden = data.runs.length > 0 && !open.length;
+    menu.set(data.runs.length ? open : left, (open.find((c) => c.state === 'recommended') ?? open[0])?.value ?? '');
     free();
   }
 
@@ -233,12 +335,7 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     timer = window.setTimeout(saveNote, 900);
   });
   note.addEventListener('blur', saveNote);
-  document.getElementById('report')?.addEventListener('click', (e) => {
-    if (!unsaved) return;
-    e.preventDefault();
-    void saveNote().then(() => (location.href = (e.currentTarget as HTMLAnchorElement | null)?.href ?? local(`/app/cases/${data.id}/report`)));
-  });
-  addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
+  addEventListener('beforeunload', (e) => { if (unsaved || unwritten) e.preventDefault(); });
 
   const turnPage = async (by: number) => { await saveNote(); index += by; void show(); };
   get('before').addEventListener('click', () => void turnPage(-1));
@@ -252,21 +349,93 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
       const choice = data.choices.find((c) => c.value === value)!;
       const { id } = await api<{ id: string }>('POST', `/api/cases/${data.id}/runs`, { model, variant });
       const now = await api<{ status: Run['status']; error: string | null }>('GET', `/api/runs/${id}`);
-      data.runs.push({ id, value, verdict: null, note: '', model: [choice.name, choice.version].filter(Boolean).join(t(', ', '، ')), ...now });
+      data.runs.push({ id, value, reader: choice.reader, verdict: null, note: '', model: [choice.name, t(versionOf(choice.version))].filter(Boolean).join(t(', ', '، ')), ...now });
       index = data.runs.length - 1;
       asking.textContent = t('Ask', 'اسأله');
-      await show();
+      get('again-title').textContent = t('Ask another model', 'اسأل نموذجًا آخر');
+      void show(); // a model in the browser takes a while, and the button must not wait for it
   }).then(() => free()));
 
-  document.getElementById('patient')?.addEventListener('click', async () => {
-    const file = await askPatient(async (patient) => (await api<{ patient: PatientFile }>('PATCH', `/api/cases/${data.id}`, { patient })).patient);
-    if (file) get('patient-name').textContent = labelOfFile(file);
+  document.getElementById('add')?.addEventListener('click', () => {
+    addSeries(data.id, data.task, data.files.map((f) => f.role), data.wanted).then((added) => { if (added) location.reload(); }, () => toast(t('Voxa could not read this file.', 'لم يستطع فوكسا قراءة هذا الملف.')));
   });
+
+  /* The report is written beside the scan. */
+  const body = document.getElementById('body') as HTMLTextAreaElement | null;
+  const saved = document.getElementById('saved');
+  let unwritten = false;
+  let later = 0;
+  let touched = Boolean(data.report); // once the doctor writes, the draft never changes by itself
+  const PLANE: Record<string, [string, string]> = { axial: ['axial', 'محوري'], coronal: ['coronal', 'إكليلي'], sagittal: ['sagittal', 'سهمي'] };
+  async function draft(): Promise<void> {
+    if (!body || touched) return;
+    const run = [...data.runs].reverse().find((r) => r.status === 'done' && r.verdict) ?? data.runs.findLast((r) => r.status === 'done');
+    if (run && !results.has(run.id)) results.set(run.id, api<ModelResult>('GET', `/api/runs/${run.id}/result`));
+    const result = run ? await results.get(run.id)!.catch(() => null) : null;
+    const { roles, volume } = TASKS[data.task];
+    if (touched) return;
+    body.value = draftReport({ task: data.task, title: data.title, result, verdict: (run?.verdict ?? null) as 'agree' | null, note: run?.note ?? '', marks: marks.filter((m) => m.text).map((m) => ({ text: m.text, where: [t(roles[m.series] ?? [m.series, m.series]), ...(volume ? [t(...PLANE[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })) }, t);
+  }
+  const keep = async () => {
+    clearTimeout(later);
+    if (!body || !unwritten || !body.value.trim()) return;
+    unwritten = false;
+    try {
+      await api('PUT', `/api/cases/${data.id}/report`, { body: body.value });
+      saved!.textContent = t('Saved', 'تم الحفظ');
+    } catch (error) {
+      unwritten = true;
+      saved!.textContent = (error as Error).message;
+    }
+  };
+  if (body) {
+    body.value = data.report;
+    voice(get('report-voice'), body);
+    body.addEventListener('input', () => { touched = unwritten = true; saved!.textContent = ''; clearTimeout(later); later = window.setTimeout(keep, 900); });
+    body.addEventListener('blur', keep);
+    // The print view shows what is written now, so it is saved first.
+    get('print').addEventListener('click', (e) => { e.preventDefault(); touched = unwritten = true; void keep().then(() => { if (!unwritten) location.href = (get<HTMLAnchorElement>('print')).href; }); });
+    const sign = get<HTMLButtonElement>('sign');
+    sign.addEventListener('click', () => void busy(sign, async () => {
+      const at = body.value.search(/\[[^\]]+\]/);
+      if (at >= 0) {
+        toast(t('Finish the parts in [brackets] first.', 'أكمل الأجزاء التي بين [قوسين] أولًا.'));
+        body.focus();
+        return body.setSelectionRange(at, body.value.indexOf(']', at) + 1);
+      }
+      if (!data.file && !(await move())) return;
+      if (!(await confirmDialog(t('Sign this report?', 'توقيع هذا التقرير؟'), t(`It goes into file ${data.file!.code}. After signing, nothing can be changed.`, `سيُحفظ في الملف ${data.file!.code}. بعد التوقيع لا يمكن تغيير أي شيء.`), t('Sign', 'وقّع')))) return;
+      await saveNote();
+      clearTimeout(later);
+      await api('PUT', `/api/cases/${data.id}/report`, { body: body.value, sign: true });
+      unwritten = false;
+      location.reload();
+    }));
+  }
+  async function side(name: string): Promise<void> {
+    get('side-opinion').hidden = name === 'report';
+    get('side-report').hidden = name !== 'report';
+    get('case').classList.toggle('is-writing', name === 'report');
+    document.querySelectorAll<HTMLElement>('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === name)));
+    history.replaceState(null, '', name === 'report' ? '#report' : location.pathname);
+    // The page answers at once, and the draft is filled in as soon as the opinion is here.
+    if (name === 'report') { await saveNote(); await draft(); } else await keep();
+  }
+  document.querySelectorAll<HTMLElement>('[data-side]').forEach((b) => b.addEventListener('click', () => void side(b.dataset.side!)));
+  document.getElementById('write')?.addEventListener('click', () => void side('report'));
+  if (location.hash === '#report' || (!data.open && data.report)) void side('report');
+
+  async function move(): Promise<boolean> {
+    const file = await askPatient(async (patient) => (await api<{ patient: PatientFile }>('PATCH', `/api/cases/${data.id}`, { patient })).patient);
+    if (file) data.file = file;
+    return Boolean(file);
+  }
+  document.getElementById('move')?.addEventListener('click', async () => { if (await move()) location.reload(); });
   document.getElementById('rename')?.addEventListener('click', async () => {
     const title = await ask(t('Name of this scan', 'اسم هذه الأشعة'), get('title').textContent!, 120);
     if (!title) return;
     await api('PATCH', `/api/cases/${data.id}`, { title });
-    get('title').textContent = title;
+    get('title').textContent = data.title = title;
   });
   document.getElementById('remove')?.addEventListener('click', async () => {
     if (!(await confirmDialog(t('Delete this scan?', 'حذف هذه الأشعة؟'), t('The scan, its opinions and its report are deleted for good.', 'ستُحذف الأشعة وآراؤها وتقريرها نهائيًا.'), t('Delete', 'احذف')))) return;
