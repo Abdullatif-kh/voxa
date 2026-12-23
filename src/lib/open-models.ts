@@ -10,8 +10,8 @@ export const OPEN_MODELS: Record<Reader, HealthInfo & { file: string; megabytes:
     name: 'BraTS SegResNet', version: '0.5.4', task: 'brain_mri', body: ['head'],
     roles: ['t1c', 't1', 't2', 'flair'], required: ['t1c', 't1', 't2', 'flair'],
     variants: [
-      { id: 'fast', name: 'Fast', description: 'Reads the scan once.' },
-      { id: 'careful', name: 'Careful', description: 'Reads the scan eight times, mirrored, and averages the answers.' },
+      { id: 'fast', name: 'Read once', description: 'Reads the scan once. The fastest.' },
+      { id: 'careful', name: 'Read 8 times', description: 'Reads the scan 8 times, mirrored, and takes the average. Slower.' },
     ],
     file: '/models/brats-segresnet-0.5.4.onnx', megabytes: 9,
   },

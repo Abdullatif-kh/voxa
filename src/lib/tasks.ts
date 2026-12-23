@@ -95,31 +95,31 @@ export interface Recorded {
 export const RECORDED: Partial<Record<Task, Recorded>> = {
   brain_mri: {
     model: 'BraTS SegResNet',
-    why: ['As close to the specialists here as the careful version, and faster.', 'قريب من رسم المختصين هنا مثل النسخة المتأنية، وأسرع منها.'],
+    why: ['As close to the doctors’ drawing here as reading 8 times, and faster.', 'قريب من رسم الأطباء هنا مثل قراءة 8 مرات، وأسرع.'],
     variants: [
-      { id: 'fast', name: ['Fast', 'سريع'], description: ['Reads the scan once', 'يقرأ الأشعة مرة واحدة'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
-      { id: 'careful', name: ['Careful', 'متأنٍ'], description: ['Reads it eight times and averages the answers', 'يقرؤها ثماني مرات ويأخذ المتوسط'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
-      { id: 'reference', name: ['Specialists', 'المختصون'], description: ['Drawn by hand by the specialists who published the scan', 'رسمها يدويًا المختصون الذين نشروا الأشعة'], finding: ['Possible tumour, 7.0 cm, front left of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية اليسرى من الدماغ'] },
+      { id: 'fast', name: ['Read once', 'قراءة واحدة'], description: ['The model reads the scan once. The fastest.', 'النموذج يقرأ الأشعة مرة واحدة، وهذا الأسرع.'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
+      { id: 'careful', name: ['Read 8 times', '8 قراءات'], description: ['The model reads the scan 8 times and takes the average. Slower.', 'النموذج يقرأ الأشعة 8 مرات وياخذ المتوسط، وهذا أبطأ.'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
+      { id: 'reference', name: ['Drawn by doctors', 'رسم الأطباء'], description: ['Drawn by hand by the doctors who published the scan', 'رسمها بأيديهم الأطباء اللي نشروا الأشعة'], finding: ['Possible tumour, 7.0 cm, front left of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية اليسرى من الدماغ'] },
     ],
   },
   ct: {
     model: 'Expert reading',
     variants: [
-      { id: 'reference', name: ['LIDC', 'LIDC'], description: ['Read by four radiologists, each on their own', 'قرأها أربعة أطباء أشعة، كل واحد بمفرده'], finding: ['3 nodules in the lungs, the largest is 24 mm', '3 عقيدات في الرئة، أكبرها 24 مم'] },
+      { id: 'reference', name: ['LIDC', 'LIDC'], description: ['Read by four radiologists, each on their own', 'قرأها أربعة أطباء أشعة، كل واحد لحاله'], finding: ['3 nodules in the lungs, the largest is 24 mm', '3 عقيدات في الرئة، أكبرها 24 مم'] },
     ],
   },
   mammogram: {
     model: 'Mammoscreen',
-    why: ['Its makers built it to read with the three networks together.', 'صمّمه مطوّروه ليقرأ بالشبكات الثلاث معًا.'],
+    why: ['Its makers built it to read with the three networks together.', 'مطوروه صمموه يقرأ 3 مرات بثلاث شبكات.'],
     variants: [
-      { id: 'ensemble', name: ['Full', 'كامل'], description: ['Three networks read each image', 'ثلاث شبكات تقرأ كل صورة'], finding: ['Suspicious, 62 of 100', 'اشتباه في الثدي، 62 من 100'] },
-      { id: 'single', name: ['Quick', 'سريع'], description: ['One network reads each image', 'شبكة واحدة تقرأ كل صورة'], finding: ['Suspicious, 74 of 100', 'اشتباه في الثدي، 74 من 100'] },
+      { id: 'ensemble', name: ['Read 3 times', '3 قراءات'], description: ['Three networks read each image, then the average is taken', 'ثلاث شبكات تقرأ كل صورة وناخذ المتوسط'], finding: ['Suspicious, 62 of 100', 'اشتباه في الثدي، 62 من 100'] },
+      { id: 'single', name: ['Read once', 'قراءة واحدة'], description: ['One network reads each image. Faster.', 'شبكة واحدة تقرأ كل صورة، وهذا أسرع'], finding: ['Suspicious, 74 of 100', 'اشتباه في الثدي، 74 من 100'] },
     ],
   },
   lumbar_mri: {
     model: 'Expert reading',
     variants: [
-      { id: 'reference', name: ['SPIDER', 'SPIDER'], description: ['Graded by the specialists who published the scan', 'تقييم المختصين الذين نشروا الأشعة'], finding: ['Changes in the discs \u2066L5/S1\u2069, \u2066L4/L5\u2069, \u2066L3/L4\u2069, \u2066L2/L3\u2069', 'تغيّرات في الأقراص \u2066L5/S1\u2069، \u2066L4/L5\u2069، \u2066L3/L4\u2069، \u2066L2/L3\u2069'] },
+      { id: 'reference', name: ['SPIDER', 'SPIDER'], description: ['Graded by the doctors who published the scan', 'تقييم الأطباء اللي نشروا الأشعة'], finding: ['Changes in the discs \u2066L5/S1\u2069, \u2066L4/L5\u2069, \u2066L3/L4\u2069, \u2066L2/L3\u2069', 'تغيرات في الأقراص \u2066L5/S1\u2069، \u2066L4/L5\u2069، \u2066L3/L4\u2069، \u2066L2/L3\u2069'] },
     ],
   },
 };

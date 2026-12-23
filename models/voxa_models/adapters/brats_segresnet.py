@@ -62,8 +62,8 @@ class BratsSegResNet(Adapter):
     body = ["head"]
     roles = required = ["t1c", "t1", "t2", "flair"]
     variants = [
-        Variant(id="fast", name="Fast", description="Reads the scan once."),
-        Variant(id="careful", name="Careful", description="Reads the scan eight times, mirrored, and averages the answers."),
+        Variant(id="fast", name="Read once", description="Reads the scan once. The fastest."),
+        Variant(id="careful", name="Read 8 times", description="Reads the scan 8 times, mirrored, and takes the average. Slower."),
     ]
 
     def __init__(self, weights: Path | None = None) -> None:

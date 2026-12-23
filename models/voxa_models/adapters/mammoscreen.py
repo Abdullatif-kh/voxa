@@ -95,8 +95,8 @@ class Mammoscreen(Adapter):
     body = ["breast"]
     roles = ["cc", "mlo"]
     variants = [
-        Variant(id="ensemble", name="Full", description="Three networks read each view, then their answers are averaged."),
-        Variant(id="single", name="Quick", description="One network reads each view. About three times faster."),
+        Variant(id="ensemble", name="Read 3 times", description="Three networks read each view, then their answers are averaged."),
+        Variant(id="single", name="Read once", description="One network reads each view. About three times faster."),
     ]
 
     def __init__(self, folder: Path | None = None) -> None:
