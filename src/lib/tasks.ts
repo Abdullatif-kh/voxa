@@ -50,13 +50,15 @@ export const isTask = (value: string): value is Task => value in TASKS;
 
 export interface Recorded {
   model: string;
-  variants: { id: string; name: Text; description: Text }[];
+  variants: { id: string; name: Text; description: Text }[]; // the first one is recommended
+  why?: Text;
 }
 
 /** Results that were really produced once, on the open samples, and saved with the site. */
 export const RECORDED: Partial<Record<Task, Recorded>> = {
   brain_mri: {
     model: 'BraTS SegResNet',
+    why: ['As close to the specialists here as the careful version, and faster.', 'قريب من رسم المختصين هنا مثل النسخة المتأنية، وأسرع منها.'],
     variants: [
       { id: 'fast', name: ['Fast', 'سريع'], description: ['Reads the scan once', 'يقرأ الأشعة مرة واحدة'] },
       { id: 'careful', name: ['Careful', 'متأنٍ'], description: ['Reads it eight times and averages the answers', 'يقرؤها ثماني مرات ويأخذ المتوسط'] },
@@ -71,6 +73,7 @@ export const RECORDED: Partial<Record<Task, Recorded>> = {
   },
   mammogram: {
     model: 'Mammoscreen',
+    why: ['Its makers built it to read with the three networks together.', 'صمّمه مطوّروه ليقرأ بالشبكات الثلاث معًا.'],
     variants: [
       { id: 'ensemble', name: ['Full', 'كامل'], description: ['Three networks read each image', 'ثلاث شبكات تقرأ كل صورة'] },
       { id: 'single', name: ['Quick', 'سريع'], description: ['One network reads each image', 'شبكة واحدة تقرأ كل صورة'] },

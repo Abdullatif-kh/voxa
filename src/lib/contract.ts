@@ -1,5 +1,6 @@
 /** The Voxa Model API, version 1. The Python side of it is models/voxa_models/contract.py. */
 import { z } from 'zod';
+import { BODY_IDS } from './recommend';
 import { TASK_IDS } from './tasks';
 
 const task = z.enum(TASK_IDS);
@@ -13,6 +14,9 @@ export const Health = z.object({
   required: z.array(short).max(8),
   variants: z.array(z.object({ id: short, name: short, description: z.string().max(200) })).min(1).max(8),
   device: z.string().max(40).optional(),
+  // What the model was made for. Voxa uses it to recommend the right model.
+  body: z.array(z.enum(BODY_IDS)).max(8).nullish(),
+  max_slice_mm: z.number().positive().max(50).nullish(),
 });
 
 const Mask = z.object({

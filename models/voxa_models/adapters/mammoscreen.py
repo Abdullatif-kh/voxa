@@ -92,6 +92,7 @@ class Mammoscreen(Adapter):
     name = "Mammoscreen"
     version = "1.0"
     task = "mammogram"
+    body = ["breast"]
     roles = ["cc", "mlo"]
     variants = [
         Variant(id="ensemble", name="Full", description="Three networks read each view, then their answers are averaged."),

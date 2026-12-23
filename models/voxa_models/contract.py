@@ -9,6 +9,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
+Body = Literal["head", "neck", "chest", "breast", "abdomen", "pelvis", "spine", "limb"]
 Task = Literal["brain_mri", "ct", "mammogram", "lumbar_mri", "mri", "xray"]
 
 
@@ -34,6 +35,9 @@ class Health(BaseModel):
     required: list[str]
     variants: list[Variant]
     device: str
+    # What the model was made for. Voxa uses it to recommend the right model.
+    body: list[Body] = []
+    max_slice_mm: float | None = None
 
 
 class AnalyzeRequest(BaseModel):

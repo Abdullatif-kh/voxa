@@ -25,6 +25,17 @@ The weights are downloaded once, on the first start. Voxa then connects from **H
 2. Load your weights in `__init__`, and return a `Result` from `predict`.
 3. Add one line to `REGISTRY` in `voxa_models/adapters/__init__.py`.
 
+## Help Voxa recommend it
+
+Say in your adapter what the model was made for. Voxa then puts it first for the right scans, and explains why. Both lines are optional.
+
+```python
+body = ["chest"]      # head, neck, chest, breast, abdomen, pelvis, spine or limb
+max_slice_mm = 2.5    # the largest distance between slices it can read
+```
+
+[Choosing a model](../docs/engineering/06-models.md) has the rules.
+
 ## Other ways to run it
 
 - **Docker**: the two commands are at the top of [`Dockerfile`](Dockerfile).

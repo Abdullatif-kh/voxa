@@ -59,6 +59,7 @@ class BratsSegResNet(Adapter):
     name = "BraTS SegResNet"
     version = "0.5.4"
     task = "brain_mri"
+    body = ["head"]
     roles = required = ["t1c", "t1", "t2", "flair"]
     variants = [
         Variant(id="fast", name="Fast", description="Reads the scan once."),

@@ -10,6 +10,7 @@ class Template(Adapter):
     name = "My model"
     version = "0.1.0"
     task = "mammogram"
+    body = ["breast"]
     roles = ["cc", "mlo"]
     variants = [Variant(id="standard", name="Standard", description="The only version so far.")]
 

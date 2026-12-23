@@ -45,7 +45,8 @@ def check_key(authorization: str = Header("")) -> None:
 def health() -> Health:
     m = app.state.model
     return Health(name=m.name, version=m.version, task=m.task, roles=m.roles,
-                  required=m.required, variants=m.variants, device=m.device)
+                  required=m.required, variants=m.variants, device=m.device,
+                  body=m.body, max_slice_mm=m.max_slice_mm)
 
 
 def download(url: str, target: Path) -> None:
