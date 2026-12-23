@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+import { translator } from '~/lib/i18n';
+/** The microphone beside a text box. src/client/voice.ts makes it work. */
+interface Props { id: string; class?: string }
+const t = translator(Astro.locals.lang);
+---
+<div id={Astro.props.id} class:list={['voice no-print', Astro.props.class]}>
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="button" data-id="mic" class="btn btn-small btn-quiet" aria-pressed="false" data-tip={t('Write with your voice', 'اكتب بصوتك')} data-tip-text={t('Your browser turns the sound into text: Google in Chrome, Microsoft in Edge.', 'المتصفح يحوّل الصوت إلى نص: Google في Chrome، وMicrosoft في Edge.')}><Icon name="mic" size={20} /><span data-id="mic-name">{t('Speak', 'تكلّم')}</span></button>
+    <button type="button" data-id="mic-lang" class="min-h-11 rounded-lg px-3 text-sm font-medium text-muted hover:bg-paper" data-tip={t('The language you speak', 'لغة كلامك')}></button>
+  </div>
+  <p data-id="mic-live" class="mt-2 text-muted empty:hidden" dir="auto" aria-live="off"></p>
+</div>
+<style>
+  .voice:global(.is-on) [data-id='mic'] { background: #a5270a; color: #fff; box-shadow: none; }
+  .voice:global(.is-on) [data-id='mic'] :global(svg) { animation: breathe 1.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .voice :global(svg) { animation: none !important; } }
+</style>

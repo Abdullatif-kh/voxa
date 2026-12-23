@@ -10,7 +10,7 @@ const parts: [title: string, lines: string[]][] = [
     t('An admin can change this any day. Going back to numbers deletes every stored name.', 'يقدر المدير يغيّر هذا في أي يوم. والعودة إلى الأرقام تحذف كل الأسماء المحفوظة.'),
   ]],
   [t('What we store', 'ماذا نحفظ'), [
-    t('The doctor’s account: name, email, phone, and a password nobody can read.', 'حساب الطبيب: الاسم والبريد والجوال، وكلمة مرور لا يستطيع أحد قراءتها.'),
+    t('The doctor’s account. The email and the phone are stored encrypted, and nobody can read the password. The name is not encrypted, so colleagues can see who read a scan.', 'حساب الطبيب. البريد والجوال يُحفظان مشفّرين، وكلمة المرور لا يستطيع أحد قراءتها. أما الاسم فيبقى ظاهرًا، ليعرف زملاؤه من قرأ الأشعة.'),
     t('The scan: the picture and its measurements. A name inside a DICOM file is removed in your browser, before anything is sent.', 'الأشعة: الصورة ومقاساتها. والاسم المكتوب داخل ملف DICOM يُحذف في متصفحك قبل إرسال أي شيء.'),
     t('The doctor’s work: marks, answers to the model, reports, and a list of who opened what.', 'عمل الطبيب: القياسات والرد على النموذج والتقارير، وسجل بمن فتح ماذا.'),
   ]],
@@ -18,6 +18,10 @@ const parts: [title: string, lines: string[]][] = [
     t('The doctors of the same hospital. No other hospital can open it.', 'أطباء المستشفى نفسه. ولا يستطيع أي مستشفى آخر فتحها.'),
     t('The model your hospital connected. It gets the scan through a private link that stops after 30 minutes. It never gets the name or the file number.', 'النموذج الذي ربطه مستشفاك. تصله الأشعة برابط خاص يتوقف بعد 30 دقيقة، ولا يصله الاسم ولا رقم الملف.'),
     t('The owner of Voxa sees the hospitals and how many scans they have. Their page does not show scans, health files or reports.', 'صاحب فوكسا يرى المستشفيات وعدد أشعاتها. وصفحته لا تعرض الأشعات ولا الملفات الصحية ولا التقارير.'),
+  ]],
+  [t('Writing by voice', 'الكتابة بالصوت'), [
+    t('It starts only when the doctor presses Speak. The browser turns the sound into text: Chrome sends it to Google, and Edge to Microsoft. Voxa gets the text only.', 'تبدأ فقط عندما يضغط الطبيب "تكلّم". والمتصفح هو من يحوّل الصوت إلى نص: Chrome يرسله إلى Google، وEdge إلى Microsoft. ولا يصل فوكسا إلا النص.'),
+    t('Do not say a person’s name while it is listening.', 'لا تذكر اسم أي شخص أثناء التسجيل.'),
   ]],
   [t('What we never do', 'ما لا نفعله أبدًا'), [
     t('We do not sell data, show ads, or follow you on other sites.', 'لا نبيع البيانات، ولا نعرض إعلانات، ولا نتتبعك في مواقع أخرى.'),
@@ -36,7 +40,7 @@ const parts: [title: string, lines: string[]][] = [
 <Site title={t('Privacy policy · Voxa', 'سياسة الخصوصية · فوكسا')} description={t('What Voxa stores, who sees it, and how to delete it.', 'ماذا يحفظ فوكسا، ومن يراه، وكيف تحذفه.')}>
   <div class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-20">
     <h1 class="text-5xl sm:text-7xl">{t('Privacy policy', 'سياسة الخصوصية')}</h1>
-    <p class="mt-6 max-w-2xl text-xl">{t('We protect privacy. The hospital decides what it shares with us, and we keep to it.', 'نحن نحفظ الخصوصية. المستشفى يقرر ما يشاركه معنا، ونحن نلتزم بقراره.')}</p>
+    <p class="mt-6 max-w-2xl text-xl">{t('The hospital decides what it shares, and we keep to it.', 'المستشفى يقرر ما يشاركه، ونحن نلتزم بقراره.')}</p>
     {parts.map(([title, lines]) => (
       <section class="mt-12 border-t-[1.5px] border-line pt-8">
         <h2 class="text-2xl sm:text-3xl">{title}</h2>

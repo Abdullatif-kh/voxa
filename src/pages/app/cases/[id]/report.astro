@@ -1,6 +1,7 @@
 ---
 import Icon from '~/components/Icon.astro';
 import Logo from '~/components/Logo.astro';
+import Voice from '~/components/Voice.astro';
 import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
 import { one } from '~/lib/db';
@@ -22,7 +23,7 @@ const marks = JSON.parse(item.marks) as { text: string; series: string; plane: s
 const PLANES: Record<string, [string, string]> = { axial: ['axial', 'محوري'], coronal: ['coronal', 'إكليلي'], sagittal: ['sagittal', 'سهمي'] };
 const edit = mine && !signed;
 const file = item.patient_code && [item.patient_name, item.patient_code].filter(Boolean).join(t(', ', '، '));
-const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code && { code: item.patient_code, name: item.patient_name ?? '' }, drafted: Boolean(report) };
+const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code && { id: item.patient_id, code: item.patient_code, name: item.patient_name ?? '' }, drafted: Boolean(report) };
 ---
 <App title={t('Report', 'التقرير')} active="cases" caseId={item.id}>
   <div class="mx-auto max-w-3xl">
@@ -34,7 +35,7 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
       </header>
       <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">
         <div><dt class="text-sm text-muted">{t('Health file', 'الملف الصحي')}</dt><dd class="font-medium">{edit
-          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{file ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
+          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{file ?? t('Choose the health file', 'اختر الملف الصحي')}</bdi></button>
           : <bdi>{file ?? t('Not linked', 'غير مرتبط')}</bdi>}</dd></div>
         <div><dt class="text-sm text-muted">{t('Date', 'التاريخ')}</dt><dd class="font-medium sm:py-2">{formatDate(lang, item.created_at)}</dd></div>
         <div><dt class="text-sm text-muted">{t('Doctor', 'الطبيب')}</dt><dd class="font-medium sm:py-2">{item.doctor_name}</dd></div>
@@ -47,7 +48,8 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
         {run && run.variant !== 'reference' && <p>{t('An AI model gave an opinion on this scan. The doctor wrote the final reading.', 'أعطى نموذج ذكاء اصطناعي رأيًا في هذه الأشعة، والقراءة النهائية للطبيب.')}</p>}
       </footer>
     </article>
-    <div class="no-print sticky bottom-20 z-20 mt-4 flex gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1.5px_var(--color-line),0_10px_30px_rgb(11_18_32/0.12)] lg:bottom-4">
+    <div class="no-print sticky bottom-20 z-20 mt-4 flex flex-wrap gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1.5px_var(--color-line),0_10px_30px_rgb(11_18_32/0.12)] lg:bottom-4">
+      {edit && <Voice id="voice" class="w-full" />}
       {edit && <button id="sign" type="button" class="btn btn-main flex-1">{t('Sign the report', 'وقّع التقرير')}</button>}
       <button id="print" type="button" class:list={['btn', edit ? 'btn-quiet' : 'btn-main flex-1']}><Icon name="print" />{edit ? <span class="max-sm:sr-only">{t('Print', 'طباعة')}</span> : t('Print or save as PDF', 'اطبع أو احفظ PDF')}</button>
     </div>
@@ -56,7 +58,7 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
 </App>
 <style>
   .report { box-shadow: 0 0 0 1.5px var(--color-line); }
-  .report-body { inline-size: 100%; resize: none; overflow: hidden; border-radius: 0.5rem; padding: 0.75rem; margin-inline: -0.75rem; box-sizing: content-box; max-inline-size: 100%; background: var(--color-paper); line-height: 1.75; field-sizing: content; min-block-size: 20rem; }
+  .report-body { inline-size: 100%; resize: none; overflow: hidden; border-radius: 0.5rem; padding: 0.75rem; margin-inline: -0.75rem; box-sizing: content-box; max-inline-size: 100%; background: var(--color-paper); line-height: 1.75; field-sizing: content; min-block-size: 20rem; scroll-margin-block-end: 14rem; }
   @media print {
     .report { box-shadow: none; padding: 0; }
     .report-body { background: none; padding: 0; margin: 0; }
@@ -64,8 +66,10 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
   }
 </style>
 <script>
-  import { askPatient, confirmDialog, type PatientFile } from '~/client/dialogs';
+  import { confirmDialog } from '~/client/dialogs';
   import { api, busy, t, toast } from '~/client/dom';
+  import { askPatient, type PatientFile } from '~/client/people';
+  import { voice } from '~/client/voice';
   import type { ModelResult } from '~/lib/contract';
   import { draftReport } from '~/lib/summary';
   import type { Task } from '~/lib/tasks';
@@ -88,6 +92,7 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
     };
     body.addEventListener('input', () => { grow(); unsaved = true; clearTimeout(timer); timer = window.setTimeout(save, 900); });
     body.addEventListener('blur', save);
+    voice(document.getElementById('voice')!, body);
     addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
 
     const link = async () => {

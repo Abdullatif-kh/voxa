@@ -1,10 +1,12 @@
 ---
 import Icon from '~/components/Icon.astro';
 import Viewer from '~/components/Viewer.astro';
+import Voice from '~/components/Voice.astro';
 import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
 import { all } from '~/lib/db';
 import { formatDate, localPath, translator } from '~/lib/i18n';
+import { versionOf } from '~/lib/labels';
 import { offersOf } from '~/lib/models';
 import { recommend, type Choice } from '~/lib/recommend';
 import { RECORDED, titleOf } from '~/lib/tasks';
@@ -27,17 +29,18 @@ const choices: Choice[] = recorded
   ? recorded.variants.map((v, i) => ({ value: `recorded|${v.id}`, name: v.id === 'reference' ? t('Read by specialists', 'قرأها مختصون') : recorded.model, version: v.id === 'reference' ? '' : t(v.name), text: t(v.description), state: i || !recorded.why ? 'fits' : 'recommended', why: i ? undefined : recorded.why }))
   : recommend(offers.filter((m) => m.task === item.task), { task: item.task, roles: files.map((f) => f.role), body: item.body || undefined, slice: item.slice_mm ?? undefined });
 const p = (to: string) => localPath(lang, to);
-const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? [r.variant_name, r.variant_name]) : r.variant_name);
-const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, choices, runs: runs.map((r) => ({ id: r.id, value: `${r.source === 'recorded' ? 'recorded' : r.model_id}|${r.variant}`, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : [r.model_name, choices.find((c) => c.value === `${r.model_id}|${r.variant}`)?.version ?? nameOf(r)].filter(Boolean).join(t(', ', '، ')) })) };
+const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? versionOf(r.variant_name)) : t(versionOf(r.variant_name)));
+const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, choices, runs: runs.map((r) => ({ id: r.id, value: `${r.source === 'recorded' ? 'recorded' : r.model_id}|${r.variant}`, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : [r.model_name, choices.find((c) => c.value === `${r.model_id}|${r.variant}`)?.version === '' ? '' : nameOf(r)].filter(Boolean).join(t(', ', '، ')) })) };
 ---
 <App title={title} active="cases" caseId={item.id} wide>
+  <a href={p('/app/cases')} class="-mt-2 inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('Scans', 'الأشعات')}</a>
   <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
     <div class="min-w-0">
       <div class="flex min-h-14 items-center gap-2 pb-3 sm:gap-3">
         <h1 id="title" class="min-w-0 flex-1 truncate text-xl sm:text-2xl">{title}</h1>
         {!mine && <span class="max-w-32 truncate text-sm text-muted sm:max-w-none">{item.doctor_name}</span>}
         {open
-          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name" class="max-w-40 truncate">{item.patient_name || item.patient_code || t('Add health file', 'أضف الملف الصحي')}</bdi></button>
+          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name" class="max-w-40 truncate">{item.patient_name || item.patient_code || t('Choose the health file', 'اختر الملف الصحي')}</bdi></button>
           : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)}><Icon name="people" size={20} /><bdi class="max-w-40 truncate">{item.patient_name || item.patient_code}</bdi></a>}
         {open && (
           <details class="menu relative shrink-0">
@@ -50,10 +53,10 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
           </details>
         )}
       </div>
-      <Viewer id="viewer" class="h-[min(66svh,36rem)] xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]" />
+      <Viewer id="viewer" class="h-[min(66svh,36rem)] xl:h-[calc(100dvh-11.25rem)] xl:min-h-[34rem]" />
     </div>
 
-    <section class="flex flex-col xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto" aria-label={t('Opinion', 'الرأي')}>
+    <section class="flex flex-col xl:max-h-[calc(100dvh-6.25rem)] xl:overflow-y-auto" aria-label={t('Opinion', 'الرأي')}>
       <div id="pager" class="flex min-h-14 items-center gap-1 pb-3" hidden>
         <p id="model-name" class="min-w-0 flex-1 truncate text-sm text-muted"></p>
         <div id="pages" class="flex items-center" hidden>
@@ -80,6 +83,7 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
             ))}
           </div>
           <label id="note-field" class="field mt-3" hidden={!open}><span>{t('Your reading', 'قراءتك')}</span><textarea id="note" class="input min-h-28" maxlength="4000" placeholder={t('Write what you see', 'اكتب ما تراه')} readonly={!open}></textarea></label>
+          {open && <Voice id="voice" class="mt-2" />}
         </div>
         {(open || item.signed_at) && <a id="report" href={p(`/app/cases/${item.id}/report`)} class="btn btn-main mt-6 w-full">{item.signed_at ? t('Open the signed report', 'افتح التقرير الموقّع') : t('Write the report', 'اكتب التقرير')}</a>}
         {item.signed_at && <p class="mt-3 flex items-center gap-2 text-sm text-muted"><Icon name="lock" size={18} />{t(`Signed ${formatDate(lang, item.signed_at)}`, `وُقّع في ${formatDate(lang, item.signed_at)}`)}</p>}
@@ -94,13 +98,15 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
   .menu-item:hover { background: var(--color-paper); }
 </style>
 <script>
-  import { ask, askPatient, confirmDialog, labelOfFile, type PatientFile } from '~/client/dialogs';
+  import { ask, confirmDialog } from '~/client/dialogs';
   import { api, busy, el, local, t, toast } from '~/client/dom';
   import { ModelMenu } from '~/client/model-menu';
   import { showOpinion } from '~/client/opinion';
+  import { askPatient, labelOfFile, type PatientFile } from '~/client/people';
   import { sampleStudy, uploadedStudy } from '~/client/study';
   import type { Mark } from '~/client/marks';
   import { Viewer } from '~/client/viewer';
+  import { voice } from '~/client/voice';
   import type { ModelResult } from '~/lib/contract';
   import type { Choice } from '~/lib/recommend';
   import type { Task } from '~/lib/tasks';
@@ -193,6 +199,8 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     document.querySelectorAll<HTMLElement>('[data-verdict]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verdict === run.verdict)));
     note.value = run.note;
     get('note-field').hidden = data.open ? !run.verdict : !run.note;
+    const speak = document.getElementById('voice');
+    if (speak) speak.hidden = get('note-field').hidden;
   }
   const save = () => {
     const run = data.runs[index]!;
@@ -207,6 +215,8 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
       try { await save(); } catch (error) { run.verdict = old; drawAnswer(run); throw error; }
     })),
   );
+  const speak = document.getElementById('voice');
+  if (speak) voice(speak, note);
   // The note saves itself shortly after the doctor stops typing, and always before leaving.
   let timer = 0;
   let unsaved = false;
