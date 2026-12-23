@@ -65,6 +65,8 @@
   .field { @apply grid gap-1.5; }
   .field > span:first-child, .field-label { @apply text-sm font-medium; }
   .input { @apply min-h-12 w-full rounded-lg bg-white px-4 py-2.5 text-ink; box-shadow: inset 0 0 0 1.5px #b9cbe2; font-size: 1.0625rem; }
+  select.input { @apply appearance-none pe-11; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.9rem center; }
+  [dir='rtl'] select.input { background-position: left 0.9rem center; }
   .input::placeholder { color: #6b7b93; }
   .input:focus { outline: 3px solid var(--color-beam); outline-offset: -1.5px; }
   .input[aria-invalid='true'] { box-shadow: inset 0 0 0 2px #b3260a; }
@@ -110,8 +112,14 @@
   .more p { @apply py-1.5; color: var(--quiet); }
 
   /* The model list: one button, and the choices behind it. */
+  .person-row { @apply flex min-h-16 w-full items-center gap-4 rounded-xl px-4 py-2 text-start transition-colors; box-shadow: inset 0 0 0 1.5px var(--color-line); }
+  .person-row:hover { @apply bg-paper; }
   .model-menu { @apply relative min-w-0; }
   .model-button { @apply flex min-h-12 max-w-full items-center gap-2 rounded-lg px-3 font-medium transition-colors; }
+  .field .model-button { @apply min-h-13 w-full justify-between rounded-lg bg-white px-4; box-shadow: inset 0 0 0 1.5px #8fb2dd; }
+  .field .model-button svg { margin-inline-start: auto; }
+  .field .model-list { inset-inline: 0; width: auto; }
+  .field .model-button:hover,
   .model-button:hover, .model-button[aria-expanded='true'] { @apply bg-paper; }
   .model-list { @apply absolute end-0 top-full z-30 mt-2 grid w-[min(26rem,calc(100vw-3rem))] gap-1 overflow-y-auto rounded-2xl bg-white p-2; box-shadow: 0 0 0 1.5px var(--color-line), 0 18px 44px rgb(11 18 32 / 0.2); }
   .model-menu.opens-up .model-list { top: auto; bottom: 100%; margin-block: 0 0.5rem; }

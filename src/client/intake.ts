@@ -26,6 +26,7 @@ export interface Person { code: string; name: string }
 
 interface Slice {
   data: DataSet;
+  file: string;
   w: number;
   h: number;
   turn: number[]; // direction of the rows, then of the columns
@@ -73,7 +74,7 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
       const person = personOf(data);
       if (person.code || person.name) people.set((person.code || person.name).toLowerCase(), person);
       const flat = FLAT.includes(text(data, 'x00080060'));
-      for (const slice of slicesOf(data, bytes)) {
+      for (const slice of slicesOf(data, bytes, file.name)) {
         // Images of another size or angle, such as the planning view of a CT, become a stack of their own.
         const key = flat ? `flat ${series.size}` : [text(data, 'x0020000e'), slice.w, slice.h, slice.turn.map((v) => v.toFixed(2))].join('|');
         series.set(key, [...(series.get(key) ?? []), slice]);
@@ -95,7 +96,7 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
   for (const slices of stacks) {
     const { data } = slices[0]!;
     const modality = text(data, 'x00080060');
-    const words = ['x0008103e', 'x00181030', 'x00180015', 'x00185101'].map((tag) => text(data, tag)).join(' ');
+    const words = [...['x0008103e', 'x00181030', 'x00180015', 'x00185101'].map((tag) => text(data, tag)), ...(FLAT.includes(modality) ? [slices[0]!.file] : [])].join(' ');
     if (FLAT.includes(modality)) {
       const [slice] = slices as [Slice];
       found.push({ kind: 'picture', modality, words, blob: await toPng(slice), label: `${slice.w} × ${slice.h}`, slices: 1 });
@@ -225,7 +226,7 @@ function join(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
 const numbers = (data: DataSet | undefined, tag: string) => (data?.string(tag) ?? '').split('\\').filter((part) => part.trim()).map(Number).filter((n) => !Number.isNaN(n));
 
 /** One DICOM file usually holds one slice. The newer kind holds all of them, each with its own position. */
-function slicesOf(data: DataSet, bytes: Uint8Array): Slice[] {
+function slicesOf(data: DataSet, bytes: Uint8Array, file: string): Slice[] {
   const [h, w] = [data.uint16('x00280010') ?? 0, data.uint16('x00280011') ?? 0];
   if (!w || !h) throw new ReadError('broken');
   const colors = data.uint16('x00280002') ?? 1;
@@ -250,7 +251,7 @@ function slicesOf(data: DataSet, bytes: Uint8Array): Slice[] {
     const pixel = gap.length === 2 ? gap : flat.length === 2 ? flat : null;
     const thick = either('x00289110', 'x00180088')[0] ?? either('x00289110', 'x00180050')[0] ?? 1;
     return {
-      data, w, h,
+      data, file, w, h,
       turn: turn.length === 6 ? turn : [1, 0, 0, 0, 1, 0],
       place: place.length === 3 ? place : [0, 0, (Number(data.string('x00200013') ?? 0) + k) * thick],
       pixel: pixel as Slice['pixel'],

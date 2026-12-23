@@ -72,28 +72,49 @@ export const getRuns = (caseId: string) =>
 
 export interface PatientFile { id: string; code: string; name: string }
 
-/** Finds the file with this number in the hospital, or creates it. A name alone always makes a new file with its own
- *  number, because two people can have the same name. A hospital that works with numbers never stores a name. */
-export async function patientFor(user: SessionUser, given: { code?: string; name?: string }): Promise<PatientFile> {
-  const name = user.filesBy === 'name' ? (given.name ?? '') : '';
-  if (!given.code && !name) throw new Problem(422, ['Your hospital works with file numbers.', 'مستشفاك يعمل بأرقام الملفات.'], 'number_only');
-  const code = given.code ?? `V-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36).toUpperCase().padStart(7, '0')}`;
-  const row = (await one<PatientFile>(
-    `INSERT INTO patients (id, hospital_id, code, name, created_at) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (hospital_id, code) DO UPDATE SET name = CASE WHEN patients.name = '' THEN excluded.name ELSE patients.name END
-     RETURNING id, code, name`,
-    newId('pat'), user.hospitalId, code, name, Date.now(),
-  ))!;
-  if (name && row.name.toLowerCase() !== name.toLowerCase())
-    throw new Problem(409, [`File ${row.code} belongs to ${row.name}. Check the number.`, `الملف ${row.code} باسم ${row.name}. راجع الرقم.`], 'other_person');
+/** The health file a doctor chose. Doctors choose, and only the hospital adds files or changes them. */
+export async function patientFor(user: SessionUser, id: string): Promise<PatientFile> {
+  const row = await one<PatientFile>('SELECT id, code, name FROM patients WHERE id = ? AND hospital_id = ?', id, user.hospitalId);
+  if (!row) throw new Problem(404, ['This health file is not in your hospital.', 'هذا الملف الصحي غير موجود في مستشفاك.'], 'no_patient');
   return row;
 }
+
+const taken = (code: string) => new Problem(409, [`File number ${code} is already used.`, `رقم الملف ${code} مستخدم من قبل.`], 'code_taken');
+
+/** Checks what the hospital typed. A hospital that works with numbers never stores a name. */
+function readFile(user: SessionUser, given: { code?: string; name?: string }): { code: string; name: string } {
+  const name = user.filesBy === 'name' ? (given.name ?? '') : '';
+  if (user.filesBy === 'number' && !given.code) throw new Problem(422, ['Your hospital works with file numbers.', 'مستشفاك يعمل بأرقام الملفات.'], 'number_only');
+  if (user.filesBy === 'name' && !name) throw new Problem(422, ['Write the name.', 'اكتب الاسم.'], 'no_name');
+  // Two people can have the same name, so every file has a number of its own.
+  return { name, code: given.code || `V-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36).toUpperCase().padStart(7, '0')}` };
+}
+
+export async function newFile(user: SessionUser, given: { code?: string; name?: string }): Promise<PatientFile> {
+  const { code, name } = readFile(user, given);
+  const row = await one<PatientFile>(
+    'INSERT INTO patients (id, hospital_id, code, name, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (hospital_id, code) DO NOTHING RETURNING id, code, name',
+    newId('pat'), user.hospitalId, code, name, Date.now());
+  if (!row) throw taken(code);
+  return row;
+}
+
+export async function changeFile(user: SessionUser, id: string, given: { code?: string; name?: string }): Promise<PatientFile> {
+  const old = await patientFor(user, id);
+  const { code, name } = readFile(user, { ...given, code: given.code || old.code });
+  if (await one('SELECT 1 FROM patients WHERE hospital_id = ? AND code = ? AND id != ?', user.hospitalId, code, id)) throw taken(code);
+  await run('UPDATE patients SET code = ?, name = ? WHERE id = ?', code, name, id);
+  return { id, code, name };
+}
+
+/** A demo is open to anyone, so it holds fewer scans. */
+const DEMO_SCANS = 30;
 
 export async function checkScanLimit(user: SessionUser): Promise<void> {
   const now = new Date();
   const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const used = await one<{ n: number }>('SELECT COUNT(*) AS n FROM cases WHERE hospital_id = ? AND created_at >= ?', user.hospitalId, start);
-  if ((used?.n ?? 0) >= PLANS[user.plan].scans)
+  if ((used?.n ?? 0) >= (user.isDemo ? DEMO_SCANS : PLANS[user.plan].scans))
     throw new Problem(402, ['Your plan has no scans left this month.', 'انتهت أشعات خطتك لهذا الشهر.'], 'plan_limit');
 }
 

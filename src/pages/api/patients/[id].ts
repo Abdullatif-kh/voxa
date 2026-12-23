@@ -1,6 +1,13 @@
-import { deleteCaseFiles } from '~/lib/cases';
+import { changeFile, deleteCaseFiles } from '~/lib/cases';
 import { batch, logActivity, one, sql } from '~/lib/db';
+import * as fields from '~/lib/fields';
 import { NOT_FOUND, Problem, route } from '~/lib/http';
+
+export const PATCH = route({ access: 'admin', body: fields.patient }, async ({ body, user, context }) => {
+  const patient = await changeFile(user, context.params.id!, body);
+  await batch([logActivity(user.hospitalId, user.name, 'patient_changed', patient.code)]);
+  return patient;
+});
 
 /** Forgets a patient: the file, every scan, result and report. */
 export const DELETE = route({ access: 'admin' }, async ({ user, context }) => {

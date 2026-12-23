@@ -17,16 +17,25 @@ await logActivity(user.hospitalId, user.name, 'patient_opened', patient.code).ru
   <a href={localPath(lang, '/app/people')} class="inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('People', 'الأصحاء')}</a>
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl sm:text-4xl"><bdi>{patient.name || patient.code}</bdi>{patient.name && <bdi class="block text-lg font-normal text-muted">{patient.code}</bdi>}</h1>
-    {user.role === 'admin' && <button id="forget" type="button" class="btn btn-small text-muted hover:bg-paper" data-id={patient.id} data-code={patient.code}>{t('Delete this file', 'احذف هذا الملف')}</button>}
+    <a href={localPath(lang, `/app?for=${patient.id}`)} class="btn btn-main"><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
   </div>
   <div class="mt-6">{cases.length ? <CaseList cases={cases} show="doctor" /> : <p class="text-muted">{t('No scans in this file.', 'لا توجد أشعات في هذا الملف.')}</p>}</div>
+  {user.role === 'admin' && (
+    <div id="manage" class="mt-10 flex flex-wrap gap-3 border-t-[1.5px] border-line pt-6" data-file={JSON.stringify(patient)}>
+      <button id="change" type="button" class="btn btn-quiet">{t('Change the file', 'عدّل الملف')}</button>
+      <button id="forget" type="button" class="btn text-[#a52a0c] hover:bg-paper">{t('Delete the file', 'احذف الملف')}</button>
+    </div>
+  )}
 </App>
 <script>
   import { confirmDialog } from '~/client/dialogs';
   import { api, busy, local, t } from '~/client/dom';
+  import { fileForm, type PatientFile } from '~/client/people';
+  const manage = document.getElementById('manage');
   const button = document.getElementById('forget') as HTMLButtonElement | null;
+  document.getElementById('change')?.addEventListener('click', async () => { if (await fileForm(JSON.parse(manage!.dataset.file!) as PatientFile)) location.reload(); });
   button?.addEventListener('click', async () => {
-    const { id, code } = button.dataset;
+    const { id, code } = JSON.parse(manage!.dataset.file!) as PatientFile;
     if (!(await confirmDialog(t(`Delete file ${code}?`, `حذف الملف ${code}؟`), t('Every scan, opinion and report in it is deleted for good, signed ones too.', 'ستُحذف كل أشعاته وآرائه وتقاريره نهائيًا، حتى الموقّعة.'), t('Delete', 'احذف')))) return;
     await busy(button, async () => { location.href = local((await api<{ next: string }>('DELETE', `/api/patients/${id}`)).next); });
   });

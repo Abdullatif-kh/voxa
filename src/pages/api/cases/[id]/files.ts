@@ -5,12 +5,13 @@ import type { SessionUser } from '~/lib/auth';
 import { getCase } from '~/lib/cases';
 import { newId } from '~/lib/crypto';
 import { one, run } from '~/lib/db';
-import { notInDemo } from '~/lib/demo';
 import { Problem, route } from '~/lib/http';
 import { TASKS } from '~/lib/tasks';
 
 const PART = 25 * 1024 * 1024; // a Worker has little memory, so larger scans arrive in parts
 const MAX = 1024 * 1024 * 1024;
+const DEMO_MAX = 200 * 1024 * 1024; // a demo is open to anyone
+const limit = (user: SessionUser) => (user.isDemo ? DEMO_MAX : MAX);
 const TYPES = {
   '.nii.gz': [0x1f, 0x8b],
   '.png': [0x89, 0x50, 0x4e, 0x47],
@@ -26,7 +27,6 @@ const typeOf = (data: ArrayBuffer): Extension => {
 };
 
 async function target(user: SessionUser, context: APIContext) {
-  notInDemo(user);
   const item = await getCase(user, context.params.id!, 'write');
   const role = context.url.searchParams.get('role') ?? '';
   if (item.sample || !(role in TASKS[item.task].roles)) throw new Problem(422, ['This image does not belong here.', 'هذه الصورة ليست في مكانها.']);
@@ -52,7 +52,7 @@ export const PUT = route({ access: 'doctor' }, async ({ user, context }) => {
   const upload = searchParams.get('upload');
   if (upload) {
     const number = Number(searchParams.get('part'));
-    if (!Number.isInteger(number) || number < 1 || number * PART > MAX + PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدًا.'], 'too_large');
+    if (!Number.isInteger(number) || number < 1 || number * PART > limit(user) + PART) throw new Problem(413, ['The file is too large.', 'الملف كبير جدًا.'], 'too_large');
     if (number === 1) typeOf(data);
     const { etag, partNumber } = await env.FILES.resumeMultipartUpload(`${folder}/${role}-${fileId(searchParams)}.nii.gz`, upload).uploadPart(number, data);
     return { etag, partNumber };

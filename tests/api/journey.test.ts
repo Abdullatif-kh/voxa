@@ -69,8 +69,19 @@ afterAll(() => void model.close());
 const read = async (asked: IncomingMessage) => { let text = ''; for await (const part of asked) text += part; return text; };
 
 const scan = new Uint8Array(gzipSync(Buffer.alloc(400)));
-async function newCase(person: Person) {
-  const { data } = await person.ask('POST', '/api/cases', { task: 'ct' });
+const files = new Map<Person, string>();
+/** Adds a health file, or returns the one this hospital already uses here. */
+async function fileOf(person: Person) {
+  if (!files.has(person)) files.set(person, (await person.ask('POST', '/api/patients', { code: 'T-1', name: 'Test Person' })).data.id);
+  return files.get(person)!;
+}
+async function startCase(person: Person, patient?: string) {
+  const { status, data } = await person.ask('POST', '/api/cases', { task: 'ct', patient: patient ?? (await fileOf(person)) });
+  expect(status).toBe(200);
+  return data as { id: string };
+}
+async function newCase(person: Person, patient?: string) {
+  const data = await startCase(person, patient);
   expect((await person.ask('PUT', `/api/cases/${data.id}/files?role=s1`, scan)).status).toBe(200);
   return data.id as string;
 }
@@ -124,12 +135,12 @@ describe('scans', () => {
     expect((await new Person().ask('GET', `/api/files/${file}?until=${Date.now() + 9e5}&signature=guess`)).status).toBe(401);
   });
   test('only real image files are stored', async () => {
-    const { data } = await admin.ask('POST', '/api/cases', { task: 'ct' });
+    const data = await startCase(admin);
     expect((await admin.ask('PUT', `/api/cases/${data.id}/files?role=s1`, new TextEncoder().encode('MZ a program'))).status).toBe(415);
     expect((await admin.ask('PUT', `/api/cases/${data.id}/files?role=unknown`, scan)).status).toBe(422);
   });
   test('a large scan arrives in parts', async () => {
-    const { data } = await admin.ask('POST', '/api/cases', { task: 'ct' });
+    const data = await startCase(admin);
     const path = `/api/cases/${data.id}/files?role=s1`;
     const { data: start } = await admin.ask('POST', path, { parts: [] });
     const first = new Uint8Array(6 * 1024 * 1024);
@@ -139,31 +150,48 @@ describe('scans', () => {
     expect((await admin.ask('POST', `${path}&file=${start.file}&upload=${encodeURIComponent(start.upload)}`, { parts })).status).toBe(200);
     expect((await admin.ask('GET', `/api/files/${start.file}`)).status).toBe(200);
   });
-  test('a report needs a patient, and is locked once signed', async () => {
+  test('a scan needs a health file of the same hospital', async () => {
+    expect((await admin.ask('POST', '/api/cases', { task: 'ct' })).status).toBe(422);
+    expect((await admin.ask('POST', '/api/cases', { task: 'ct', patient: await fileOf(other) })).status).toBe(404);
     const id = await newCase(admin);
-    expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(409);
-    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { code: 'P-77' } })).status).toBe(200);
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: await fileOf(other) })).status).toBe(404);
+  });
+  test('a signed report is locked', async () => {
+    const id = await newCase(admin);
+    const { data: file } = await admin.ask('POST', '/api/patients', { code: 'P-77' });
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: file.id })).data.patient.code).toBe('P-77');
     expect((await admin.ask('GET', '/api/patients?q=p-7')).data[0]).toMatchObject({ code: 'P-77' });
     expect((await other.ask('GET', '/api/patients?q=p-7')).data).toEqual([]);
     expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(200);
-    for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: { code: 'P-78' } }], ['DELETE', `/api/cases/${id}`]] as const)
+    for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: file.id }], ['DELETE', `/api/cases/${id}`]] as const)
       expect((await admin.ask(method, path, body)).status).toBe(409);
   });
 });
 
 describe('health files', () => {
+  test('only the hospital adds and changes them, and its doctors choose from them', async () => {
+    const id = await fileOf(admin);
+    for (const [method, path] of [['POST', '/api/patients'], ['PATCH', `/api/patients/${id}`], ['DELETE', `/api/patients/${id}`]] as const)
+      expect((await doctor.ask(method, path, { code: 'D-1' })).status).toBe(403);
+    expect((await doctor.ask('GET', '/api/patients?q=T-1')).data[0]).toMatchObject({ id, code: 'T-1' });
+    expect(await newCase(doctor, id)).toMatch(/^cas_/);
+    expect((await admin.ask('POST', '/api/patients', { code: 'T-1' })).data.code).toBe('code_taken'); // one number is one person
+    expect((await other.ask('PATCH', `/api/patients/${id}`, { code: 'X-1' })).status).toBe(404);
+    const { data } = await admin.ask('POST', '/api/patients', { code: 'T-2' });
+    expect((await admin.ask('PATCH', `/api/patients/${data.id}`, { code: 'T-1' })).data.code).toBe('code_taken');
+    expect((await admin.ask('PATCH', `/api/patients/${data.id}`, { code: 'T-3' })).data.code).toBe('T-3');
+  });
   test('a hospital that works with numbers never stores a name', async () => {
-    const id = await newCase(admin);
-    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { code: 'P-90', name: 'Sara Ali' } })).data.patient).toMatchObject({ code: 'P-90', name: '' });
-    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { name: 'Sara Ali' } })).status).toBe(422);
+    expect((await admin.ask('POST', '/api/patients', { code: 'P-90', name: 'Sara Ali' })).data).toMatchObject({ code: 'P-90', name: '' });
+    expect((await admin.ask('POST', '/api/patients', { name: 'Sara Ali' })).status).toBe(422);
     expect((await admin.ask('GET', '/api/patients?q=sara')).data).toEqual([]);
   });
   test('a hospital may use names, and going back to numbers deletes them', async () => {
     expect((await other.ask('PUT', '/api/hospital', { filesBy: 'name' })).status).toBe(200);
-    const [a, b, c] = [await newCase(other), await newCase(other), await newCase(other)];
-    expect((await other.ask('PATCH', `/api/cases/${a}`, { patient: { code: 'N-1', name: 'Sara Ali' } })).data.patient).toMatchObject({ code: 'N-1', name: 'Sara Ali' });
-    expect((await other.ask('PATCH', `/api/cases/${b}`, { patient: { code: 'N-1', name: 'Omar Zaid' } })).data.code).toBe('other_person'); // one number is one person
-    expect((await other.ask('PATCH', `/api/cases/${c}`, { patient: { name: 'Huda Omar' } })).data.patient.name).toBe('Huda Omar'); // Voxa gives this file a number
+    expect((await other.ask('POST', '/api/patients', { code: 'N-1', name: 'Sara Ali' })).data).toMatchObject({ code: 'N-1', name: 'Sara Ali' });
+    expect((await other.ask('POST', '/api/patients', { code: 'N-2' })).status).toBe(422); // a name is needed here
+    const { data } = await other.ask('POST', '/api/patients', { name: 'Huda Omar' });
+    expect(data.code).toMatch(/^V-/); // Voxa gives this file a number
     expect((await other.ask('GET', '/api/patients?q=sara')).data).toHaveLength(1);
     expect((await admin.ask('GET', '/api/patients?q=sara')).data).toEqual([]);
     expect((await other.ask('PUT', '/api/hospital', { filesBy: 'number' })).status).toBe(200);
@@ -213,7 +241,7 @@ describe('models', () => {
     const page = JSON.stringify((await admin.ask('GET', '/app/hospital?tab=models')).data);
     expect(page).not.toContain(KEY);
     const id = /data-test=\\"(mod_[\w-]+)/.exec(page)![1]!;
-    const scanId = await newCase(doctor);
+    const scanId = await newCase(doctor, await fileOf(admin));
     const ask = () => doctor.ask('POST', `/api/cases/${scanId}/runs`, { model: id, variant: 'one' });
 
     mode = 'done';
@@ -235,10 +263,11 @@ describe('models', () => {
   });
 });
 
-test('the demo is private, and cannot store scans or connect models', async () => {
-  const visitor = new Person();
-  expect((await visitor.ask('POST', '/api/demo')).status).toBe(200);
-  const { data } = await visitor.ask('POST', '/api/cases', { task: 'ct', sample: true });
-  expect((await visitor.ask('PUT', `/api/cases/${data.id}/files?role=s1`, scan)).status).toBe(403);
+test('the demo is private, takes scans, and cannot connect models', async () => {
+  const [visitor, second] = [new Person(), new Person()];
+  for (const person of [visitor, second]) expect((await person.ask('POST', '/api/demo')).status).toBe(200);
+  const file = (await visitor.ask('GET', '/api/patients?q=')).data[0].id;
+  const id = await newCase(visitor, file);
+  expect((await second.ask('GET', `/app/cases/${id}`)).status).toBe(404);
   expect((await visitor.ask('POST', '/api/models', { address: modelAddress, key: KEY })).status).toBe(403);
 });
