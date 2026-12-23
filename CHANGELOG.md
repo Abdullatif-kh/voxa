@@ -13,16 +13,27 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - **In the viewer:** an orange line under the slider shows which slices hold a finding, measurements can be undone, and the view can be saved as a picture.
 - A privacy policy, common questions, and a payment page that says the plans are not active yet.
 - Email codes can be sent with Resend.
+- **The person comes first.** A new scan starts by choosing its health file, so no scan is left without one. Only the hospital adds and changes health files.
+- **Reports and notes by voice**, in Arabic or English, in Chrome and Edge.
+- **The demo reads your own uploads** with real open models. `npm run models` starts them on your computer.
+- **A chest X-ray model**, TorchXRayVision, with 18 findings in both languages.
+- A way back on every page.
 
 ### Changed
 - A cleaner home page. The opinion beside the scan is dark like the rest of it, and scrolls inside its own frame.
 - IBM Plex Sans Arabic for Arabic text.
+- Doctors' emails and phone numbers are stored encrypted. Accounts made with an earlier version have to sign up again.
+- A new first line on the home page, and clearer Arabic across the site.
+- The demo has names: Dr. Mohammed at the Saudi Oncology Hospital, with invented people.
+- The new scan page shows recent readings instead of open samples, and a clear model menu.
 - Technical details about models moved from the home page to their own page.
 
 ### Removed
 - Changing the plan inside the hospital's page.
 
 ### Fixed
+- A question about deleting names appeared after any click on the hospital page.
+- Scores out of 100 were shown the wrong way round in Arabic.
 - `npm run dev` could wait forever after preparing the local database.
 
 ## [1.0.0-rc.1] - 2026-12-22

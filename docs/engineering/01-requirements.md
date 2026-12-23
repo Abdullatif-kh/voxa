@@ -39,7 +39,7 @@ Priority: **M** must have, **S** should have.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-07 | A doctor can upload DICOM, NIfTI, PNG or JPEG, or start from an open sample scan | M |
+| FR-07 | A doctor can upload DICOM, NIfTI, PNG or JPEG, after choosing whose scan it is | M |
 | FR-08 | Names and ID numbers are removed from DICOM files in the browser, before upload | M |
 | FR-09 | A doctor can scroll slices, zoom, move and change the window with the same mouse habits as hospital viewers, and show or hide each region | M |
 | FR-10 | A doctor can choose which model and which version reads the scan, before the upload or later | M |
@@ -49,6 +49,7 @@ Priority: **M** must have, **S** should have.
 | FR-13 | A doctor can agree, partly agree or disagree, and write their own reading | M |
 | FR-14 | Voxa drafts a report from the opinion. The doctor edits and signs it, then prints it or saves it as PDF | M |
 | FR-15 | A signed report cannot be changed | M |
+| FR-37 | A doctor can write the note and the report by voice, in Arabic or English | S |
 | FR-16 | A doctor can find, rename and delete their past cases | M |
 | FR-30 | A doctor can open a full CT, MRI or X-ray study, not only the exams a model reads, and finish a report with no model at all | M |
 | FR-31 | A doctor can measure length, angle, area and the value at a point. Measurements are saved with the case and copied into the report | M |
@@ -59,13 +60,13 @@ Priority: **M** must have, **S** should have.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-21 | A doctor can upload first and link the scan to a health file afterwards. No form stands before the upload | M |
-| FR-22 | A doctor links a scan by typing a file number, or a name if the hospital uses names. If it is new, the health file is created in the same step | M |
+| FR-21 | A doctor chooses the health file first, then uploads. No scan is ever without a person | M |
+| FR-22 | Only an admin adds and changes health files. Doctors find them by number, or by name if the hospital uses names | M |
 | FR-23 | A health file gathers every scan, opinion and report of one person, for all doctors of the same hospital | M |
 | FR-24 | A colleague can read a case in the health file, but only its own doctor can change or sign it | M |
 | FR-25 | The hospital decides if its health files use numbers only, or names as well. With numbers only, Voxa stores no name, and going back to numbers deletes the stored names | M |
-| FR-26 | While linking, the doctor sees if the code is a new file or an existing one, so a typing mistake does not land in the wrong file | M |
-| FR-27 | A report cannot be signed until its scan is linked to a health file. After signing, the link is locked too | M |
+| FR-26 | If the number written inside the scan differs from the chosen file, Voxa shows it before the upload, so a scan does not land in the wrong file | M |
+| FR-27 | After a report is signed, the link between the scan and its health file is locked too | M |
 | FR-28 | Opening a health file is recorded in the activity log | M |
 | FR-29 | An admin can delete a health file with all its scans, when the person asks for it | M |
 
@@ -88,7 +89,7 @@ Priority: **M** must have, **S** should have.
 | NFR-04 | Two languages | Every page in English and Arabic, with a true right-to-left layout | Browser test |
 | NFR-05 | Fast | Pages show their content without waiting for JavaScript. The 3D view loads only when needed | Bundle size check |
 | NFR-06 | Private by hospital | No request can read another hospital's data | API test |
-| NFR-07 | Secrets are safe | Passwords are hashed, model keys are encrypted, session tokens are stored only as hashes | Unit and API test |
+| NFR-07 | Secrets are safe | Passwords are hashed. Doctors' emails and phones, and model keys, are encrypted. Session tokens are stored only as hashes | Unit and API test |
 | NFR-08 | Honest | Voxa never shows invented results for a real upload. Recorded results are labelled | API test |
 | NFR-09 | Open to any model | A new model needs one Python file and no change to the website | Contract test |
 | NFR-10 | Low cost to start | Runs on Cloudflare without a server to manage. The GPU is separate and can sleep | Deployment guide |

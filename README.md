@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/images/home.webp" alt="Voxa home page: Find the voxel that matters" width="100%">
+<img src="docs/images/home.webp" alt="Voxa home page" width="100%">
 
 # Voxa
 
-**Advanced AI examination for medical scans. The model finds and measures. The doctor decides.**
+**Advanced AI examination for medical scans. The model gives its opinion. The doctor approves the report.**
 
-Open a CT, MRI, mammogram or X-ray in the browser. Measure it, ask a model, agree or disagree, and sign the report.
+Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measure it, ask a model, agree or disagree, and sign the report.
 
 [See it](#see-it) · [Run it](#run-it) · [Connect a model](#connect-a-model) · [How it was engineered](docs/engineering/README.md) · [Brand book](brand/voxa-brand-book.pdf)
 
@@ -41,7 +41,9 @@ Open a CT, MRI, mammogram or X-ray in the browser. Measure it, ask a model, agre
 - **Removes names before upload.** The browser rebuilds the scan from its pixels. The original DICOM never leaves the computer.
 - **Works without AI.** A doctor can open, measure and report on a scan with no model connected.
 - **Takes any model, and recommends the right one.** One Python file connects your own. For each scan Voxa puts the best fit first and [says why](docs/engineering/06-models.md).
-- **Belongs to the hospital.** Admins invite doctors, connect models and see the activity. No hospital can see another.
+- **Belongs to the hospital.** Admins add the health files, invite doctors, connect models and see the activity. Doctors choose a file and read. No hospital can see another.
+- **Writes what the doctor says.** Reports and notes can be spoken in Arabic or English, in Chrome and Edge.
+- **Encrypts doctors' contacts.** Emails, phone numbers and model keys are stored encrypted, and passwords are hashed.
 - **Keeps the history.** Every scan of one person is in one health file, found by a number, or by a name if the hospital chooses so.
 
 ## How it works
@@ -96,6 +98,8 @@ npm test             # scans, measurements, reports
 npm run test:api     # the whole site, while npm run dev is running
 ```
 
+The demo can read your own uploads too. Install the model server's requirements as below, then keep `npm run models` running in a second terminal **before** you press **Try it now**. It starts the three open models on your computer.
+
 ## Connect a model
 
 ```bash
@@ -110,6 +114,7 @@ Then open **Hospital → Models → Connect a model**, and paste the address and
 |---|---|---|---|
 | [Mammoscreen](https://huggingface.co/ianpan/mammoscreen) | Mammogram, two views | Cancer score and breast density. No location | Apache-2.0 |
 | [BraTS SegResNet](https://huggingface.co/MONAI/brats_mri_segmentation) | Brain MRI, four aligned series | The tumour in three parts, with volumes | Apache-2.0 |
+| [TorchXRayVision](https://github.com/mlmed/torchxrayvision) | Chest X-ray from the front | A score for each of 18 findings. No location | Apache-2.0 |
 | [Your own](models/README.md#add-your-model) | What you choose | Scores, measurements, grades or marks | Yours |
 
 | Where it can run | Good for | Price, December 2026 |
@@ -130,6 +135,16 @@ Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` first, and fi
 
 - **Email codes** are sent by Cloudflare Email Service, or by [Resend](https://resend.com) if you set `VOXA_EMAIL_SERVICE=resend` and add `RESEND_KEY` as a secret.
 - **The owner's page** opens on its own address with one Google account. Create an OAuth client in Google Cloud with the return address `https://<owner address>/api/owner/callback`, and add `GOOGLE_CLIENT_SECRET` as a secret. On your own computer the page is at http://admin.localhost:4321.
+
+- **Models for the demo** are optional. Put their addresses in `VOXA_DEMO_MODELS`, and their key in `DEMO_MODEL_KEY` as a secret.
+
+> [!WARNING]
+> Keep a safe copy of `ENCRYPTION_KEY`. Emails are found and read with it, so without it nobody can sign in.
+
+## What comes next
+
+- **A better model for speech.** Voice now uses the speech recognition inside Chrome, which is Google's, and Edge, which is Microsoft's. A hospital should not send a doctor's voice to another company, and not every browser has it. Voxa should move to a model such as [Whisper](https://github.com/openai/whisper), or a better one for Arabic medical words, on the hospital's own server.
+- **Models for chest CT and the lower back.** Both can be opened, measured and reported on today, but no open model for them is connected yet. [The candidates](docs/engineering/06-models.md#open-models-we-looked-at).
 
 ## Where the scans come from
 

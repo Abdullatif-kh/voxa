@@ -55,7 +55,7 @@ The person in the scan never signs in. They appear here because every use case t
 
 **Main path**
 
-1. The doctor drops the files on the start screen.
+1. The doctor chooses the person, then drops the files.
 2. The browser reads them, removes personal details, and works out the kind of scan.
 3. The doctor checks the guess and presses **Read this scan**.
 4. The model answers. The doctor sees the scan and the opinion side by side.
@@ -68,28 +68,28 @@ The person in the scan never signs in. They appear here because every use case t
 - 4a. The model server is asleep or fails. The case shows the failure in plain words with **Try again**.
 - 4b. The doctor wants another view. They pick another version, and both opinions stay in the case.
 
-## UC-2: Link a scan to a health file
+## UC-2: Add a health file
 
 | | |
 |---|---|
-| **Actor** | Doctor |
-| **Goal** | Put the scan in the right person's file |
-| **Before** | The case exists and is not signed |
-| **After** | The scan appears in the health file, for every doctor in the hospital |
-| **Covers** | FR-21, FR-22, FR-26, FR-27 |
+| **Actor** | Hospital admin |
+| **Goal** | Every person has one file before their first scan |
+| **After** | Every doctor in the hospital can choose the file |
+| **Covers** | FR-21, FR-22, FR-26 |
 
 **Main path**
 
-1. In the case, the doctor presses **Add health file** and types a file number, or a name in a hospital that uses names.
-2. Voxa shows matching files as they type.
-3. The doctor picks one. The scan joins that file.
+1. In **People**, the admin presses **Add a health file**.
+2. They type the file number, or the name in a hospital that uses names.
+3. Doctors now find the file when they press **New scan**.
 
 **Other paths**
 
-- 2a. No file matches. The button changes to **Create a new file**, so the doctor knows it is new.
-- 3a. The wrong file was picked. The doctor changes it, as long as the report is not signed.
+- 2a. The number is already used. Voxa says so and saves nothing.
+- 2b. A name without a number. Voxa gives the file a number of its own, because two people can have the same name.
+- 3a. A doctor chose the wrong file. They can change it until the report is signed.
 
-**Why the scan comes first.** A form in front of the upload costs time on every scan, and a doctor who only wants a quick opinion would leave. The link becomes required at the moment it matters: when the report is signed.
+**Why the person comes first.** The first design put the upload first and the health file later. In a hospital the person is registered before the doctor meets them, so the file is already there. Choosing it takes one press, and no scan is left without an owner.
 
 ## UC-3: Sign a report
 
@@ -97,20 +97,18 @@ The person in the scan never signs in. They appear here because every use case t
 |---|---|
 | **Actor** | Doctor of the case |
 | **Goal** | A final report under the doctor's name |
-| **Before** | The scan is linked to a health file |
 | **After** | The report and the whole case are locked |
 | **Covers** | FR-14, FR-15, FR-27 |
 
 **Main path**
 
 1. The doctor opens the report. A draft is already written from the opinion, the doctor's answer and the doctor's measurements.
-2. The doctor edits it and presses **Sign**.
+2. The doctor edits it by typing or by voice, and presses **Sign**.
 3. Voxa asks once more, then locks the case. The report can be printed or saved as PDF.
 
 **Other paths**
 
-- 2a. The scan has no health file. Voxa asks for the file in the same place, then continues.
-- 2b. A `[blank]` from the draft is still in the text. Voxa points to it and does not sign.
+- 2a. A `[blank]` from the draft is still in the text. Voxa points to it and does not sign.
 
 ## UC-4: Follow a person over time
 
@@ -163,5 +161,5 @@ The person in the scan never signs in. They appear here because every use case t
 | **Covers** | FR-20 |
 
 1. The visitor presses **Try it now**.
-2. Voxa builds a private hospital with open scans, only for this visitor.
-3. Everything works except uploading and connecting a model. The space is deleted after 24 hours.
+2. Voxa builds a private hospital with open scans and invented names, only for this visitor.
+3. The visitor can upload scans of their own, and open models read them. Connecting another model is the only thing left out. The space is deleted after 24 hours.

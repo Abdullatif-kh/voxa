@@ -27,11 +27,14 @@ The tests build their own small DICOM files, so the repository holds no private 
 | FR-10 to FR-13 | A connected model answers, fails, and sends nonsense. The doctor answers it | Site |
 | FR-36 | The body part, the series, the slice distance and the doctors' answers, each with its reason | Unit |
 | FR-14 | The draft leaves out a model the doctor disagreed with, and includes measurements | Unit |
-| FR-15, FR-27 | No signature without a health file. Nothing changes after signing | Site |
+| FR-15, FR-27 | Nothing changes after signing | Site |
 | FR-17 | Wrong key, private address, and a key that never appears on a page | Site |
 | FR-18 | How often doctors agree | Browser |
-| FR-20 | The demo is private, and cannot store scans | Site |
-| FR-21 to FR-26 | A file is created and found by its number, only inside its hospital | Site |
+| FR-20 | The demo is private, takes scans, and cannot connect models | Site |
+| FR-21 to FR-23 | No scan without a health file of the same hospital. Only an admin adds and changes files | Site |
+| FR-26 | The number inside the scan is shown when it differs | Browser |
+| FR-37 | Where the spoken words go, and the spaces around them | Unit |
+| FR-37 | Speaking Arabic and English into a report | Browser, by hand |
 | FR-25 | With numbers only, no name is stored. Going back to numbers deletes the names | Site |
 | FR-34 | Only the owner's Google account, only for this sign-in | Unit |
 | FR-34, FR-35 | Neither address opens the pages of the other. A paused hospital cannot sign in until it is opened again | Site |

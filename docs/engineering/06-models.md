@@ -45,7 +45,7 @@ All of these can be downloaded and used on your own server. The numbers are what
 | [MONAI lung nodule detection](https://huggingface.co/MONAI/lung_nodule_ct_detection) | Chest CT, 1.25 mm slices | mAP 0.852 | Apache-2.0 | Needs an adapter |
 | [TotalSegmentator](https://github.com/wasserth/TotalSegmentator) | CT and MRI, names the organs. It finds no disease | See its paper | Apache-2.0, some parts need a paid licence | Needs an adapter |
 | [SPINEPS](https://github.com/Hendrik-code/spineps) | Spine MRI, side view, T2 | See its paper | Apache-2.0 | Needs an adapter |
-| [TorchXRayVision](https://github.com/mlmed/torchxrayvision) | Chest X-ray, 18 findings | Different for each finding | Apache-2.0 | Needs an adapter |
+| [TorchXRayVision](https://github.com/mlmed/torchxrayvision) | Chest X-ray, 18 findings | Different for each finding | Apache-2.0 | Ready, chest from the front |
 
 None of them is cleared as a medical device through this project. A hospital that wants to use one for real decisions has to follow the rules of its own country.
 

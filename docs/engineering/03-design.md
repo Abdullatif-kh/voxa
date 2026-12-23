@@ -29,7 +29,9 @@ The website and the model are separate on purpose. The website is small, always 
 | DICOM is rewritten in the browser | Only pixels and sizes leave the computer. What is not sent cannot leak | The browser has to open every kind of compression itself. Rare ones are refused with a clear message |
 | Voxa recommends a model with written rules, not with another model | A doctor can read the reason, and the same scan always gets the same answer. See [choosing a model](06-models.md) | The rules know only what a model says about itself and what doctors answered |
 | The owner's page has its own address and its own sign-in | A stolen hospital password never opens it, and the hospital site does not show that it exists | One more address to set up |
-| Recorded results for the open samples | The demo is instant and needs no GPU, and the numbers are real | They cannot be used for a real upload, by design |
+| Recorded results for the open samples | The demo opens at once, and the numbers are real | They cannot be used for a real upload, by design. Uploads in the demo go to the open models |
+| A doctor's email is stored as a keyed hash and an encrypted copy | The hash finds the account, and a stolen copy of the database shows no address | If `ENCRYPTION_KEY` is lost, nobody can sign in |
+| Voice uses the browser's own speech recognition | It is free, knows Arabic, and needs no server | It works in Chrome and Edge only, and the sound goes to Google or Microsoft. A model such as Whisper on the hospital's own server should replace it |
 
 ## Classes
 
@@ -128,7 +130,7 @@ erDiagram
     text id PK
     text hospital_id FK
     text doctor_id FK
-    text patient_id FK "empty until linked"
+    text patient_id FK "chosen before the upload"
     text task
     text sample
   }
