@@ -2,6 +2,7 @@
 import Field from '~/components/Field.astro';
 import Icon from '~/components/Icon.astro';
 import App from '~/layouts/App.astro';
+import { unseal } from '~/lib/contact';
 import { all, one } from '~/lib/db';
 import { formatDate, formatNumber, localPath, translator } from '~/lib/i18n';
 import { PLANS } from '~/lib/plans';
@@ -18,9 +19,9 @@ const tab = tabs.some(([id]) => id === wanted) ? wanted! : tabs[0]![0];
 const now = new Date();
 const month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 
-const members = tab === 'doctors' ? await all<{ id: string; name: string; email: string; role: string; status: string; last_seen_at: number | null; scans: number }>(
-  `SELECT u.id, u.name, u.email, u.role, u.status, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
-const invites = tab === 'doctors' ? await all<{ id: string; name: string; email: string; expires_at: number }>('SELECT id, name, email, expires_at FROM invites WHERE hospital_id = ? AND expires_at > ? ORDER BY created_at DESC', user.hospitalId, Date.now()) : [];
+const members = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; role: string; status: string; last_seen_at: number | null; scans: number }>(
+  `SELECT u.id, u.name, u.email_sealed, u.role, u.status, u.last_seen_at, (SELECT COUNT(*) FROM cases c WHERE c.doctor_id = u.id AND c.created_at >= ?) AS scans FROM users u WHERE u.hospital_id = ? ORDER BY u.status = 'suspended', u.name`, month, user.hospitalId) : [];
+const invites = tab === 'doctors' ? await all<{ id: string; name: string; email_sealed: string; expires_at: number }>('SELECT id, name, email_sealed, expires_at FROM invites WHERE hospital_id = ? AND expires_at > ? ORDER BY created_at DESC', user.hospitalId, Date.now()) : [];
 const models = tab === 'models' ? await all<{ id: string; name: string; version: string; task: Task; base_url: string; checked_at: number; variants: string }>('SELECT * FROM models WHERE hospital_id = ? ORDER BY created_at DESC', user.hospitalId) : [];
 // How often doctors agreed with each model they answered. "Partly" is counted on its own, not as agreement.
 const rates = tab === 'models' ? await all<{ name: string; n: number; agree: number; partly: number }>(
@@ -32,7 +33,7 @@ const activity = tab === 'activity' ? await all<{ user_name: string; action: str
 const DID: Record<string, [string, string]> = {
   signed_in: ['signed in', 'سجّل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
   run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a health file to a scan', 'ربط ملفًا صحيًا بأشعة'],
-  patient_opened: ['opened a health file', 'فتح ملفًا صحيًا'], patient_deleted: ['deleted a health file', 'حذف ملفًا صحيًا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
+  patient_added: ['added a health file', 'أضاف ملفًا صحيًا'], patient_changed: ['changed a health file', 'عدّل ملفًا صحيًا'], patient_opened: ['opened a health file', 'فتح ملفًا صحيًا'], patient_deleted: ['deleted a health file', 'حذف ملفًا صحيًا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
   invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'], paused: ['paused this account', 'أوقف هذا الحساب'], opened: ['opened this account again', 'أعاد فتح هذا الحساب'], files_by_changed: ['changed how health files are known', 'غيّر طريقة تسمية الملفات الصحية'],
 };
 const planNames = { solo: t('Solo', 'فردي'), clinic: t('Clinic', 'عيادة'), hospital: t('Hospital', 'مستشفى') };
@@ -49,9 +50,9 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
     <section class="mt-6">
       <button type="button" id="open" class="btn btn-main"><Icon name="plus" />{t('Add a doctor', 'أضف طبيبًا')}</button>
       <ul class="mt-5 grid grid-cols-1 gap-2">
-        {members.map((m) => (
+        {await Promise.all(members.map(async (m) => (
           <li class="row">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{m.email.endsWith('@demo.invalid') ? t('Demo account', 'حساب تجريبي') : m.email}</bdi></span>
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{m.name}{m.id === user.id && <span class="font-normal text-muted"> {t('(you)', '(أنت)')}</span>}</span><bdi class="block truncate text-sm text-muted">{(await unseal(m.email_sealed)) || t('Demo account', 'حساب تجريبي')}</bdi></span>
             <span class="text-sm max-sm:hidden">{m.status === 'suspended' ? t('Paused', 'موقوف') : m.role === 'admin' ? t('Admin', 'مدير') : t('Doctor', 'طبيب')}</span>
             <span class="w-24 text-end text-sm text-muted max-sm:hidden">{t(`${m.scans} this month`, `${m.scans} هذا الشهر`)}</span>
             {m.id === user.id || m.status === 'pending' ? <span class="w-11"></span> : (
@@ -62,14 +63,14 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
                 </div></details>
             )}
           </li>
-        ))}
-        {invites.map((i) => (
+        )))}
+        {await Promise.all(invites.map(async (i) => (
           <li class="row bg-paper">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{i.name}</span><bdi class="block truncate text-sm text-muted">{i.email}</bdi></span>
+            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{i.name}</span><bdi class="block truncate text-sm text-muted">{await unseal(i.email_sealed)}</bdi></span>
             <span class="text-sm text-muted">{t('Invited', 'مدعو')}</span>
             <button type="button" class="btn btn-small btn-quiet bg-white" data-invite={i.id}>{t('Cancel', 'إلغاء')}</button>
           </li>
-        ))}
+        )))}
       </ul>
       <dialog id="invite" class="dialog">
         <form data-send="/api/invites">
@@ -214,7 +215,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
   });
 
   const each = (name: string, work: (button: HTMLButtonElement, value: string) => Promise<unknown>) =>
-    document.querySelectorAll<HTMLButtonElement>(`[data-${name}]`).forEach((b) => b.addEventListener('click', () => busy(b, async () => { if ((await work(b, b.getAttribute(`data-${name}`)!)) !== false) location.reload(); })));
+    document.querySelectorAll<HTMLButtonElement>(`button[data-${name}]`).forEach((b) => b.addEventListener('click', () => busy(b, async () => { if ((await work(b, b.getAttribute(`data-${name}`)!)) !== false) location.reload(); })));
   each('member', (b, id) => api('PATCH', `/api/members/${id}`, JSON.parse(b.dataset.change!)));
   each('invite', (_, id) => api('DELETE', `/api/invites/${id}`));
   each('files-by', async (_, filesBy) => {

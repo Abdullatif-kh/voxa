@@ -23,7 +23,7 @@ const tabs = [
 ] as const;
 ---
 <Base title={`${title} · Voxa`} noindex>
-  <div data-files-by={user.filesBy} class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+  <div data-names={user.filesBy === 'name' ? 'yes' : 'no'} data-admin={user.role === 'admin' ? 'yes' : 'no'} class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
     <aside class="no-print sticky top-0 hidden h-dvh flex-col bg-paper px-4 pt-6 pb-4 lg:flex">
       <a href={p('/app')} class="px-3" aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} /></a>
       <a href={p('/app')} class:list={['btn mt-7 justify-start px-4', active === 'new' ? 'btn-ink' : 'btn-quiet bg-white']}><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
@@ -52,7 +52,7 @@ const tabs = [
     <div class="flex min-w-0 flex-col pb-20 lg:pb-0">
       {user.isDemo && (
         <div class="no-print flex flex-wrap items-center justify-center gap-x-4 bg-film px-4 py-1 text-center text-sm">
-          <span class="py-2">{t('Private demo, for one day.', 'تجربة خاصة ليوم واحد.')}</span>
+          <span class="py-2">{t('Private demo for one day. The names are not real.', 'تجربة خاصة ليوم واحد، والأسماء فيها غير حقيقية.')}</span>
           <a href={p('/signup')} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{t('Create an account', 'أنشئ حسابًا')}</a>
         </div>
       )}
