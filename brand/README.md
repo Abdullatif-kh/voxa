@@ -6,7 +6,7 @@ Start with [voxa-brand-book.pdf](voxa-brand-book.pdf).
 |---|---|
 | `logo/` | Wordmark, Arabic wordmark, symbol, app icons and favicon as SVG, with PNG copies in `logo/png/` |
 | `images/` | The voxel brain, for dark and light backgrounds |
-| `fonts/` | Geologica (Latin) and Alexandria (Arabic) |
+| `fonts/` | Geologica (Latin) and IBM Plex Sans Arabic (Arabic text). Alexandria is kept for the Arabic wordmark |
 
 | Colour | Hex | Use |
 |---|---|---|
@@ -20,4 +20,4 @@ Start with [voxa-brand-book.pdf](voxa-brand-book.pdf).
 ## Credits
 
 - The voxel brain and slices are made from the MNI ICBM 152 (2009c) average brain. Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University. Used under its permissive licence.
-- Geologica and Alexandria are licensed under the SIL Open Font License 1.1. The Arabic wordmark is drawn from Alexandria.
+- Geologica, IBM Plex Sans Arabic (Copyright IBM Corp.) and Alexandria are licensed under the SIL Open Font License 1.1. The Arabic wordmark is drawn from Alexandria.

@@ -1,13 +1,14 @@
 @import 'tailwindcss';
 
-@font-face { font-family: Geologica; font-weight: 300; font-display: swap; src: url('/fonts/geologica-latin-300.woff2') format('woff2'); }
 @font-face { font-family: Geologica; font-weight: 400; font-display: swap; src: url('/fonts/geologica-latin-400.woff2') format('woff2'); }
 @font-face { font-family: Geologica; font-weight: 500; font-display: swap; src: url('/fonts/geologica-latin-500.woff2') format('woff2'); }
 @font-face { font-family: Geologica; font-weight: 600; font-display: swap; src: url('/fonts/geologica-latin-600.woff2') format('woff2'); }
-@font-face { font-family: Alexandria; font-weight: 300; font-display: swap; src: url('/fonts/alexandria-arabic-300.woff2') format('woff2'); }
-@font-face { font-family: Alexandria; font-weight: 400; font-display: swap; src: url('/fonts/alexandria-arabic-400.woff2') format('woff2'); }
-@font-face { font-family: Alexandria; font-weight: 500; font-display: swap; src: url('/fonts/alexandria-arabic-500.woff2') format('woff2'); }
-@font-face { font-family: Alexandria; font-weight: 600; font-display: swap; src: url('/fonts/alexandria-arabic-600.woff2') format('woff2'); }
+/* Latin digits beside Arabic letters: the light cut has the same colour as the Arabic text. */
+@font-face { font-family: 'Arabic digits'; font-weight: 400; font-display: swap; src: url('/fonts/geologica-latin-300.woff2') format('woff2'); unicode-range: U+30-39; }
+@font-face { font-family: 'Arabic digits'; font-weight: 500 700; font-display: swap; src: url('/fonts/geologica-latin-500.woff2') format('woff2'); unicode-range: U+30-39; }
+@font-face { font-family: 'Plex Arabic'; font-weight: 400; font-display: swap; size-adjust: 107%; src: url('/fonts/plex-arabic-400.woff2') format('woff2'); }
+@font-face { font-family: 'Plex Arabic'; font-weight: 500; font-display: swap; size-adjust: 107%; src: url('/fonts/plex-arabic-500.woff2') format('woff2'); }
+@font-face { font-family: 'Plex Arabic'; font-weight: 600; font-display: swap; size-adjust: 107%; src: url('/fonts/plex-arabic-600.woff2') format('woff2'); }
 
 @theme {
   --color-film: #bbd6f8;
@@ -20,7 +21,7 @@
   --color-signal: #ff4f1f;
   --color-muted: #52627a;
   --color-mist: #c9d6e8;
-  --font-sans: Geologica, Alexandria, sans-serif;
+  --font-sans: Geologica, 'Plex Arabic', sans-serif;
   --text-sm: 0.9375rem;
   --text-xs: 0.875rem;
 }
@@ -35,10 +36,13 @@
   [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid var(--color-beam); outline-offset: 3px; }
   .on-ink :focus-visible, .viewer :focus-visible { outline-color: var(--color-film); }
+  [tabindex='-1']:focus-visible { outline: none; }
   button, [role='button'], summary, select { cursor: pointer; }
   button:disabled { cursor: default; }
   ::selection { background: var(--color-film); color: var(--color-ink); }
   html[lang='ar'] :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.35 !important; }
+  html[lang='ar'] h1 { line-height: 1.25 !important; }
+  html[lang='ar'] body { font-family: 'Arabic digits', Geologica, 'Plex Arabic', sans-serif; }
   html.no-scroll { overflow: hidden; }
 }
 
@@ -51,6 +55,8 @@
   .btn-ink:hover:not(:disabled) { @apply bg-ink-3; }
   .btn-white { @apply bg-white text-ink; }
   .btn-white:hover:not(:disabled) { @apply bg-film; }
+  .btn-film { @apply bg-film text-ink; }
+  .btn-film:hover:not(:disabled) { @apply bg-white; }
   .btn-quiet { @apply text-ink; box-shadow: inset 0 0 0 1.5px var(--color-line); }
   .btn-quiet:hover:not(:disabled) { @apply bg-paper; }
   .btn-small { @apply min-h-11 px-4 text-sm; }
@@ -78,23 +84,46 @@
   .segment { @apply min-h-11 flex-1 rounded-lg px-3 text-sm font-medium text-muted; }
   .segment:hover { @apply text-ink; }
   .segment[aria-pressed='true'] { @apply bg-white text-ink; box-shadow: 0 0 0 1.5px var(--color-line); }
+  .on-ink .segment { @apply text-mist; }
+  .on-ink .segment:hover { @apply text-white; }
+  .on-ink .segment[aria-pressed='true'] { @apply bg-ink-3 text-white; box-shadow: none; }
+  .on-ink .scroll { scrollbar-color: #4a6085 transparent; scrollbar-width: thin; }
   .verdict { @apply flex min-h-13 items-center gap-3 rounded-xl px-4 text-start font-medium; box-shadow: inset 0 0 0 1.5px var(--color-line); }
   .verdict:hover { @apply bg-paper; }
   .verdict[aria-pressed='true'] { @apply bg-ink text-white; box-shadow: none; }
 
+  /* The opinion reads the same on white and on the dark first page: only these three colours change. */
+  .opinion { --quiet: var(--color-muted); --rule: var(--color-line); --press: var(--color-beam); }
+  .on-ink .opinion { --quiet: var(--color-mist); --rule: var(--color-ink-3); --press: var(--color-film); }
   .opinion-title { @apply flex items-center text-2xl; }
-  .opinion-text { @apply mt-2 text-muted; }
+  .opinion-text { @apply mt-2; color: var(--quiet); }
   .opinion-rows { @apply mt-4 grid; }
-  .opinion-row { @apply flex min-h-12 w-full items-center gap-3 py-2 text-start; border-block-start: 1.5px solid var(--color-line); }
+  .opinion-row { @apply flex min-h-12 w-full items-center gap-3 py-2 text-start; border-block-start: 1.5px solid var(--rule); }
   .opinion-row strong { @apply font-medium tabular-nums; }
-  .opinion-row.is-link:hover { @apply text-beam; }
+  .opinion-row.is-link:hover { color: var(--press); }
   .opinion-row.is-level { @apply flex-row-reverse; }
   .opinion-row.is-level strong { @apply w-16; direction: ltr; }
-  .meter { @apply mt-4 h-3 overflow-hidden rounded-sm; background: var(--color-line); }
+  .meter { @apply mt-4 h-3 overflow-hidden rounded-sm; background: var(--rule); }
   .meter span { display: block; block-size: 100%; background: var(--color-signal); }
   .more { @apply mt-4 text-sm; }
-  .more summary { @apply flex min-h-11 items-center font-medium text-beam; }
-  .more p { @apply py-1.5 text-muted; }
+  .more summary { @apply flex min-h-11 items-center font-medium; color: var(--press); }
+  .more p { @apply py-1.5; color: var(--quiet); }
+
+  /* The model list: one button, and the choices behind it. */
+  .model-menu { @apply relative min-w-0; }
+  .model-button { @apply flex min-h-12 max-w-full items-center gap-2 rounded-lg px-3 font-medium transition-colors; }
+  .model-button:hover, .model-button[aria-expanded='true'] { @apply bg-paper; }
+  .model-list { @apply absolute end-0 top-full z-30 mt-2 grid w-[min(26rem,calc(100vw-3rem))] gap-1 overflow-y-auto rounded-2xl bg-white p-2; box-shadow: 0 0 0 1.5px var(--color-line), 0 18px 44px rgb(11 18 32 / 0.2); }
+  .model-menu.opens-up .model-list { top: auto; bottom: 100%; margin-block: 0 0.5rem; }
+  .model-row { @apply flex min-h-14 w-full items-center gap-4 rounded-xl px-3.5 py-2.5 text-start; }
+  .model-row:hover:not(:disabled), .model-row[aria-pressed='true'] { @apply bg-paper; }
+  .model-row:disabled { color: var(--color-muted); }
+  .model-row .model-check { visibility: hidden; }
+  .model-row[aria-pressed='true'] .model-check { visibility: visible; }
+  .model-badge { @apply rounded-md bg-film px-2 py-0.5 text-sm font-medium text-ink; line-height: 1.5; }
+  .model-why { @apply mt-1 block text-sm; }
+  .model-why.is-recommended { @apply text-beam; }
+  .model-why.is-careful { color: #a5380c; }
 
   .viewer { @apply relative flex flex-col overflow-hidden rounded-2xl bg-ink text-white; }
   .viewer-stage { @apply relative min-h-0 flex-1 bg-black; }
