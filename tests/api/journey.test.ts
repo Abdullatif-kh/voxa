@@ -1,5 +1,5 @@
 /** Walks through the running site the way people do. Start it first with `npm run dev`. */
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, request, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { gzipSync } from 'node:zlib';
@@ -49,11 +49,11 @@ let lastJob: { files: { role: string; url: string }[]; callback_url: string } | 
 let scanSeen = 0;
 
 beforeAll(async () => {
-  model = createServer(async (request, response) => {
+  model = createServer(async (asked, response) => {
     const send = (status: number, body: unknown) => { response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body)); };
-    if (request.headers.authorization !== `Bearer ${KEY}`) return send(401, {});
-    if (request.url === '/v1/health') return send(200, { name: 'Test model', version: '1', task: 'ct', roles: ['s1'], required: ['s1'], variants: [{ id: 'one', name: 'One', description: '' }] });
-    lastJob = JSON.parse(await read(request));
+    if (asked.headers.authorization !== `Bearer ${KEY}`) return send(401, {});
+    if (asked.url === '/v1/health') return send(200, { name: 'Test model', version: '1', task: 'ct', roles: ['s1'], required: ['s1'], variants: [{ id: 'one', name: 'One', description: '' }] });
+    lastJob = JSON.parse(await read(asked));
     send(202, { status: 'accepted' });
     scanSeen = (await (await fetch(lastJob!.files[0]!.url)).arrayBuffer()).byteLength;
     const result = { model: { name: 'Test model', version: '1', variant: 'one' }, measurements: [{ key: 'n1', label: 'Nodule 1', value: 12, unit: 'mm' }] };
@@ -66,7 +66,7 @@ beforeAll(async () => {
   ({ person: other } = await hospital('Second hospital'));
 }, 30_000);
 afterAll(() => void model.close());
-const read = async (request: IncomingMessage) => { let text = ''; for await (const part of request) text += part; return text; };
+const read = async (asked: IncomingMessage) => { let text = ''; for await (const part of asked) text += part; return text; };
 
 const scan = new Uint8Array(gzipSync(Buffer.alloc(400)));
 async function newCase(person: Person) {
@@ -101,7 +101,7 @@ describe('accounts', () => {
     expect((await new Person().ask('POST', '/api/auth/join', { token, name: 'Dr. X', phone: '+966500000002', password })).status).toBe(410);
   });
   test('a doctor cannot run the hospital', async () => {
-    for (const [method, path, body] of [['POST', '/api/invites', { name: 'Dr. B', email: address(), role: 'admin' }], ['PUT', '/api/plan', { plan: 'hospital' }], ['POST', '/api/models', { address: modelAddress, key: KEY }]] as const)
+    for (const [method, path, body] of [['POST', '/api/invites', { name: 'Dr. B', email: address(), role: 'admin' }], ['PUT', '/api/hospital', { filesBy: 'name' }], ['POST', '/api/models', { address: modelAddress, key: KEY }]] as const)
       expect((await doctor.ask(method, path, body)).status).toBe(403);
   });
   test('a forgotten password is replaced, and old devices are signed out', async () => {
@@ -142,12 +142,63 @@ describe('scans', () => {
   test('a report needs a patient, and is locked once signed', async () => {
     const id = await newCase(admin);
     expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(409);
-    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: 'P-77' })).status).toBe(200);
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { code: 'P-77' } })).status).toBe(200);
     expect((await admin.ask('GET', '/api/patients?q=p-7')).data[0]).toMatchObject({ code: 'P-77' });
     expect((await other.ask('GET', '/api/patients?q=p-7')).data).toEqual([]);
     expect((await admin.ask('PUT', `/api/cases/${id}/report`, { body: 'Normal.', sign: true })).status).toBe(200);
-    for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: 'P-78' }], ['DELETE', `/api/cases/${id}`]] as const)
+    for (const [method, path, body] of [['PUT', `/api/cases/${id}/report`, { body: 'Changed.' }], ['PATCH', `/api/cases/${id}`, { patient: { code: 'P-78' } }], ['DELETE', `/api/cases/${id}`]] as const)
       expect((await admin.ask(method, path, body)).status).toBe(409);
+  });
+});
+
+describe('health files', () => {
+  test('a hospital that works with numbers never stores a name', async () => {
+    const id = await newCase(admin);
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { code: 'P-90', name: 'Sara Ali' } })).data.patient).toMatchObject({ code: 'P-90', name: '' });
+    expect((await admin.ask('PATCH', `/api/cases/${id}`, { patient: { name: 'Sara Ali' } })).status).toBe(422);
+    expect((await admin.ask('GET', '/api/patients?q=sara')).data).toEqual([]);
+  });
+  test('a hospital may use names, and going back to numbers deletes them', async () => {
+    expect((await other.ask('PUT', '/api/hospital', { filesBy: 'name' })).status).toBe(200);
+    const [a, b, c] = [await newCase(other), await newCase(other), await newCase(other)];
+    expect((await other.ask('PATCH', `/api/cases/${a}`, { patient: { code: 'N-1', name: 'Sara Ali' } })).data.patient).toMatchObject({ code: 'N-1', name: 'Sara Ali' });
+    expect((await other.ask('PATCH', `/api/cases/${b}`, { patient: { code: 'N-1', name: 'Omar Zaid' } })).data.code).toBe('other_person'); // one number is one person
+    expect((await other.ask('PATCH', `/api/cases/${c}`, { patient: { name: 'Huda Omar' } })).data.patient.name).toBe('Huda Omar'); // Voxa gives this file a number
+    expect((await other.ask('GET', '/api/patients?q=sara')).data).toHaveLength(1);
+    expect((await admin.ask('GET', '/api/patients?q=sara')).data).toEqual([]);
+    expect((await other.ask('PUT', '/api/hospital', { filesBy: 'number' })).status).toBe(200);
+    expect((await other.ask('GET', '/api/patients?q=sara')).data).toEqual([]);
+    expect((await other.ask('GET', '/api/patients?q=N-1')).data[0]).toMatchObject({ code: 'N-1', name: '' });
+  });
+});
+
+describe('the owner', () => {
+  // fetch cannot open admin.localhost on every computer, so this asks 127.0.0.1 and names the domain itself.
+  const ask = (method: string, path: string, host: string, cookie = '', body?: unknown) => new Promise<{ status: number; text: string; cookie: string }>((done, fail) => {
+    const { port } = new URL(SITE);
+    const sent = request({ host: 'localhost', port, method, path, headers: { Host: `${host}:${port}`, Origin: `http://${host}:${port}`, Cookie: cookie, 'Content-Type': 'application/json' } }, (answer) => {
+      let text = '';
+      answer.on('data', (part) => (text += part)).on('end', () => done({ status: answer.statusCode!, text, cookie: (answer.headers['set-cookie'] ?? []).map((line) => line.split(';')[0]).join('; ') }));
+    });
+    sent.on('error', fail).end(body === undefined ? undefined : JSON.stringify(body));
+  });
+  const OWNER = 'admin.localhost';
+  test('has a page that the hospital site does not know, and the other way round', async () => {
+    expect((await ask('GET', '/owner', 'localhost')).status).toBe(404);
+    expect((await ask('POST', '/api/owner/session', 'localhost')).status).toBe(404);
+    expect((await ask('POST', '/api/auth/signin', OWNER, '', { email: adminEmail, password })).status).toBe(404);
+    expect((await ask('PATCH', '/api/owner/hospitals/hos_x', OWNER, '', { paused: true })).status).toBe(401);
+  });
+  test('can pause a hospital, and open it again', async () => {
+    const { person, email } = await hospital('Paused hospital');
+    const { cookie } = await ask('POST', '/api/owner/session', OWNER);
+    const page = (await ask('GET', '/', OWNER, cookie)).text;
+    const id = page.slice(0, page.indexOf('Paused hospital')).match(/hos_[\w-]+/g)?.at(-1) ?? page.slice(page.indexOf('Paused hospital')).match(/hos_[\w-]+/)![0];
+    expect((await ask('PATCH', `/api/owner/hospitals/${id}`, OWNER, cookie, { paused: true })).status).toBe(200);
+    expect((await person.ask('GET', '/api/patients?q=')).status).toBe(401);
+    expect((await new Person().ask('POST', '/api/auth/signin', { email, password })).status).toBe(403);
+    expect((await ask('PATCH', `/api/owner/hospitals/${id}`, OWNER, cookie, { paused: false })).status).toBe(200);
+    expect((await new Person().ask('POST', '/api/auth/signin', { email, password })).status).toBe(200);
   });
 });
 

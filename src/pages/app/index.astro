@@ -1,12 +1,13 @@
 ---
 import Icon from '~/components/Icon.astro';
 import App from '~/layouts/App.astro';
-import { all } from '~/lib/db';
 import { translator } from '~/lib/i18n';
+import { offersOf } from '~/lib/models';
 import { TASKS, type Task } from '~/lib/tasks';
 const t = translator(Astro.locals.lang);
 const user = Astro.locals.user!;
-const models = await all<{ id: string; name: string; task: Task; variants: string }>('SELECT id, name, task, variants FROM models WHERE hospital_id = ? ORDER BY created_at DESC', user.hospitalId);
+const offers = await offersOf(user.hospitalId);
+const named = user.filesBy === 'name';
 const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
 ---
 <App title={t('New scan', 'أشعة جديدة')} active="new">
@@ -18,7 +19,7 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
       <span class="grid justify-items-center gap-4">
         <span class="grid size-16 place-items-center rounded-xl bg-ink text-white"><Icon name="upload" size={30} /></span>
         <span id="drop-title" class="text-xl font-medium">{t('Choose the scan files, or drop the folder here', 'اختر ملفات الأشعة، أو أفلت المجلد هنا')}</span>
-        <span id="drop-note" class="text-muted">{t('DICOM, NIfTI, PNG or JPEG. Names are removed first.', 'ملفات DICOM أو NIfTI أو PNG أو JPEG. نحذف الأسماء أولًا.')}</span>
+        <span id="drop-note" class="text-muted">{named ? t('DICOM, NIfTI, PNG or JPEG', 'ملفات DICOM أو NIfTI أو PNG أو JPEG') : t('DICOM, NIfTI, PNG or JPEG. Names are removed first.', 'ملفات DICOM أو NIfTI أو PNG أو JPEG. نحذف الأسماء أولًا.')}</span>
       </span>
     </label>
     <p id="problem" class="error mt-4" role="alert" hidden></p>
@@ -28,14 +29,18 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
         <label class="field"><span>{t('Exam', 'الفحص')}</span>
           <select id="task" class="input">{exams.map(([id, info]) => <option value={id}>{t(info.name)}</option>)}</select>
         </label>
-        <label id="model-field" class="field"><span>{t('Model', 'النموذج')}</span><select id="model" class="input"></select></label>
+        <label class="field"><span>{named ? t('Name', 'الاسم') : t('File number', 'رقم الملف')} <span class="font-normal text-muted">{t('(optional)', '(اختياري)')}</span></span>
+          <input id="person" class="input" autocomplete="off" dir={named ? 'auto' : 'ltr'} maxlength={named ? 80 : 40} />
+        </label>
       </div>
+      <p id="mixed" class="error" hidden>{t('These files belong to more than one person. Check them before you continue.', 'هذه الملفات لأكثر من شخص. راجعها قبل المتابعة.')}</p>
       <div id="items" class="grid gap-3"></div>
-      <label class="flex min-h-11 items-start gap-3"><input id="clean" type="checkbox" required class="mt-1 size-5 shrink-0 accent-beam" /><span>{t('No name or ID number is written on the picture itself.', 'لا يوجد اسم أو رقم هوية مكتوب على الصورة نفسها.')}</span></label>
+      {!named && <label class="flex min-h-11 items-start gap-3"><input id="clean" type="checkbox" required class="mt-1 size-5 shrink-0 accent-beam" /><span>{t('No name or ID number is written on the picture itself.', 'لا يوجد اسم أو رقم هوية مكتوب على الصورة نفسها.')}</span></label>}
       <p id="no-model" class="text-muted" hidden>{t('No model is connected for this exam yet. You can still save the scan and view it.', 'لا يوجد نموذج مرتبط لهذا الفحص بعد. يمكنك حفظ الأشعة وعرضها.')}</p>
-      <div class="flex flex-wrap gap-3">
-        <button id="go" class="btn btn-main flex-1"></button>
-        <button id="cancel" type="button" class="btn btn-quiet">{t('Start over', 'من جديد')}</button>
+      <div class="flex flex-wrap items-center gap-2 border-t-[1.5px] border-line pt-4">
+        <button id="cancel" type="button" class="btn btn-quiet sm:me-auto">{t('Start over', 'من جديد')}</button>
+        <div id="model" class="max-sm:order-first max-sm:w-full"></div>
+        <button id="go" class="btn btn-main sm:min-w-44 max-sm:flex-1"></button>
       </div>
     </form>
 
@@ -50,7 +55,7 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
       </div>
     </div>
   </div>
-  <script type="application/json" id="models" set:html={JSON.stringify(models.map((m) => ({ ...m, variants: JSON.parse(m.variants) }))).replaceAll('<', '\\u003c')} />
+  <script type="application/json" id="models" set:html={JSON.stringify(offers).replaceAll('<', '\\u003c')} />
 </App>
 <style>
   .drop { border: 2px dashed #8fb2dd; background: var(--color-paper); transition: background 0.15s; }
@@ -60,14 +65,18 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
   .sample:hover { background: var(--color-paper); }
 </style>
 <script>
+  import { byName, CODE } from '~/client/dialogs';
   import { api, ApiError, busy, el, local, sendFile, t } from '~/client/dom';
   import type { Intake } from '~/client/intake';
+  import { ModelMenu } from '~/client/model-menu';
+  import { bodyOf, recommend, type Offer } from '~/lib/recommend';
   import { TASKS, type Task } from '~/lib/tasks';
 
-  interface Model { id: string; name: string; task: Task; variants: { id: string; name: string }[] }
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const models = JSON.parse(get('models').textContent!) as Model[];
-  const [drop, input, form, problem, task, model, items] = [get('drop'), get<HTMLInputElement>('files'), get<HTMLFormElement>('ready'), get('problem'), get<HTMLSelectElement>('task'), get<HTMLSelectElement>('model'), get('items')];
+  const models = JSON.parse(get('models').textContent!) as (Offer & { task: Task })[];
+  const person = get<HTMLInputElement>('person');
+  const menu = new ModelMenu(get('model'));
+  const [drop, input, form, problem, task, items] = [get('drop'), get<HTMLInputElement>('files'), get<HTMLFormElement>('ready'), get('problem'), get<HTMLSelectElement>('task'), get('items')];
   let intake: Intake | null = null;
 
   document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) =>
@@ -89,10 +98,10 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
     const current = intake.task;
     task.value = current;
     const fits = models.filter((m) => m.task === current);
-    model.replaceChildren(...(fits.length ? fits.flatMap((m) => m.variants.map((v) => el('option', { value: `${m.id}|${v.id}` }, m.variants.length > 1 ? `${m.name}, ${v.name}` : m.name))) : [el('option', { value: '' }, t('None yet', 'لا يوجد بعد'))]));
-    get('model-field').hidden = !fits.length;
+    menu.set(recommend(fits, { task: current, roles: intake.items.map((i) => i.role), body: intake.body, slice: intake.slice }));
+    get('model').hidden = !fits.length;
     get('no-model').hidden = fits.length > 0;
-    get('go').textContent = fits.length ? t('Read this scan', 'اقرأ هذه الأشعة') : t('Save the scan', 'احفظ الأشعة');
+    get('go').textContent = menu.value ? t('Read this scan', 'اقرأ هذه الأشعة') : t('Save the scan', 'احفظ الأشعة');
     const roles = Object.entries(TASKS[current].roles);
     const alone = intake.items.length === 1 && ['ct', 'mri', 'xray'].includes(current); // nothing to choose
     items.replaceChildren(...intake.items.map((item, i) => {
@@ -118,6 +127,9 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
       drop.hidden = true;
       get('samples').hidden = true;
       form.hidden = false;
+      const known = intake.people === 1 ? intake.person : undefined;
+      person.value = (byName() ? known?.name : known?.code) ?? '';
+      get('mixed').hidden = intake.people < 2;
       render();
       get('go').focus();
     } catch (error) {
@@ -159,6 +171,7 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
     if (!intake) return;
     const roles = Object.keys(TASKS[task.value as Task].roles);
     intake.task = task.value as Task;
+    intake.body = bodyOf(intake.task, intake.words);
     intake.items = intake.items.slice(0, roles.length).map((item, i) => ({ ...item, role: roles[i]! }));
     render();
   });
@@ -168,16 +181,24 @@ const exams = Object.entries(TASKS) as [Task, (typeof TASKS)[Task]][];
     const go = get<HTMLButtonElement>('go');
     void busy(go, async () => {
       problem.hidden = true;
+      const who = person.value.trim();
+      if (who && (byName() ? who.length < 2 : !CODE.test(who))) {
+        person.focus();
+        return complain(byName() ? t('Write at least two letters of the name.', 'اكتب حرفين على الأقل من الاسم.') : t('A file number has letters, numbers, dots and dashes only.', 'رقم الملف حروف وأرقام ونقاط وشرطات فقط.'));
+      }
+      // The number inside the file goes along with the name, so the same person keeps one health file.
+      const code = intake!.people === 1 && who === intake!.person?.name ? intake!.person.code : '';
+      const patient = !who ? undefined : byName() ? { name: who, ...(code ? { code } : {}) } : { code: who };
       let created = '';
       try {
-        const { id, next } = await api<{ id: string; next: string }>('POST', '/api/cases', { task: intake!.task });
+        const { id, next } = await api<{ id: string; next: string }>('POST', '/api/cases', { task: intake!.task, body: intake!.body, slice: intake!.slice, patient });
         created = id;
         for (const [i, item] of intake!.items.entries()) {
           go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}…`, `جارٍ الإرسال ${i + 1} من ${intake!.items.length}…`);
           await sendFile(id, item.role, item.blob, (part) => { go.textContent = t(`Sending ${i + 1} of ${intake!.items.length}, ${Math.round(part * 100)}%`, `جارٍ إرسال ${i + 1} من ${intake!.items.length}، ${Math.round(part * 100)}%`); });
         }
-        if (model.value) {
-          const [modelId, variant] = model.value.split('|');
+        if (menu.value) {
+          const [modelId, variant] = menu.value.split('|');
           await api('POST', `/api/cases/${id}/runs`, { model: modelId, variant });
         }
         location.href = local(next);

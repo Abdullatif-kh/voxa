@@ -1,6 +1,7 @@
 /** Gets files ready before they leave the computer. Only pixels and sizes are kept:
  *  a DICOM file is never sent. Its image is copied into a new NIfTI or PNG file instead. */
 import dicomParser, { type DataSet } from 'dicom-parser';
+import { bodyOf, type Body } from '~/lib/recommend';
 import { TASKS, type Task } from '~/lib/tasks';
 import { decodeJ2k, decodeJpeg, decodeJpegLs, decodeLossless, decodeRle } from './codecs';
 import { axesFrom, gunzip, parseNifti, ReadError } from './volume';
@@ -15,7 +16,13 @@ export interface Intake {
   task: Task;
   items: Item[];
   left: number; // images that found no place
+  words: string; // what the files call the scan. It stays on this computer
+  body?: Body;
+  slice?: number; // mm between slices
+  person?: Person; // from the first file, only to fill in the health file for the doctor
+  people: number; // more than one means the files were mixed up
 }
+export interface Person { code: string; name: string }
 
 interface Slice {
   data: DataSet;
@@ -37,6 +44,7 @@ interface Found {
   blob: Blob;
   label: string;
   slices: number;
+  step?: number; // mm between slices
   gaps?: number;
 }
 export type Progress = (done: number, total: number) => void;
@@ -48,6 +56,7 @@ const FLAT = ['MG', 'CR', 'DX', 'RG', 'DR', 'IO', 'PX', 'XR'];
 export async function readFiles(files: File[], progress: Progress = () => {}): Promise<Intake> {
   const found: Found[] = [];
   const series = new Map<string, Slice[]>();
+  const people = new Map<string, Person>();
   let done = 0;
   for (const file of files) {
     if (++done % 20 === 0) progress(done, files.length);
@@ -61,6 +70,8 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
         throw new ReadError('broken');
       }
       if (!data.elements.x7fe00010) continue; // reports and other files that hold no image
+      const person = personOf(data);
+      if (person.code || person.name) people.set((person.code || person.name).toLowerCase(), person);
       const flat = FLAT.includes(text(data, 'x00080060'));
       for (const slice of slicesOf(data, bytes)) {
         // Images of another size or angle, such as the planning view of a CT, become a stack of their own.
@@ -72,7 +83,7 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
       const scan = await parseNifti(await blob.arrayBuffer());
       let low = 0;
       for (let i = 0; i < scan.data.length; i += 997) low = Math.min(low, scan.data[i]! * scan.slope + scan.base);
-      found.push({ kind: 'volume', modality: low < -500 ? 'CT' : '', words: file.name, blob, label: scan.dims.join(' × '), slices: Math.min(...scan.dims) });
+      found.push({ kind: 'volume', modality: low < -500 ? 'CT' : '', words: file.name, blob, label: scan.dims.join(' × '), slices: Math.min(...scan.dims), step: Math.max(...scan.spacing) });
     } else if (bytes[0] === 0x89 && bytes[1] === 0x50) {
       found.push({ kind: 'picture', modality: '', words: file.name, blob: new Blob([cleanPng(bytes)], { type: 'image/png' }), label: 'PNG', slices: 1 });
     } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
@@ -89,12 +100,24 @@ export async function readFiles(files: File[], progress: Progress = () => {}): P
       const [slice] = slices as [Slice];
       found.push({ kind: 'picture', modality, words, blob: await toPng(slice), label: `${slice.w} × ${slice.h}`, slices: 1 });
     } else if (slices.length >= 3 || largest < 3) {
-      const { blob, dims, gaps } = await toNifti(slices, progress);
-      found.push({ kind: 'volume', modality, words, blob, label: dims.join(' × '), slices: dims[2], gaps });
+      const { blob, dims, gaps, thick } = await toNifti(slices, progress);
+      found.push({ kind: 'volume', modality, words, blob, label: dims.join(' × '), slices: dims[2], step: thick, gaps });
     }
   }
   if (!found.length) throw new ReadError('bad-type');
-  return sort(found);
+  return { ...sort(found), person: [...people.values()][0], people: people.size };
+}
+
+const CHARSETS: Record<string, string> = { 'ISO_IR 192': 'utf-8', 'ISO_IR 127': 'iso-8859-6', 'ISO_IR 100': 'windows-1252' };
+
+/** Reads the number and the name on the file. A DICOM name is written Last^First^Middle, sometimes in two alphabets. */
+export function personOf(data: DataSet): Person {
+  const field = data.elements.x00100010;
+  const bytes = field ? data.byteArray.subarray(field.dataOffset, field.dataOffset + field.length) : new Uint8Array();
+  const whole = new TextDecoder(CHARSETS[text(data, 'x00080005').split('\\').pop()!.trim()] ?? 'utf-8').decode(bytes as Uint8Array<ArrayBuffer>);
+  const [last = '', first = '', middle = ''] = (whole.split('=').find((part) => part.trim()) ?? '').replaceAll('\0', '').split('^').map((part) => part.trim());
+  const code = text(data, 'x00100020').replace(/[^\p{L}\p{N}._/-]/gu, '').slice(0, 40);
+  return { code, name: [first, middle, last].filter(Boolean).join(' ').replaceAll('\uFFFD', '').slice(0, 80) };
 }
 
 const depth = (s: Slice): number => {
@@ -148,7 +171,8 @@ export function sort(found: Found[], task = guessTask(found)): Intake {
   };
   const first = fits.map((f) => take(guessRole(task, f.words)));
   const all = fits.map((f, i) => ({ role: first[i] ?? free.shift() ?? '', blob: f.blob, label: f.label, gaps: f.gaps }));
-  return { task, items: all.filter((i) => i.role), left: all.filter((i) => !i.role).length };
+  const words = found.map((f) => f.words).join(' ');
+  return { task, items: all.filter((i) => i.role), left: all.filter((i) => !i.role).length, words, body: bodyOf(task, words), slice: fits[0]?.step, people: 0 };
 }
 
 async function pack(bytes: Uint8Array<ArrayBuffer>, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {
@@ -280,7 +304,7 @@ async function decode(data: DataSet, bytes: Uint8Array, frame: number, frames: n
 }
 
 /** Stacks the slices of one series into a single volume, with the numbers unchanged. */
-async function toNifti(slices: Slice[], progress: Progress): Promise<{ blob: Blob; dims: [number, number, number]; gaps: number }> {
+async function toNifti(slices: Slice[], progress: Progress): Promise<{ blob: Blob; dims: [number, number, number]; gaps: number; thick: number }> {
   const first = slices[0]!;
   const [r, c] = [first.turn.slice(0, 3), first.turn.slice(3)] as [number[], number[]];
   const normal = [r[1]! * c[2]! - r[2]! * c[1]!, r[2]! * c[0]! - r[0]! * c[2]!, r[0]! * c[1]! - r[1]! * c[0]!];
@@ -349,7 +373,7 @@ async function toNifti(slices: Slice[], progress: Progress): Promise<{ blob: Blo
   if (!axesFrom(columns.slice(0, 3))) throw new ReadError('broken');
   for (let row = 0; row < 3; row++) columns.forEach((column, i) => view.setFloat32(280 + row * 16 + i * 4, column[row]! * (row < 2 ? -1 : 1), true));
   bytes.set([0x6e, 0x2b, 0x31, 0], 344);
-  return { blob: new Blob([await pack(bytes, 'gzip')]), dims: [w, h, n], gaps };
+  return { blob: new Blob([await pack(bytes, 'gzip')]), dims: [w, h, n], gaps, thick };
 }
 
 /** Writes one X-ray as a 16-bit PNG, with dark air and bright tissue. */

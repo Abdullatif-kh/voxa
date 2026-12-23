@@ -14,7 +14,7 @@ export const logActivity = (hospitalId: string, userName: string, action: Action
 
 export type Action =
   | 'patient_linked' | 'patient_opened' | 'patient_deleted' | 'signed_in' | 'signed_up' | 'case_created' | 'case_deleted' | 'run_started' | 'opinion_saved' | 'report_signed'
-  | 'member_invited' | 'member_joined' | 'member_changed' | 'invite_cancelled' | 'model_connected' | 'model_removed' | 'plan_changed';
+  | 'member_invited' | 'member_joined' | 'member_changed' | 'invite_cancelled' | 'model_connected' | 'model_removed' | 'plan_changed' | 'files_by_changed' | 'paused' | 'opened';
 
 /** Counts an attempt. Returns false when the key has used up its attempts for the window. */
 export async function allow(key: string, max: number, windowMs: number): Promise<boolean> {

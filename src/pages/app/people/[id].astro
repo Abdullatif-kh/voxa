@@ -8,15 +8,15 @@ import { casesOfPatient } from '~/lib/lists';
 const { lang } = Astro.locals;
 const t = translator(lang);
 const user = Astro.locals.user!;
-const patient = await one<{ id: string; code: string }>('SELECT id, code FROM patients WHERE id = ? AND hospital_id = ?', Astro.params.id!, user.hospitalId);
+const patient = await one<{ id: string; code: string; name: string }>('SELECT id, code, name FROM patients WHERE id = ? AND hospital_id = ?', Astro.params.id!, user.hospitalId);
 if (!patient) return Astro.rewrite('/404');
 const cases = await casesOfPatient(user.hospitalId, patient.id);
 await logActivity(user.hospitalId, user.name, 'patient_opened', patient.code).run();
 ---
-<App title={patient.code} active="patients">
+<App title={patient.name || patient.code} active="patients">
   <a href={localPath(lang, '/app/people')} class="inline-flex min-h-11 items-center gap-2 text-muted hover:text-ink"><Icon name="next" class="rotate-180" size={20} />{t('People', 'الأصحاء')}</a>
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-3xl sm:text-4xl"><bdi>{patient.code}</bdi></h1>
+    <h1 class="text-3xl sm:text-4xl"><bdi>{patient.name || patient.code}</bdi>{patient.name && <bdi class="block text-lg font-normal text-muted">{patient.code}</bdi>}</h1>
     {user.role === 'admin' && <button id="forget" type="button" class="btn btn-small text-muted hover:bg-paper" data-id={patient.id} data-code={patient.code}>{t('Delete this file', 'احذف هذا الملف')}</button>}
   </div>
   <div class="mt-6">{cases.length ? <CaseList cases={cases} show="doctor" /> : <p class="text-muted">{t('No scans in this file.', 'لا توجد أشعات في هذا الملف.')}</p>}</div>

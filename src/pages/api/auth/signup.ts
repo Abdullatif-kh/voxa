@@ -14,7 +14,6 @@ const body = z
     email: fields.email,
     phone: fields.phone,
     password: fields.password,
-    plan: z.enum(['solo', 'clinic', 'hospital']).optional(),
   })
   .refine((v) => v.kind === 'individual' || v.hospital.length >= 2, { path: ['hospital'] });
 
@@ -29,7 +28,7 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   const now = Date.now();
   const hospitalId = newId('hos');
   const user = { id: newId('usr'), email: body.email };
-  const plan = body.kind === 'individual' ? 'solo' : body.plan === 'hospital' ? 'hospital' : 'clinic';
+  const plan = body.kind === 'individual' ? 'solo' : 'clinic';
   await batch([
     sql('INSERT INTO hospitals (id, name, kind, plan, created_at) VALUES (?, ?, ?, ?, ?)', hospitalId, body.kind === 'hospital' ? body.hospital : body.name, body.kind, plan, now),
     sql(`INSERT INTO users (id, hospital_id, name, email, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'admin', 'pending', ?)`,

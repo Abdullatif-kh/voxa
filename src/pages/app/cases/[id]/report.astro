@@ -21,7 +21,8 @@ const signed = report?.signed_at;
 const marks = JSON.parse(item.marks) as { text: string; series: string; plane: string; slice: number }[];
 const PLANES: Record<string, [string, string]> = { axial: ['axial', 'محوري'], coronal: ['coronal', 'إكليلي'], sagittal: ['sagittal', 'سهمي'] };
 const edit = mine && !signed;
-const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code, drafted: Boolean(report) };
+const file = item.patient_code && [item.patient_name, item.patient_code].filter(Boolean).join(t(', ', '، '));
+const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.map((m) => ({ text: m.text, where: [t(TASKS[item.task].roles[m.series] ?? [m.series, m.series]), ...(TASKS[item.task].volume ? [t(...PLANES[m.plane]!), t(`slice ${m.slice + 1}`, `المقطع ${m.slice + 1}`)] : [])].join(t(', ', '، ')) })), verdict: run?.verdict ?? null, note: run?.note ?? '', patient: item.patient_code && { code: item.patient_code, name: item.patient_name ?? '' }, drafted: Boolean(report) };
 ---
 <App title={t('Report', 'التقرير')} active="cases" caseId={item.id}>
   <div class="mx-auto max-w-3xl">
@@ -33,8 +34,8 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
       </header>
       <dl class="grid gap-x-8 gap-y-3 py-6 sm:grid-cols-3">
         <div><dt class="text-sm text-muted">{t('Health file', 'الملف الصحي')}</dt><dd class="font-medium">{edit
-          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{item.patient_code ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
-          : <bdi>{item.patient_code ?? t('Not linked', 'غير مرتبط')}</bdi>}</dd></div>
+          ? <button type="button" id="patient" class="link min-h-11 no-print"><bdi id="patient-name">{file ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
+          : <bdi>{file ?? t('Not linked', 'غير مرتبط')}</bdi>}</dd></div>
         <div><dt class="text-sm text-muted">{t('Date', 'التاريخ')}</dt><dd class="font-medium sm:py-2">{formatDate(lang, item.created_at)}</dd></div>
         <div><dt class="text-sm text-muted">{t('Doctor', 'الطبيب')}</dt><dd class="font-medium sm:py-2">{item.doctor_name}</dd></div>
       </dl>
@@ -63,13 +64,13 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
   }
 </style>
 <script>
-  import { askPatient, confirmDialog } from '~/client/dialogs';
+  import { askPatient, confirmDialog, type PatientFile } from '~/client/dialogs';
   import { api, busy, t, toast } from '~/client/dom';
   import type { ModelResult } from '~/lib/contract';
   import { draftReport } from '~/lib/summary';
   import type { Task } from '~/lib/tasks';
 
-  const data = JSON.parse(document.getElementById('data')!.textContent!) as { id: string; task: Task; title: string; run?: string; marks: { text: string; where: string }[]; verdict: 'agree' | 'partly' | 'disagree' | null; note: string; patient: string | null; drafted: boolean };
+  const data = JSON.parse(document.getElementById('data')!.textContent!) as { id: string; task: Task; title: string; run?: string; marks: { text: string; where: string }[]; verdict: 'agree' | 'partly' | 'disagree' | null; note: string; patient: PatientFile | null; drafted: boolean };
   const body = document.getElementById('body') as HTMLTextAreaElement | null;
   document.getElementById('print')!.addEventListener('click', () => print());
 
@@ -90,11 +91,10 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
     addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
 
     const link = async () => {
-      const code = await askPatient();
-      if (!code) return false;
-      await api('PATCH', `/api/cases/${data.id}`, { patient: code });
-      data.patient = code;
-      document.getElementById('patient-name')!.textContent = code;
+      const file = await askPatient(async (patient) => (await api<{ patient: PatientFile }>('PATCH', `/api/cases/${data.id}`, { patient })).patient);
+      if (!file) return false;
+      data.patient = file;
+      document.getElementById('patient-name')!.textContent = [file.name, file.code].filter(Boolean).join(t(', ', '، '));
       return true;
     };
     document.getElementById('patient')!.addEventListener('click', () => void link());
@@ -108,7 +108,7 @@ const data = { id: item.id, task: item.task, title, run: run?.id, marks: marks.m
         return;
       }
       if (!data.patient && !(await link())) return;
-      if (!(await confirmDialog(t('Sign this report?', 'توقيع هذا التقرير؟'), t(`It goes into file ${data.patient}. After signing, nothing can be changed.`, `سيُحفظ في الملف ${data.patient}. بعد التوقيع لا يمكن تغيير أي شيء.`), t('Sign', 'وقّع')))) return;
+      if (!(await confirmDialog(t('Sign this report?', 'توقيع هذا التقرير؟'), t(`It goes into file ${data.patient!.code}. After signing, nothing can be changed.`, `سيُحفظ في الملف ${data.patient!.code}. بعد التوقيع لا يمكن تغيير أي شيء.`), t('Sign', 'وقّع')))) return;
       clearTimeout(timer);
       unsaved = false;
       await api('PUT', `/api/cases/${data.id}/report`, { body: body.value, sign: true });

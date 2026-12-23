@@ -5,7 +5,9 @@ import App from '~/layouts/App.astro';
 import { getCase, getRuns } from '~/lib/cases';
 import { all } from '~/lib/db';
 import { formatDate, localPath, translator } from '~/lib/i18n';
-import { RECORDED, TASKS, titleOf } from '~/lib/tasks';
+import { offersOf } from '~/lib/models';
+import { recommend, type Choice } from '~/lib/recommend';
+import { RECORDED, titleOf } from '~/lib/tasks';
 
 const { lang } = Astro.locals;
 const t = translator(lang);
@@ -13,20 +15,20 @@ const user = Astro.locals.user!;
 const item = await getCase(user, Astro.params.id!, 'read').catch(() => null);
 if (!item) return Astro.rewrite('/404');
 const title = t(titleOf(item.task, item.title));
-const [runs, files, models] = await Promise.all([
+const [runs, files, offers] = await Promise.all([
   getRuns(item.id),
   all<{ id: string; role: string; name: string }>('SELECT id, role, name FROM files WHERE case_id = ?', item.id),
-  all<{ id: string; name: string; variants: string }>('SELECT id, name, variants FROM models WHERE hospital_id = ? AND task = ? ORDER BY created_at DESC', user.hospitalId, item.task),
+  offersOf(user.hospitalId),
 ]);
 const mine = item.doctor_id === user.id;
 const open = mine && !item.signed_at;
 const recorded = item.sample ? RECORDED[item.task] : undefined;
-const choices = recorded
-  ? recorded.variants.map((v) => ({ value: `recorded|${v.id}`, name: t(v.name), text: t(v.description) }))
-  : models.flatMap((m) => (JSON.parse(m.variants) as { id: string; name: string; description: string }[]).map((v) => ({ value: `${m.id}|${v.id}`, name: `${m.name}, ${v.name}`, text: v.description })));
+const choices: Choice[] = recorded
+  ? recorded.variants.map((v, i) => ({ value: `recorded|${v.id}`, name: v.id === 'reference' ? t('Read by specialists', 'قرأها مختصون') : recorded.model, version: v.id === 'reference' ? '' : t(v.name), text: t(v.description), state: i || !recorded.why ? 'fits' : 'recommended', why: i ? undefined : recorded.why }))
+  : recommend(offers.filter((m) => m.task === item.task), { task: item.task, roles: files.map((f) => f.role), body: item.body || undefined, slice: item.slice_mm ?? undefined });
 const p = (to: string) => localPath(lang, to);
 const nameOf = (r: (typeof runs)[number]) => (r.source === 'recorded' ? t(recorded?.variants.find((v) => v.id === r.variant)?.name ?? [r.variant_name, r.variant_name]) : r.variant_name);
-const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, runs: runs.map((r) => ({ id: r.id, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : `${r.model_name}, ${nameOf(r)}` })) };
+const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks: JSON.parse(item.marks), files, open, choices, runs: runs.map((r) => ({ id: r.id, value: `${r.source === 'recorded' ? 'recorded' : r.model_id}|${r.variant}`, status: r.status, error: r.error, verdict: r.verdict, note: r.note ?? '', model: r.source === 'recorded' && r.variant === 'reference' ? t('Read by specialists', 'قرأها مختصون') : [r.model_name, choices.find((c) => c.value === `${r.model_id}|${r.variant}`)?.version ?? nameOf(r)].filter(Boolean).join(t(', ', '، ')) })) };
 ---
 <App title={title} active="cases" caseId={item.id} wide>
   <div id="case" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
@@ -35,8 +37,8 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
         <h1 id="title" class="min-w-0 flex-1 truncate text-xl sm:text-2xl">{title}</h1>
         {!mine && <span class="max-w-32 truncate text-sm text-muted sm:max-w-none">{item.doctor_name}</span>}
         {open
-          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name">{item.patient_code ?? t('Add health file', 'أضف الملف الصحي')}</bdi></button>
-          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)}><Icon name="people" size={20} /><bdi>{item.patient_code}</bdi></a>}
+          ? <button id="patient" type="button" class="btn btn-small btn-quiet"><Icon name="people" size={20} /><bdi id="patient-name" class="max-w-40 truncate">{item.patient_name || item.patient_code || t('Add health file', 'أضف الملف الصحي')}</bdi></button>
+          : item.patient_code && <a class="btn btn-small btn-quiet" href={p(`/app/people/${item.patient_id}`)}><Icon name="people" size={20} /><bdi class="max-w-40 truncate">{item.patient_name || item.patient_code}</bdi></a>}
         {open && (
           <details class="menu relative shrink-0">
             <summary class="grid size-11 place-items-center rounded-lg hover:bg-paper" aria-label={t('More', 'المزيد')}><Icon name="more" /></summary>
@@ -61,15 +63,13 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
         </div>
       </div>
       <div class="card flex flex-1 flex-col">
-        <div id="opinion" aria-live="polite"></div>
+        <div id="opinion" class="opinion" aria-live="polite"></div>
 
         {open && choices.length > (runs.length ? 1 : 0) && (
-          <details id="again" class="mt-4" open={runs.length === 0}>
-            <summary class="flex min-h-11 w-fit items-center gap-2 font-medium text-beam"><Icon name="redo" size={20} />{runs.length ? t('Ask another version', 'اسأل نسخة أخرى') : t('Choose a model', 'اختر نموذجًا')}</summary>
-            <div class="mt-1 grid gap-2">
-              {choices.map((c) => <button type="button" data-choice={c.value} class="verdict justify-between"><span><span class="block">{c.name}</span><span class="block text-sm font-normal text-muted">{c.text}</span></span><Icon name="next" size={20} /></button>)}
-            </div>
-          </details>
+          <div id="again" class="mt-5 flex items-center gap-2 rounded-xl bg-paper p-1.5">
+            <div id="model" class="flex-1"></div>
+            <button id="ask" type="button" class="btn btn-small btn-ink shrink-0">{runs.length ? t('Ask', 'اسأله') : t('Read the scan', 'اقرأ الأشعة')}</button>
+          </div>
         )}
 
         <div id="answer" class="mt-6" hidden>
@@ -94,18 +94,20 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
   .menu-item:hover { background: var(--color-paper); }
 </style>
 <script>
-  import { ask, askPatient, confirmDialog } from '~/client/dialogs';
+  import { ask, askPatient, confirmDialog, labelOfFile, type PatientFile } from '~/client/dialogs';
   import { api, busy, el, local, t, toast } from '~/client/dom';
+  import { ModelMenu } from '~/client/model-menu';
   import { showOpinion } from '~/client/opinion';
   import { sampleStudy, uploadedStudy } from '~/client/study';
   import type { Mark } from '~/client/marks';
   import { Viewer } from '~/client/viewer';
   import type { ModelResult } from '~/lib/contract';
+  import type { Choice } from '~/lib/recommend';
   import type { Task } from '~/lib/tasks';
 
-  interface Run { id: string; status: 'running' | 'done' | 'failed'; error: string | null; verdict: string | null; note: string; model: string }
+  interface Run { id: string; value: string; status: 'running' | 'done' | 'failed'; error: string | null; verdict: string | null; note: string; model: string }
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; sample: boolean; marks: Mark[]; open: boolean; files: { id: string; role: string; name: string }[]; runs: Run[] };
+  const data = JSON.parse(get('data').textContent!) as { id: string; task: Task; sample: boolean; marks: Mark[]; open: boolean; choices: Choice[]; files: { id: string; role: string; name: string }[]; runs: Run[] };
   let saveMarks = 0;
   const viewer = new Viewer(get('viewer'), data.task, {
     keys: true, // this page is about the scan, so its shortcuts always work
@@ -128,8 +130,9 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     const mine = ++turn;
     const run = data.runs[index];
     get('pager').hidden = !run;
-    get('answer').hidden = !run || run.status !== 'done' || (!data.open && !run.verdict);
-    if (!run) return document.querySelector('[data-choice]')
+    get('answer').hidden = true; // until there is something to answer
+    offer();
+    if (!run) return data.choices.some((c) => c.state !== 'no')
       ? message(t('No opinion yet', 'لا يوجد رأي بعد'), t('Choose a model, or read the scan yourself and write the report.', 'اختر نموذجًا، أو اقرأ الأشعة بنفسك واكتب التقرير.'))
       : message(t('Your reading', 'قراءتك'), t('View and measure the scan, then write the report. No AI model is connected for this exam.', 'اعرض الأشعة وقِس عليها ثم اكتب التقرير. لا يوجد نموذج مرتبط لهذا الفحص.'));
     get('model-name').textContent = run.model;
@@ -145,17 +148,34 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
     }
     if (run.status === 'failed') {
       message(t('No opinion this time', 'لم يصل رأي هذه المرة'), REASONS[run.error ?? ''] ?? run.error ?? t('The model took too long.', 'تأخر النموذج كثيرًا.'));
-      const again = document.getElementById('again') as HTMLDetailsElement | null;
-      if (again) again.open = true;
       return;
     }
     drawAnswer(run);
     if (!results.has(run.id)) results.set(run.id, api<ModelResult>('GET', `/api/runs/${run.id}/result`));
-    const result = await results.get(run.id)!;
+    const result = await results.get(run.id)!.catch(() => null);
     if (mine !== turn) return;
+    if (!result) {
+      results.delete(run.id);
+      return message(t('The opinion did not open', 'لم يُفتح الرأي'), t('Check your connection and open the page again.', 'تأكد من الاتصال ثم افتح الصفحة مرة أخرى.'));
+    }
     showOpinion(host, data.task, result, viewer, data.sample);
+    get('answer').hidden = !data.open && !run.verdict;
     await opened;
     if (mine === turn) await viewer.setResult(result);
+  }
+
+  /** Offers the best model that was not asked yet. */
+  const menu = document.getElementById('model') && new ModelMenu(get('model'), () => free());
+  const free = () => {
+    const open = data.runs.some((r) => r.status !== 'failed' && r.value === menu?.value);
+    get<HTMLButtonElement>('ask').disabled = !menu?.value || open || data.runs.some((r) => r.status === 'running');
+  };
+  function offer(): void {
+    if (!menu) return;
+    const done = data.runs.filter((r) => r.status !== 'failed').map((r) => r.value);
+    const left = data.choices.filter((c) => c.state !== 'no' && !done.includes(c.value));
+    menu.set(data.choices, (left.find((c) => c.state === 'recommended') ?? left[0] ?? data.choices[0]!).value, done);
+    free();
   }
 
   function watch(run: Run): void {
@@ -214,25 +234,23 @@ const data = { id: item.id, task: item.task, sample: Boolean(item.sample), marks
   get('before').addEventListener('click', () => void turnPage(-1));
   get('after').addEventListener('click', () => void turnPage(1));
 
-  document.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
-    b.addEventListener('click', () => busy(b, async () => {
+  const asking = document.getElementById('ask') as HTMLButtonElement | null;
+  asking?.addEventListener('click', () => void busy(asking, async () => {
       await saveNote();
-      const [model, variant] = b.dataset.choice!.split('|');
+      const { value } = menu!;
+      const [model, variant] = value.split('|');
+      const choice = data.choices.find((c) => c.value === value)!;
       const { id } = await api<{ id: string }>('POST', `/api/cases/${data.id}/runs`, { model, variant });
       const now = await api<{ status: Run['status']; error: string | null }>('GET', `/api/runs/${id}`);
-      data.runs.push({ id, verdict: null, note: '', model: `${data.sample ? data.runs[0]!.model.split(', ')[0] + ', ' : ''}${b.querySelector('span span')!.textContent}`, ...now });
+      data.runs.push({ id, value, verdict: null, note: '', model: [choice.name, choice.version].filter(Boolean).join(t(', ', '، ')), ...now });
       index = data.runs.length - 1;
-      (get('again') as HTMLDetailsElement).open = false;
+      asking.textContent = t('Ask', 'اسأله');
       await show();
-    })),
-  );
+  }).then(() => free()));
 
   document.getElementById('patient')?.addEventListener('click', async () => {
-    const button = get('patient-name');
-    const code = await askPatient();
-    if (!code) return;
-    await api('PATCH', `/api/cases/${data.id}`, { patient: code });
-    button.textContent = code;
+    const file = await askPatient(async (patient) => (await api<{ patient: PatientFile }>('PATCH', `/api/cases/${data.id}`, { patient })).patient);
+    if (file) get('patient-name').textContent = labelOfFile(file);
   });
   document.getElementById('rename')?.addEventListener('click', async () => {
     const title = await ask(t('Name of this scan', 'اسم هذه الأشعة'), get('title').textContent!, 120);

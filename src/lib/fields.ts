@@ -9,3 +9,5 @@ export const code = z.string().trim().regex(/^\d{6}$/);
 export const note = z.string().trim().max(4000);
 export const title = z.string().trim().min(1).max(120);
 export const patientCode = z.string().trim().regex(/^[\p{L}\p{N}._\/-]{1,40}$/u);
+/** A health file: its number, its name, or both. */
+export const patient = z.object({ code: patientCode.optional(), name: name.optional() }).refine((p) => p.code || p.name);

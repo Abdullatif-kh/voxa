@@ -34,6 +34,13 @@ describe('a DICOM series', () => {
     for (const secret of ['SECRET', '1098442317', 'CHEST']) expect(text).not.toContain(secret);
     expect(JSON.stringify(intake.items.map((i) => i.label))).not.toContain('SECRET');
   });
+  test('gives the name and number to the form only, and notices two people in one folder', async () => {
+    const { intake } = await open([0, 5, 10].map((z) => ctSlice(z)));
+    expect(intake).toMatchObject({ people: 1, person: { code: '1098442317' }, body: 'chest', slice: 5 });
+    expect(intake.person!.name).toContain('SECRET');
+    const mixed = await readFiles([ctSlice(0), ctSlice(5), ctSlice(10, { '00100020': ['LO', '2'], '00100010': ['PN', 'OTHER'] })]);
+    expect(mixed.people).toBe(2);
+  });
   test('says how many slices are missing', async () => {
     const { intake } = await open([0, 5, 10, 25, 30].map((z) => ctSlice(z)));
     expect(intake.items[0]!.gaps).toBe(2);

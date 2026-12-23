@@ -12,7 +12,7 @@ const t = translator(lang);
 const user = Astro.locals.user!;
 if (user.role !== 'admin') return Astro.redirect(localPath(lang, '/app'));
 const team = user.hospitalKind === 'hospital';
-const tabs = [...(team ? [['doctors', t('Doctors', 'الأطباء')]] : []), ['models', t('Models', 'النماذج')], ['plan', t('Plan', 'الخطة')], ['activity', t('Activity', 'السجل')]] as [string, string][];
+const tabs = [...(team ? [['doctors', t('Doctors', 'الأطباء')]] : []), ['models', t('Models', 'النماذج')], ['files', t('Privacy', 'الخصوصية')], ['plan', t('Plan', 'الخطة')], ['activity', t('Activity', 'السجل')]] as [string, string][];
 const wanted = Astro.url.searchParams.get('tab');
 const tab = tabs.some(([id]) => id === wanted) ? wanted! : tabs[0]![0];
 const now = new Date();
@@ -33,7 +33,7 @@ const DID: Record<string, [string, string]> = {
   signed_in: ['signed in', 'سجّل الدخول'], signed_up: ['created the account', 'أنشأ الحساب'], case_created: ['opened a scan', 'فتح أشعة'], case_deleted: ['deleted a scan', 'حذف أشعة'],
   run_started: ['asked a model', 'سأل نموذجًا'], opinion_saved: ['answered a model', 'رد على نموذج'], report_signed: ['signed a report', 'وقّع تقريرًا'], patient_linked: ['added a health file to a scan', 'ربط ملفًا صحيًا بأشعة'],
   patient_opened: ['opened a health file', 'فتح ملفًا صحيًا'], patient_deleted: ['deleted a health file', 'حذف ملفًا صحيًا'], member_invited: ['invited', 'دعا'], member_joined: ['joined', 'انضم'], member_changed: ['changed the access of', 'غيّر صلاحيات'],
-  invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'],
+  invite_cancelled: ['cancelled the invitation of', 'ألغى دعوة'], model_connected: ['connected a model', 'ربط نموذجًا'], model_removed: ['removed a model', 'أزال نموذجًا'], plan_changed: ['changed the plan', 'غيّر الخطة'], paused: ['paused this account', 'أوقف هذا الحساب'], opened: ['opened this account again', 'أعاد فتح هذا الحساب'], files_by_changed: ['changed how health files are known', 'غيّر طريقة تسمية الملفات الصحية'],
 };
 const planNames = { solo: t('Solo', 'فردي'), clinic: t('Clinic', 'عيادة'), hospital: t('Hospital', 'مستشفى') };
 const plan = PLANS[user.plan];
@@ -136,6 +136,18 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
     </section>
   )}
 
+  {tab === 'files' && (
+    <section class="mt-6 max-w-3xl">
+      <h2 class="text-2xl">{t('How do you know a health file?', 'كيف تعرفون الملف الصحي؟')}</h2>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        {([['number', t('File number only', 'رقم الملف فقط'), t('Voxa never stores a name.', 'فوكسا لا يحفظ أي اسم.')], ['name', t('Name and file number', 'الاسم ورقم الملف'), t('Only the doctors of your hospital see the name.', 'أطباء مستشفاك فقط يرون الاسم.')]] as const).map(([id, name, text]) => (
+          <button type="button" class="verdict min-h-24 items-start gap-3 p-5 text-start" data-files-by={id} aria-pressed={user.filesBy === id ? 'true' : 'false'} disabled={user.filesBy === id}><span class="flex-1"><span class="block text-lg">{name}</span><span class="mt-1 block font-normal opacity-80">{text}</span></span>{user.filesBy === id && <Icon name="check" />}</button>
+        ))}
+      </div>
+      <a class="link mt-5 inline-flex min-h-11 items-center" href={localPath(lang, '/privacy')}>{t('Read the privacy policy', 'اقرأ سياسة الخصوصية')}</a>
+    </section>
+  )}
+
   {tab === 'plan' && usage && (
     <section class="mt-6">
       <div class="grid gap-6 rounded-2xl bg-paper p-6 sm:grid-cols-2">
@@ -144,14 +156,13 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
             <div class="mt-2 h-3 overflow-hidden rounded-sm bg-line"><div class="h-full bg-beam" style={`inline-size:${Math.min(100, percent(used as number, max as number))}%`}></div></div></div>
         ))}
       </div>
-      <p class="mt-6 text-muted">{t('This is a prototype, so nothing is charged.', 'هذا نموذج أولي، فلا يُسحب أي مبلغ.')}</p>
-      <div class="mt-3 grid gap-3 md:grid-cols-3">
+      <div class="mt-6 grid gap-3 md:grid-cols-3">
         {Object.values(PLANS).map((x) => (
           <div class:list={['flex flex-col rounded-2xl p-5', x.id === user.plan ? 'bg-ink text-white' : 'shadow-[inset_0_0_0_1.5px_var(--color-line)]']}>
             <h2 class="text-2xl">{planNames[x.id]}</h2>
             <p class="mt-3 text-3xl font-medium">{x.price ? `$${x.price}` : t('Free', 'مجانًا')}</p>
             <p class:list={['mt-3 mb-5', x.id === user.plan ? 'text-mist' : 'text-muted']}>{x.doctors === 1 ? t('1 doctor', 'طبيب واحد') : t(`${x.doctors} doctors`, `${x.doctors} ${x.doctors > 10 ? 'طبيبًا' : 'أطباء'}`)}<br />{t(`${formatNumber(lang, x.scans)} scans a month`, `${formatNumber(lang, x.scans)} أشعة شهريًا`)}</p>
-            {x.id === user.plan ? <p class="mt-auto flex min-h-12 items-center gap-2 font-medium"><Icon name="check" />{t('Your plan', 'خطتك')}</p> : <button type="button" class="btn btn-quiet mt-auto" data-plan={x.id}>{t('Switch', 'انتقل إليها')}</button>}
+            {x.id === user.plan ? <p class="mt-auto flex min-h-12 items-center gap-2 font-medium"><Icon name="check" />{t('Your plan', 'خطتك')}{x.price > 0 && t(', free for now', '، مجانًا حاليًا')}</p> : x.price > 0 && <a class="btn btn-quiet mt-auto" href={localPath(lang, `/checkout?plan=${x.id}`)}>{t('Choose', 'اخترها')}</a>}
           </div>
         ))}
       </div>
@@ -162,7 +173,7 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
     <ol class="mt-6 grid">
       {activity.map((a) => (
         <li class="flex flex-wrap items-baseline justify-between gap-x-6 border-b-[1.5px] border-line py-3">
-          <span><strong class="font-medium">{a.user_name}</strong> {t(DID[a.action] ?? [a.action, a.action])} {a.target && <bdi class="text-muted">{a.action === 'plan_changed' ? planNames[a.target as 'solo'] : a.target}</bdi>}</span>
+          <span><strong class="font-medium">{a.user_name}</strong> {t(DID[a.action] ?? [a.action, a.action])} {a.target && <bdi class="text-muted">{a.action === 'plan_changed' ? planNames[a.target as 'solo'] : a.action === 'files_by_changed' ? (a.target === 'name' ? t('names and numbers', 'الأسماء والأرقام') : t('numbers only', 'الأرقام فقط')) : a.target}</bdi>}</span>
           <time class="text-sm text-muted">{formatDate(lang, a.created_at, true)}</time>
         </li>
       ))}
@@ -203,10 +214,13 @@ const percent = (a: number, b: number) => Math.round((a / b) * 100);
   });
 
   const each = (name: string, work: (button: HTMLButtonElement, value: string) => Promise<unknown>) =>
-    document.querySelectorAll<HTMLButtonElement>(`[data-${name}]`).forEach((b) => b.addEventListener('click', () => busy(b, async () => { if ((await work(b, b.dataset[name]!)) !== false) location.reload(); })));
+    document.querySelectorAll<HTMLButtonElement>(`[data-${name}]`).forEach((b) => b.addEventListener('click', () => busy(b, async () => { if ((await work(b, b.getAttribute(`data-${name}`)!)) !== false) location.reload(); })));
   each('member', (b, id) => api('PATCH', `/api/members/${id}`, JSON.parse(b.dataset.change!)));
   each('invite', (_, id) => api('DELETE', `/api/invites/${id}`));
-  each('plan', (_, plan) => api('PUT', '/api/plan', { plan }));
+  each('files-by', async (_, filesBy) => {
+    if (filesBy === 'number' && !(await confirmDialog(t('Use numbers only?', 'العمل بالأرقام فقط؟'), t('Every stored name is deleted. The files keep their numbers.', 'ستُحذف كل الأسماء المحفوظة، وتبقى الملفات بأرقامها.'), t('Delete the names', 'احذف الأسماء')))) return false;
+    return api('PUT', '/api/hospital', { filesBy });
+  });
   each('test', async (_, id) => { await api('POST', `/api/models/${id}`); toast(t('The model answered.', 'النموذج رد.')); return false; });
   each('drop', async (b, id) => {
     if (!(await confirmDialog(t(`Remove ${b.dataset.name}?`, `إزالة ${b.dataset.name}؟`), t('Doctors can no longer ask it. Its earlier opinions stay in the scans.', 'لن يستطيع الأطباء سؤاله، وتبقى آراؤه السابقة في الأشعات.'), t('Remove', 'أزل')))) return false;

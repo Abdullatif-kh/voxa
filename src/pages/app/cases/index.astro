@@ -12,7 +12,7 @@ const cases = await casesOfDoctor(Astro.locals.user!.id, q);
 ---
 <App title={t('Your scans', 'أشعاتك')} active="cases">
   <h1 class="text-3xl sm:text-4xl">{t('Your scans', 'أشعاتك')}</h1>
-  {(q || cases.length > 0) && <Search label={t('Search by name or file number', 'ابحث بالاسم أو رقم الملف')} value={q} />}
+  {(q || cases.length > 0) && <Search label={Astro.locals.user!.filesBy === 'name' ? t('Search by scan, name or file number', 'ابحث بالأشعة أو الاسم أو رقم الملف') : t('Search by scan or file number', 'ابحث بالأشعة أو رقم الملف')} value={q} />}
   {cases.length ? <div class="mt-4"><CaseList cases={cases} show="patient" /></div>
     : q ? <Empty title={t('Nothing matches', 'لا توجد نتائج')} />
     : <Empty title={t('No scans yet', 'لا توجد أشعات بعد')}><a href={localPath(lang, '/app')} class="btn btn-main">{t('Read a scan', 'اقرأ أشعة')}</a></Empty>}

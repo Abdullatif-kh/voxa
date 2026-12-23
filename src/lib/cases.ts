@@ -4,6 +4,7 @@ import { newId, randomToken, sha256, decrypt, signFile } from './crypto';
 import { all, logActivity, one, run, sql, batch } from './db';
 import { NOT_FOUND, Problem } from './http';
 import { PLANS } from './plans';
+import type { Body } from './recommend';
 import { RECORDED, TASKS, type Task } from './tasks';
 
 const HALF_HOUR = 1_800_000;
@@ -15,9 +16,12 @@ export interface CaseRow {
   doctor_name: string;
   patient_id: string | null;
   patient_code: string | null;
+  patient_name: string | null;
   title: string;
   task: Task;
   sample: string | null;
+  body: Body | '';
+  slice_mm: number | null;
   marks: string;
   created_at: number;
   signed_at: number | null;
@@ -42,7 +46,7 @@ export interface RunRow {
 /** Colleagues in the hospital can read a case. Only its own doctor can change it, until it is signed. */
 export async function getCase(user: SessionUser, id: string, access: 'read' | 'write'): Promise<CaseRow> {
   const row = await one<CaseRow>(
-    `SELECT c.*, u.name AS doctor_name, p.code AS patient_code, r.signed_at
+    `SELECT c.*, u.name AS doctor_name, p.code AS patient_code, p.name AS patient_name, r.signed_at
      FROM cases c JOIN users u ON u.id = c.doctor_id
      LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
      WHERE c.id = ? AND c.hospital_id = ?`,
@@ -66,14 +70,23 @@ export const getRuns = (caseId: string) =>
     Date.now() - HALF_HOUR, caseId,
   );
 
-/** Finds the patient with this code in the hospital, or creates the file. */
-export async function patientFor(hospitalId: string, code: string): Promise<string> {
-  const row = await one<{ id: string }>(
-    `INSERT INTO patients (id, hospital_id, code, created_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT (hospital_id, code) DO UPDATE SET code = code RETURNING id`,
-    newId('pat'), hospitalId, code, Date.now(),
-  );
-  return row!.id;
+export interface PatientFile { id: string; code: string; name: string }
+
+/** Finds the file with this number in the hospital, or creates it. A name alone always makes a new file with its own
+ *  number, because two people can have the same name. A hospital that works with numbers never stores a name. */
+export async function patientFor(user: SessionUser, given: { code?: string; name?: string }): Promise<PatientFile> {
+  const name = user.filesBy === 'name' ? (given.name ?? '') : '';
+  if (!given.code && !name) throw new Problem(422, ['Your hospital works with file numbers.', 'مستشفاك يعمل بأرقام الملفات.'], 'number_only');
+  const code = given.code ?? `V-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36).toUpperCase().padStart(7, '0')}`;
+  const row = (await one<PatientFile>(
+    `INSERT INTO patients (id, hospital_id, code, name, created_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (hospital_id, code) DO UPDATE SET name = CASE WHEN patients.name = '' THEN excluded.name ELSE patients.name END
+     RETURNING id, code, name`,
+    newId('pat'), user.hospitalId, code, name, Date.now(),
+  ))!;
+  if (name && row.name.toLowerCase() !== name.toLowerCase())
+    throw new Problem(409, [`File ${row.code} belongs to ${row.name}. Check the number.`, `الملف ${row.code} باسم ${row.name}. راجع الرقم.`], 'other_person');
+  return row;
 }
 
 export async function checkScanLimit(user: SessionUser): Promise<void> {

@@ -11,8 +11,8 @@ const { lang, path } = Astro.locals;
 const user = Astro.locals.user!;
 const t = translator(lang);
 const p = (to: string) => localPath(lang, to);
-const recent = await all<{ id: string; title: string; task: Task; code: string | null; signed: number | null }>(
-  `SELECT c.id, c.title, c.task, p.code, r.signed_at AS signed FROM cases c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
+const recent = await all<{ id: string; title: string; task: Task; code: string | null; person: string | null; signed: number | null }>(
+  `SELECT c.id, c.title, c.task, p.code, p.name AS person, r.signed_at AS signed FROM cases c LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id
    WHERE c.doctor_id = ? ORDER BY c.updated_at DESC LIMIT 12`, user.id);
 const hospital = user.role === 'admin';
 const tabs = [
@@ -23,7 +23,7 @@ const tabs = [
 ] as const;
 ---
 <Base title={`${title} · Voxa`} noindex>
-  <div class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+  <div data-files-by={user.filesBy} class="min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
     <aside class="no-print sticky top-0 hidden h-dvh flex-col bg-paper px-4 pt-6 pb-4 lg:flex">
       <a href={p('/app')} class="px-3" aria-label="Voxa"><Logo class={lang === 'ar' ? 'h-8' : 'h-5.5'} /></a>
       <a href={p('/app')} class:list={['btn mt-7 justify-start px-4', active === 'new' ? 'btn-ink' : 'btn-quiet bg-white']}><Icon name="plus" />{t('New scan', 'أشعة جديدة')}</a>
@@ -38,7 +38,7 @@ const tabs = [
           {recent.map((c) => (
             <li><a href={p(`/app/cases/${c.id}`)} class:list={['side-link', caseId === c.id && 'is-on']} aria-current={caseId === c.id ? 'page' : undefined}>
               <span class="min-w-0 flex-1 truncate">{t(titleOf(c.task, c.title))}</span>
-              {c.code && <bdi class="text-sm text-muted">{c.code}</bdi>}
+              {c.code && <bdi class="max-w-24 truncate text-sm text-muted">{c.person || c.code}</bdi>}
             </a></li>
           ))}
         </ul>
