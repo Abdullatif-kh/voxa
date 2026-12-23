@@ -8,7 +8,7 @@
 
 Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measure it, ask a model, agree or disagree, and sign the report.
 
-[See it](#see-it) · [What really runs](#what-really-runs) · [Run it](#run-it) · [Connect a model](#connect-a-model) · [How it was engineered](docs/engineering/README.md) · [Brand book](brand/voxa-brand-book.pdf)
+**[Try it online](https://voxa.abdullatifkh.com)** · [See it](#see-it) · [What really runs](#what-really-runs) · [Run it](#run-it) · [Connect a model](#connect-a-model) · [How it was engineered](docs/engineering/README.md) · [Brand book](brand/voxa-brand-book.pdf)
 
 </div>
 
@@ -28,7 +28,7 @@ Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measur
 | Mammogram: the model's score, with the radiologist's outline | Lower back MRI: discs graded by doctors |
 |---|---|
 | <img src="docs/images/breast.webp" alt="Two mammogram views"> | <img src="docs/images/spine.webp" alt="A side view of the lower back"> |
-| **Report: drafted, edited, signed and locked** | **Hospital: doctors, models, plan and activity** |
+| **Report: drafted, edited and signed, with every version kept** | **Hospital: doctors, models, plan and activity** |
 | <img src="docs/images/report.webp" alt="A report draft"> | <img src="docs/images/plan.webp" alt="The hospital's plan page"> |
 
 **English and Arabic, on any screen.** Arabic is a true right-to-left design, not a translation on top.
