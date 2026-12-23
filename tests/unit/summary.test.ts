@@ -21,6 +21,16 @@ test.each([
   }
 });
 
+test('a chest X-ray shows only the findings that reached the cut-off of its own model', () => {
+  const result = Result.parse({ model: { name: 'TorchXRayVision', version: '1', variant: 'standard' }, scores: [{ key: 'mass', label: 'Mass', value: 0.61 }, { key: 'effusion', label: 'Effusion', value: 0.2 }] });
+  expect(headline('xray', result, ar)).toMatchObject({ title: 'علامة واحدة للمراجعة', alert: true });
+  const report = draftReport({ task: 'xray', title: 'X-ray', result, verdict: 'agree', note: '' }, ar);
+  expect(report).toContain('كتلة: 61.0 من 100');
+  expect(report).not.toContain('سوائل');
+  const none = { ...result, scores: result.scores.map((s) => ({ ...s, value: 0.1 })) };
+  expect(headline('xray', none, en)).toMatchObject({ title: 'Nothing to review', alert: false });
+});
+
 test('a report never repeats a model the doctor disagreed with', () => {
   const result = saved('brain/fast');
   const base = { task: 'brain_mri' as const, title: 'Brain MRI', result, note: 'No mass seen.' };

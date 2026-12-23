@@ -21,6 +21,8 @@ declare module 'cloudflare:workers' {
     GOOGLE_CLIENT_SECRET?: string;
     ENCRYPTION_KEY: string;
     SHOW_CODES?: string; // local work only, see cloudflare.config.ts
+    DEMO_MODELS: string; // addresses separated by commas
+    DEMO_MODEL_KEY?: string;
     ALLOW_LOCAL_MODELS?: string; // local work only, see cloudflare.config.ts
   };
 }

@@ -15,6 +15,7 @@
     "test": "vitest run tests/unit",
     "db:local": "node tools/db-local.mjs",
     "deploy": "astro build && cf deploy",
+    "models": "node tools/models.mjs",
     "test:api": "vitest run tests/api"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 /** Turns a model's result into words. The case page, the demo and the report all use the same ones. */
 import type { ModelResult } from './contract';
-import { labelOf, nameOf, RECALL_LEVEL, unitOf, valueOf } from './labels';
+import { FINDING_LEVEL, labelOf, nameOf, RECALL_LEVEL, unitOf, valueOf } from './labels';
 import type { Task, Text } from './tasks';
 
 type Say = (en: string | Text, ar?: string) => string;
@@ -71,8 +71,24 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
     : { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('No disc was graded as abnormal.', 'لا يوجد قرص بتقييم غير طبيعي.'), alert: false };
 }
 
+/** The findings that reached the model's own cut-off, or undefined when its authors published none. */
+export function findings(result: ModelResult): ModelResult['scores'] | undefined {
+  const level = FINDING_LEVEL[result.model.name];
+  return level === undefined || !result.scores.length ? undefined : result.scores.filter((s) => s.value >= level);
+}
+
 /** For exams without their own wording: how many areas and numbers the model returned. */
 function plain(result: ModelResult, t: Say): { title: string; text: string; alert: boolean } {
+  const found = findings(result);
+  if (found) {
+    const n = found.length;
+    if (!n) return { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t(`The model looked for ${result.scores.length} findings, and none reached its cut-off.`, `بحث النموذج عن ${result.scores.length} علامة، ولم تصل أي منها إلى حدّه.`), alert: false };
+    return {
+      title: n === 1 ? t('1 finding to review', 'علامة واحدة للمراجعة') : t(`${n} findings to review`, n === 2 ? 'علامتان للمراجعة' : n <= 10 ? `${n} علامات للمراجعة` : `${n} علامة للمراجعة`),
+      text: t(`The model looked for ${result.scores.length}. These reached the cut-off its authors chose, 50 of 100.`, `بحث النموذج عن ${result.scores.length} علامة. هذه وصلت إلى الحد الذي اختاره مطوّروه، وهو 50 من 100.`),
+      alert: true,
+    };
+  }
   const n = result.mask?.labels.length ?? 0;
   return n
     ? { title: t('Marked areas', 'مناطق محددة'), text: t(`The model marked ${n}.`, `حدّد النموذج ${n}.`), alert: true }
@@ -106,10 +122,12 @@ export function draftReport({ task, title, result, verdict, note, marks = [] }: 
     } else if (task === 'mammogram') {
       const letter = density(result);
       if (letter) lines.push(`- ${t('Breast density', 'كثافة الثدي')}: ${letter}`);
-      lines.push(`- ${t(labelOf('cancer', 'Cancer score'))}: ${((score(result, 'cancer') ?? 0) * 100).toFixed(1)} / 100`);
+      lines.push(`- ${t(labelOf('cancer', 'Cancer score'))}: ${((score(result, 'cancer') ?? 0) * 100).toFixed(1)} ${t('/ 100', 'من 100')}`);
     } else if (task !== 'lumbar_mri') {
       for (const m of result.measurements) lines.push(`- ${t(labelOf(m.key, nameOf(m.label)[t('en', 'ar') === 'ar' ? 1 : 0]))}: ${m.value} ${t(unitOf(m.unit))}`);
-      for (const s of result.scores) lines.push(`- ${t(labelOf(s.key, s.label))}: ${(s.value * 100).toFixed(1)} / 100`);
+      const found = findings(result);
+      for (const s of found ?? result.scores) lines.push(`- ${t(labelOf(s.key, s.label))}: ${(s.value * 100).toFixed(1)} ${t('/ 100', 'من 100')}`);
+      if (found && !found.length) lines.push(t('No finding reached the model’s cut-off.', 'لم تصل أي علامة إلى حدّ النموذج.'));
     } else {
       const levels = abnormalLevels(result, t);
       if (levels.length) for (const l of levels) lines.push(`- ${l.level}: ${l.findings.join(t(', ', '، '))}`);

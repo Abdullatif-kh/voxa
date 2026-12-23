@@ -1,16 +1,30 @@
 /** Builds a private hospital for one visitor, filled with open scans. It disappears after a day. */
-import { hashPassword, newId, randomToken } from './crypto';
+import { env } from 'cloudflare:workers';
+import { encrypt, hashPassword, newId, randomToken } from './crypto';
 import { all, batch, logActivity, sql } from './db';
 import { deleteCaseFiles, recordedRun } from './cases';
 import { Problem } from './http';
 import type { SessionUser } from './auth';
 import type { Lang } from './i18n';
+import { askHealth, fitsOf } from './models';
 import { TASKS, type Task } from './tasks';
 
 const DAY = 86_400_000;
 
 export function notInDemo(user: SessionUser): void {
-  if (user.isDemo) throw new Problem(403, ['Create a free account to do this. The demo uses open scans only.', 'أنشئ حسابًا مجانيًا لهذه الخطوة. التجربة تستخدم أشعة مفتوحة فقط.'], 'demo');
+  if (user.isDemo) throw new Problem(403, ['Create a free account to do this. It is not part of the demo.', 'هذه الخطوة ليست ضمن التجربة. أنشئ حسابًا مجانيًا لها.'], 'demo');
+}
+
+/** The open models that the demo can use. One that is not running is left out, so the demo always opens. */
+async function demoModels(hospital: string, now: number) {
+  const key = env.DEMO_MODEL_KEY ?? '';
+  const addresses = env.DEMO_MODELS.split(',').map((a) => a.trim()).filter(Boolean);
+  if (!key || !addresses.length) return [];
+  const sealed = await encrypt(key);
+  const found = await Promise.all(addresses.map((address) => askHealth(address, key, 4_000).then((health) => ({ address, health })).catch(() => null)));
+  return found.filter((f) => f !== null).map(({ address, health: h }) => sql(
+    `INSERT INTO models (id, hospital_id, name, version, task, base_url, key_encrypted, roles, required, variants, fits, checked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    newId('mod'), hospital, h.name, h.version, h.task, address, sealed, JSON.stringify(h.roles), JSON.stringify(h.required), JSON.stringify(h.variants), fitsOf(h), now, now));
 }
 
 export async function createDemo(lang: Lang): Promise<string> {
@@ -31,15 +45,21 @@ export async function createDemo(lang: Lang): Promise<string> {
       `INSERT INTO users (id, hospital_id, name, email, password_hash, role, status, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
       id, hospital, name, `${id}@demo.invalid`, nobody, role, now - 30 * DAY, now - daysAgo * DAY) };
   };
-  const you = person(pick('Demo doctor', 'طبيب التجربة'), 'admin', 0);
+  const you = person(pick('Dr. Mohammed', 'د. محمد'), 'admin', 0);
   const second = person(pick('Dr. Sara', 'د. سارة'), 'doctor', 1);
   const third = person(pick('Dr. Omar', 'د. عمر'), 'doctor', 3);
 
-  const patients = ['P-1042', 'P-1077', 'P-1090'].map((code) => ({ id: newId('pat'), code }));
+  // Invented names. The open scans have no names.
+  const patients = [
+    ['P-1042', pick('Khalid Hassan', 'خالد حسن')],
+    ['P-1077', pick('Noura Mohammed', 'نورة محمد')],
+    ['P-1090', pick('Sara Ali', 'سارة علي')],
+    ['P-1103', pick('Fahad Saleh', 'فهد صالح')],
+  ].map(([code, name]) => ({ id: newId('pat'), code, name }));
   const statements = [
-    sql(`INSERT INTO hospitals (id, name, kind, plan, is_demo, created_at, expires_at) VALUES (?, ?, 'hospital', 'clinic', 1, ?, ?)`, hospital, pick('Demo hospital', 'مستشفى التجربة'), now, now + DAY),
+    sql(`INSERT INTO hospitals (id, name, kind, plan, files_by, is_demo, created_at, expires_at) VALUES (?, ?, 'hospital', 'clinic', 'name', 1, ?, ?)`, hospital, pick('Saudi Oncology Hospital', 'مستشفى الأورام السعودي'), now, now + DAY),
     you.statement, second.statement, third.statement,
-    ...patients.map((p) => sql('INSERT INTO patients (id, hospital_id, code, created_at) VALUES (?, ?, ?, ?)', p.id, hospital, p.code, now - 20 * DAY)),
+    ...patients.map((p) => sql('INSERT INTO patients (id, hospital_id, code, name, created_at) VALUES (?, ?, ?, ?, ?)', p.id, hospital, p.code, p.name, now - 20 * DAY)),
   ];
 
   const add = (task: Task, doctor: typeof you, patient: number, at: number, runs: string[], verdict?: 'agree' | 'partly' | 'disagree', note = '') => {
@@ -62,7 +82,7 @@ export async function createDemo(lang: Lang): Promise<string> {
   add('mammogram', you, 1, now - DAY, ['ensemble']);
   add('ct', you, 2, now - 5 * 3_600_000, ['reference']);
   add('brain_mri', you, 0, now - 3_600_000, ['fast']);
-  statements.push(logActivity(hospital, you.name, 'signed_in'));
+  statements.push(...(await demoModels(hospital, now)), logActivity(hospital, you.name, 'signed_in'));
   await batch(statements);
   return you.id;
 }

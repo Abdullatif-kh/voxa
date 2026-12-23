@@ -3,7 +3,7 @@ import { bindings, defineConfig } from 'cf/config';
 
 // Your own addresses. They are read from .env.deploy, which is never committed. See .env.deploy.example.
 if (existsSync('.env.deploy')) process.loadEnvFile('.env.deploy');
-const { VOXA_DOMAIN = '', VOXA_OWNER_DOMAIN = '', VOXA_OWNER_EMAIL = '', VOXA_GOOGLE_CLIENT_ID = '', VOXA_EMAIL_FROM = '', VOXA_EMAIL_SERVICE = '' } = process.env;
+const { VOXA_DOMAIN = '', VOXA_OWNER_DOMAIN = '', VOXA_OWNER_EMAIL = '', VOXA_GOOGLE_CLIENT_ID = '', VOXA_EMAIL_FROM = '', VOXA_EMAIL_SERVICE = '', VOXA_DEMO_MODELS = '' } = process.env;
 
 // Only for work on your own computer. On Cloudflare the database is found by its name.
 const LOCAL_DATABASE = '5d0c1a2e-7b34-4c56-8d90-1a2b3c4d5e6f';
@@ -29,8 +29,11 @@ export default defineConfig({
         OWNER_EMAIL: bindings.text(local ? '' : VOXA_OWNER_EMAIL),
         GOOGLE_CLIENT_ID: bindings.text(local ? '' : VOXA_GOOGLE_CLIENT_ID),
         ...(!local && VOXA_GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
-        // 32 random bytes in base64. It protects model keys and scan links.
+        // 32 random bytes in base64. It protects emails, model keys and scan links. Never change it: without it nobody can sign in.
         ENCRYPTION_KEY: bindings.secret(),
+        // The open models that the demo uses, separated by commas. On your own computer: npm run models
+        DEMO_MODELS: bindings.text(local ? 'http://127.0.0.1:8801,http://127.0.0.1:8802,http://127.0.0.1:8803' : VOXA_DEMO_MODELS),
+        ...(local ? { DEMO_MODEL_KEY: bindings.text('only-for-this-computer') } : VOXA_DEMO_MODELS ? { DEMO_MODEL_KEY: bindings.secret() } : {}),
         // Shows email codes on screen, because no email is sent from your own computer. Always off on Cloudflare.
         SHOW_CODES: bindings.text(local ? 'true' : ''),
         // Lets you connect a model server that runs on this computer. Always off on Cloudflare.

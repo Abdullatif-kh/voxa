@@ -1,6 +1,6 @@
 import type { ModelResult } from '~/lib/contract';
 import { labelOf, nameOf, unitOf, valueOf } from '~/lib/labels';
-import { abnormalLevels, density, headline, score } from '~/lib/summary';
+import { abnormalLevels, density, findings, headline, score } from '~/lib/summary';
 import { EXPERTS } from '~/lib/experts';
 import type { Task } from '~/lib/tasks';
 import { hexOf } from './colors';
@@ -40,8 +40,12 @@ export function showOpinion(host: HTMLElement, task: Task, result: ModelResult, 
     const regions = new Set(result.mask?.labels.map((l) => l.key));
     const list = el('div', { class: 'opinion-rows' });
     for (const m of result.measurements) list.append(row(t(labelOf(m.key, t(nameOf(m.label)))), `${m.value} ${t(unitOf(m.unit))}`, regions.has(m.key) ? m.key : undefined, regions.has(m.key) ? hexOf(m.key) : undefined));
-    for (const s of result.scores) list.append(row(t(labelOf(s.key, s.label)), `${(s.value * 100).toFixed(0)} / 100`));
+    const line = (s: ModelResult['scores'][number]) => row(t(labelOf(s.key, s.label)), t(`${(s.value * 100).toFixed(0)} / 100`, `${(s.value * 100).toFixed(0)} من 100`));
+    const found = findings(result);
+    for (const s of found ?? result.scores) list.append(line(s));
     if (list.childElementCount) parts.push(list);
+    const rest = found ? result.scores.filter((s) => !found.includes(s)) : [];
+    if (rest.length) parts.push(el('details', { class: 'more' }, el('summary', {}, t('The other findings', 'بقية العلامات')), el('div', { class: 'opinion-rows' }, ...rest.map(line))));
   } else {
     const levels = abnormalLevels(result, t);
     if (levels.length) {

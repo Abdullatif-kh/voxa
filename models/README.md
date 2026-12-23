@@ -15,6 +15,7 @@ The weights are downloaded once, on the first start. Voxa then connects from **H
 | --- | --- | --- | --- |
 | [`mammoscreen`](https://huggingface.co/ianpan/mammoscreen) | Mammogram, CC and MLO | Cancer score and breast density. It does not say where. | Apache-2.0 |
 | [`brats-segresnet`](https://huggingface.co/MONAI/brats_mri_segmentation) | Brain MRI: T1 with contrast, T1, T2 and FLAIR | The tumour drawn in three parts, with volumes and size | Apache-2.0 |
+| [`chest-xray`](https://github.com/mlmed/torchxrayvision) | Chest X-ray taken from the front, adults | A score for each of 18 findings. 50 of 100 is the cut-off its authors chose. It does not say where. | Apache-2.0 |
 | `template` | Whatever you choose | A starting point for your own model | MIT |
 
 `brats-segresnet` learned from scans that were aligned with each other and had the skull removed. Prepare hospital scans the same way before you trust its answer.

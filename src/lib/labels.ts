@@ -22,6 +22,25 @@ const LABELS: Record<string, Text> = {
   margin: ['Sharpness of the edge', 'وضوح الحافة'],
   texture: ['Solidity', 'الصلابة'],
   canal: ['Spinal canal', 'القناة الشوكية'],
+  // Chest X-ray
+  atelectasis: ['Collapsed part of a lung', 'انخماص جزء من الرئة'],
+  consolidation: ['Consolidation', 'تصلّد في الرئة'],
+  infiltration: ['Infiltration', 'ارتشاح في الرئة'],
+  pneumothorax: ['Air around the lung', 'هواء حول الرئة'],
+  lung_edema: ['Fluid in the lungs', 'سوائل في الرئتين'],
+  emphysema: ['Emphysema', 'انتفاخ الرئة'],
+  fibrosis: ['Scarring', 'تليّف'],
+  effusion: ['Fluid around the lung', 'سوائل حول الرئة'],
+  pneumonia: ['Pneumonia', 'التهاب رئوي'],
+  pleural_thickening: ['Thick lining of the lung', 'سماكة غشاء الرئة'],
+  cardiomegaly: ['Large heart', 'تضخّم القلب'],
+  nodule: ['Nodule', 'عقيدة'],
+  mass: ['Mass', 'كتلة'],
+  hernia: ['Hernia', 'فتق'],
+  lung_lesion: ['Lung lesion', 'آفة في الرئة'],
+  fracture: ['Fracture', 'كسر'],
+  lung_opacity: ['Lung opacity', 'عتامة في الرئة'],
+  enlarged_cardiomediastinum: ['Wide middle of the chest', 'اتساع منتصف الصدر'],
 };
 const VALUES: Record<string, Text> = { Yes: ['Yes', 'نعم'], No: ['No', 'لا'], None: ['None', 'لا يوجد'], 'Type 1': ['Type 1', 'النوع 1'], 'Type 2': ['Type 2', 'النوع 2'], 'Type 3': ['Type 3', 'النوع 3'] };
 const UNITS: Record<string, Text> = { mL: ['mL', 'مل'], mm: ['mm', 'مم'] };
@@ -33,5 +52,18 @@ export const labelOf = (key: string, fallback: string): Text => LABELS[key] ?? [
 export const valueOf = (value: string): Text => VALUES[value] ?? [value, value];
 export const unitOf = (unit: string): Text => UNITS[unit] ?? [unit, unit];
 
+/** The names and descriptions of the open models' versions. Any other model shows its own words. */
+const VERSIONS: Record<string, string> = {
+  Fast: 'سريع', Careful: 'متأنٍ', Full: 'كامل', Quick: 'سريع', Standard: 'الأساسي',
+  'Reads the scan once.': 'يقرأ الأشعة مرة واحدة.',
+  'Reads the scan eight times, mirrored, and averages the answers.': 'يقرأ الأشعة ثماني مرات من اتجاهات مختلفة، ثم يأخذ المتوسط.',
+  'Three networks read each view, then their answers are averaged.': 'تقرأ ثلاث شبكات كل صورة، ثم يؤخذ المتوسط.',
+  'One network reads each view. About three times faster.': 'تقرأ شبكة واحدة كل صورة. أسرع بنحو ثلاث مرات.',
+  'Looks for 18 findings on a chest X-ray taken from the front.': 'يبحث عن 18 علامة في أشعة صدر أمامية.',
+};
+export const versionOf = (words: string): Text => [words, VERSIONS[words] ?? words];
+
 /** Score levels published by a model's own authors. Voxa never makes up a cut-off. */
 export const RECALL_LEVEL: Record<string, number> = { Mammoscreen: 0.0127 };
+/** The same, for models that score many findings. TorchXRayVision moves every finding so that 0.5 is its cut-off. */
+export const FINDING_LEVEL: Record<string, number> = { TorchXRayVision: 0.5 };

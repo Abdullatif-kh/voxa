@@ -7,6 +7,7 @@ from .base import Adapter
 REGISTRY = {
     "brats-segresnet": "brats_segresnet:BratsSegResNet",
     "mammoscreen": "mammoscreen:Mammoscreen",
+    "chest-xray": "chest_xray:ChestXray",
     "template": "template:Template",
 }
 

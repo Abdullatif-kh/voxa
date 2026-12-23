@@ -23,10 +23,10 @@ export function cleanAddress(input: string): string {
 }
 
 /** Asks the model server who it is. */
-export async function askHealth(address: string, key: string): Promise<HealthInfo> {
+export async function askHealth(address: string, key: string, wait = 90_000): Promise<HealthInfo> {
   let response: Response;
   try {
-    response = await fetch(`${address}/v1/health`, { headers: { Authorization: `Bearer ${key}` }, redirect: 'manual', signal: AbortSignal.timeout(90_000) });
+    response = await fetch(`${address}/v1/health`, { headers: { Authorization: `Bearer ${key}` }, redirect: 'manual', signal: AbortSignal.timeout(wait) });
   } catch {
     throw new Problem(422, ['No answer from this address. Is the model server running?', 'لا يوجد رد من هذا العنوان. هل سيرفر النموذج يعمل؟'], 'no_answer');
   }

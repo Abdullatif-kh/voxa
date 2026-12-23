@@ -1,4 +1,5 @@
 import type { Choice } from '~/lib/recommend';
+import { versionOf } from '~/lib/labels';
 import { el, t } from './dom';
 
 const svg = (path: string, extra = '') => {
@@ -32,7 +33,7 @@ export class ModelMenu {
 
   /** `done` holds the choices that already gave an opinion. */
   set(choices: Choice[], value = choices.find((c) => c.state === 'recommended')?.value ?? choices.find((c) => c.state !== 'no')?.value ?? '', done: string[] = []): void {
-    this.choices = choices.map((c) => ({ ...c, done: done.includes(c.value) }));
+    this.choices = choices.map((c) => ({ ...c, version: t(versionOf(c.version)), text: t(versionOf(c.text)), done: done.includes(c.value) }));
     this.value = value;
     this.draw();
   }
