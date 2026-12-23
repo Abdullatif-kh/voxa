@@ -17,6 +17,8 @@ const CSP = [
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { url, request, cookies, locals } = context;
+  // Online, everything travels encrypted. Your own computer has no certificate, so it stays as it is.
+  if (url.protocol === 'http:' && !/(^|\.)localhost$|^127\.|^\[::1\]$/.test(url.hostname)) return Response.redirect(url.href.replace('http:', 'https:'), 308);
   const isApi = url.pathname.startsWith('/api/');
   const arabic = url.pathname === '/ar' || url.pathname.startsWith('/ar/');
 
