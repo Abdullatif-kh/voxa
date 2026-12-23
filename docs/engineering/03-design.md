@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart LR
-  browser["Browser<br/>viewer, file cleaning, 3D"]
+  browser["Browser<br/>viewer, file cleaning, 3D,<br/>light models"]
   subgraph cloudflare [Cloudflare]
     worker["Astro on Workers<br/>pages and API"]
     d1[("D1<br/>accounts, patients, cases")]
     r2[("R2<br/>scans, results")]
   end
-  gpu["Model server<br/>Python, FastAPI, GPU"]
+  gpu["Model server, for heavy models<br/>Python, FastAPI, GPU"]
 
   browser <--> worker
   worker <--> d1
@@ -26,10 +26,11 @@ The website and the model are separate on purpose. The website is small, always 
 | Astro with plain TypeScript, no UI framework | Pages arrive ready to read, with little JavaScript | Interactive parts are written by hand |
 | D1 (SQLite) | The data is relational, and it needs no server | One write at a time, fine at this size |
 | Results come back by callback | A model can take minutes, longer than a web request should stay open | The page has to ask if the answer is ready |
+| Light models run in the doctor's browser | No server to pay for, and the scan goes to no model server. See [where a model runs](06-models.md#where-a-model-runs) | The first use downloads the model. The page has to stay open, and the brain model needs a computer |
 | DICOM is rewritten in the browser | Only pixels and sizes leave the computer. What is not sent cannot leak | The browser has to open every kind of compression itself. Rare ones are refused with a clear message |
 | Voxa recommends a model with written rules, not with another model | A doctor can read the reason, and the same scan always gets the same answer. See [choosing a model](06-models.md) | The rules know only what a model says about itself and what doctors answered |
 | The owner's page has its own address and its own sign-in | A stolen hospital password never opens it, and the hospital site does not show that it exists | One more address to set up |
-| Recorded results for the open samples | The demo opens at once, and the numbers are real | They cannot be used for a real upload, by design. Uploads in the demo go to the open models |
+| Recorded results for the open samples | The demo opens at once, and the numbers are real | They cannot be used for a real upload, by design. Uploads in the demo are read live |
 | A doctor's email is stored as a keyed hash and an encrypted copy | The hash finds the account, and a stolen copy of the database shows no address | If `ENCRYPTION_KEY` is lost, nobody can sign in |
 | Voice uses the browser's own speech recognition | It is free, knows Arabic, and needs no server | It works in Chrome and Edge only, and the sound goes to Google or Microsoft. A model such as Whisper on the hospital's own server should replace it |
 
@@ -181,6 +182,8 @@ sequenceDiagram
   B->>D: Scan and opinion, side by side
   D->>V: Agree, partly or disagree
 ```
+
+When the model runs in the browser, there is no model server in this picture. Voxa saves the run as **running**, the browser reads the scan and sends the answer to `PUT /api/runs/<id>/result`, and Voxa checks it the same way.
 
 ## Sequence: linking a health file and signing
 

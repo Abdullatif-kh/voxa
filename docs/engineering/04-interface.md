@@ -8,6 +8,8 @@
 4. **Say it the way a doctor would.** "No model connected yet", not "endpoint error".
 5. **The same place every time.** Cases on the side, the scan in the middle, the opinion next to it.
 6. **Nothing is lost.** A new opinion never replaces an old one.
+7. **Choices are in sight.** A doctor presses the exam or the model, and never opens a list to find it.
+8. **The logo never changes.** Voxa is a brand, so it is written the same way in every language.
 
 ## The words we chose
 
@@ -30,10 +32,10 @@ flowchart TD
   invite[Invitation link] --> start
   demo --> start
   start["New scan: person, then files"] --> case["Case: scan and opinion"]
-  case --> report[Report]
+  case --> report[Print view]
   start --> people[People] --> file[Health file] --> case
-  start --> hospital["Hospital: doctors, models, plan, activity"]
-  start --> account[Account]
+  start --> hospital["Hospital: doctors, models, plan, activity"] --> doctor["One doctor's scans"]
+  start --> account["Account menu: settings, language, home page"]
   home --> plans[Payment] --> signup
   owner["Owner's page, on its own address"]
 ```
@@ -41,12 +43,13 @@ flowchart TD
 | Screen | Goal | Main button | Requirements |
 |---|---|---|---|
 | New scan | Choose the person, then give Voxa their scan | Read this scan | FR-07, FR-08, FR-10, FR-21, FR-26, FR-36 |
-| Case | Compare your view with the model's | Write the report | FR-09 to FR-13, FR-30 to FR-33 |
-| Report | Finish and sign | Sign | FR-14, FR-15, FR-27, FR-37 |
+| Case | Compare your view with the model's, and write the report beside the scan | Write the report, then Sign | FR-09 to FR-15, FR-27, FR-30 to FR-33, FR-37 to FR-39 |
+| Print view | Print, or save as PDF | Print | FR-14 |
 | People | Find a file | Search | FR-22, FR-23 |
 | Health file | See the history | Open a scan | FR-23, FR-24, FR-28, FR-29 |
 | Hospital: doctors | Give a doctor an account | Add a doctor | FR-03, FR-04 |
-| Hospital: models | Connect a model | Connect a model | FR-17, FR-18 |
+| One doctor | See their scans | Open a scan | FR-24 |
+| Hospital: models | Connect a model, and see how each is doing | Connect a model | FR-17, FR-18 |
 | Hospital: privacy | Choose numbers or names | None | FR-25 |
 | Hospital: plan | Compare the plans | Choose | FR-06 |
 | Hospital: activity | See who did what | None | FR-19, FR-28 |
@@ -60,18 +63,20 @@ This table is the check that nothing was forgotten. The tests for each line are 
 |---|---|---|
 | FR-01, FR-02 | Sign up, Email code | `pages/api/auth/signup.ts`, `lib/codes.ts` |
 | FR-03, FR-04 | Hospital: doctors, Invitation | `pages/api/invites`, `pages/api/members`, `pages/api/auth/join.ts` |
-| FR-05 | Sign in, Account | `pages/api/auth`, `pages/api/account.ts` |
+| FR-05 | Sign in, Account menu | `pages/api/auth`, `pages/api/account.ts` |
 | FR-06 | Plans, Payment | `pages/checkout.astro`, `lib/plans.ts` |
 | FR-07, FR-08 | New scan | `client/intake.ts`, `pages/api/cases` |
 | FR-09, FR-31, FR-32, FR-33 | Case | `client/viewer.ts`, `client/marks.ts`, `client/tips.ts` |
 | FR-30 | New scan, Case | `client/intake.ts`, `client/codecs.ts`, `lib/tasks.ts` |
 | FR-10 to FR-13 | Case | `lib/cases.ts`, `pages/api/runs` |
-| FR-36 | New scan, Case | `lib/recommend.ts`, `client/model-menu.ts` |
-| FR-14, FR-15, FR-27 | Report | `lib/summary.ts`, `pages/api/cases/[id]/report.ts` |
+| FR-36 | New scan, Case | `lib/recommend.ts`, `client/choices.ts` |
+| FR-38 | Case | `client/reader.ts`, `client/reader.worker.ts`, `lib/reading.ts`, `lib/open-models.ts` |
+| FR-39 | New scan, Case | `client/series.ts`, `client/preview.ts` |
+| FR-14, FR-15, FR-27 | Case, Print view | `lib/summary.ts`, `pages/api/cases/[id]/report.ts` |
 | FR-16 | Side list, Case | `pages/api/cases/[id]/index.ts` |
 | FR-17, FR-18 | Hospital: models | `lib/models.ts`, `pages/api/models` |
 | FR-19, FR-28 | Hospital: activity | `lib/db.ts` |
 | FR-20 | Home | `lib/demo.ts` |
-| FR-37 | Case, Report | `client/voice.ts` |
+| FR-37 | Case | `client/voice.ts` |
 | FR-21 to FR-26, FR-29 | New scan, People, Health file, Hospital: privacy | `client/people.ts`, `lib/cases.ts`, `pages/api/patients`, `pages/api/hospital.ts` |
 | FR-34, FR-35 | Owner | `lib/owner.ts`, `pages/owner`, `pages/api/owner`, `middleware.ts` |

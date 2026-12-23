@@ -26,6 +26,10 @@ The tests build their own small DICOM files, so the repository holds no private 
 | FR-09, FR-32, FR-33 | Marks on and off, keys, planes, compare, MIP, play, 3D, button notes | Browser |
 | FR-10 to FR-13 | A connected model answers, fails, and sends nonsense. The doctor answers it | Site |
 | FR-36 | The body part, the series, the slice distance and the doctors' answers, each with its reason | Unit |
+| FR-38 | Every step before and after the network gives the same numbers as the Python code | Unit |
+| FR-38 | Only the scan's doctor can bring the answer, once, and never for a model with a server | Site |
+| FR-38 | A real brain MRI and a real chest X-ray, read in Chrome with the production build | Browser |
+| FR-39 | One series, then the other three, before and after the upload | Browser |
 | FR-14 | The draft leaves out a model the doctor disagreed with, and includes measurements | Unit |
 | FR-15, FR-27 | Nothing changes after signing | Site |
 | FR-17 | Wrong key, private address, and a key that never appears on a page | Site |

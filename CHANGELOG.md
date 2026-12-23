@@ -7,7 +7,14 @@ New entries go under **Unreleased** until the next release. How to make a releas
 ## [Unreleased]
 
 ### Added
-- **A model menu beside the main button.** Voxa recommends one model for each scan and says why. Models that cannot read the scan say what is missing. [The rules and their sources](docs/engineering/06-models.md).
+- **Two real models inside the browser.** The brain MRI and chest X-ray models run on the doctor's own computer, with nothing to host. The scan is not sent to a model server. [How the models run](docs/engineering/06-models.md#where-a-model-runs).
+- **The report is written beside the scan**, with voice, automatic saving and the signature. The separate page is only for printing.
+- **A real picture of every image before it is sent**, an empty place for each series a model still needs, and a way to add files later.
+- **How the models are doing:** the hospital sees which model is used most and which one its doctors agree with most.
+- **A page for each doctor**, where the admin sees their scans.
+- **An account menu** with settings, the language and the way back to the home page, on every screen.
+- Lists say what was found, and where.
+- **A recommended model.** Voxa recommends one model for each scan and says why. Models that cannot read the scan say what is missing. [The rules and their sources](docs/engineering/06-models.md).
 - **Numbers or names.** Each hospital decides how its health files are known. With numbers only, no name is stored.
 - **An owner's page** on its own address, opened with Google: hospitals, doctors, plans, and a way to pause a hospital.
 - **In the viewer:** an orange line under the slider shows which slices hold a finding, measurements can be undone, and the view can be saved as a picture.
@@ -20,18 +27,26 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - A way back on every page.
 
 ### Changed
+- The exam, the part of the body, the kind of image and the model are chosen with one press. The lists that had to be opened are gone.
+- A model is shown by its name. What it is best for, and what it needs, appears when the mouse rests on it.
+- The logo is the same in both languages.
+- A new footer, and "Frequently asked questions" for everyone, not only doctors.
+- Scans that nobody answered yet are "waiting for the doctor".
+- CT and X-ray scans say which part of the body they show.
 - A cleaner home page. The opinion beside the scan is dark like the rest of it, and scrolls inside its own frame.
 - IBM Plex Sans Arabic for Arabic text.
 - Doctors' emails and phone numbers are stored encrypted. Accounts made with an earlier version have to sign up again.
 - A new first line on the home page, and clearer Arabic across the site.
 - The demo has names: Dr. Mohammed at the Saudi Oncology Hospital, with invented people.
-- The new scan page shows recent readings instead of open samples, and a clear model menu.
+- The new scan page shows recent readings instead of open samples.
 - Technical details about models moved from the home page to their own page.
 
 ### Removed
+- The account page. Its settings open over the page the doctor is on.
 - Changing the plan inside the hospital's page.
 
 ### Fixed
+- A scan with missing series said that no model was connected. It now names the series that are missing.
 - A question about deleting names appeared after any click on the hospital page.
 - Scores out of 100 were shown the wrong way round in Arabic.
 - `npm run dev` could wait forever after preparing the local database.

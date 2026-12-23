@@ -44,10 +44,12 @@ Priority: **M** must have, **S** should have.
 | FR-09 | A doctor can scroll slices, zoom, move and change the window with the same mouse habits as hospital viewers, and show or hide each region | M |
 | FR-10 | A doctor can choose which model and which version reads the scan, before the upload or later | M |
 | FR-36 | Voxa recommends one model for the scan and says why in one line. A model that cannot read the scan is shown with the reason and cannot be chosen | M |
+| FR-38 | Brain MRI and chest X-rays can be read with no model server, by a model that runs in the doctor's browser | M |
+| FR-39 | Before the upload the doctor sees a picture of every image. Voxa names the series a model still needs, and they can be added then or later | M |
 | FR-11 | The model's opinion shows measurements, scores and regions in plain words | M |
 | FR-12 | A doctor can run the same scan again with another version, and compare the answers | M |
 | FR-13 | A doctor can agree, partly agree or disagree, and write their own reading | M |
-| FR-14 | Voxa drafts a report from the opinion. The doctor edits and signs it, then prints it or saves it as PDF | M |
+| FR-14 | Voxa drafts a report from the opinion. The doctor edits and signs it beside the scan, then prints it or saves it as PDF | M |
 | FR-15 | A signed report cannot be changed | M |
 | FR-37 | A doctor can write the note and the report by voice, in Arabic or English | S |
 | FR-16 | A doctor can find, rename and delete their past cases | M |

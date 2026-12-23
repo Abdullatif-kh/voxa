@@ -8,7 +8,7 @@
 
 Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measure it, ask a model, agree or disagree, and sign the report.
 
-[See it](#see-it) · [Run it](#run-it) · [Connect a model](#connect-a-model) · [How it was engineered](docs/engineering/README.md) · [Brand book](brand/voxa-brand-book.pdf)
+[See it](#see-it) · [What really runs](#what-really-runs) · [Run it](#run-it) · [Connect a model](#connect-a-model) · [How it was engineered](docs/engineering/README.md) · [Brand book](brand/voxa-brand-book.pdf)
 
 </div>
 
@@ -35,11 +35,27 @@ Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measur
 
 <img src="docs/images/phone.webp" alt="Four phone screens in English and Arabic" width="100%">
 
+## What really runs
+
+The models are real, and they read the scan you upload.
+
+| Model | Exam | Where it runs | Cost |
+|---|---|---|---|
+| BraTS SegResNet | Brain MRI | **In the visitor's browser**, on a computer | Free |
+| TorchXRayVision | Chest X-ray | **In the visitor's browser** | Free |
+| Mammoscreen | Mammogram | On a server. It is 244 MB, too heavy for a browser | [Hosting](#connect-a-model) |
+| Your own | What you choose | On a server | [Hosting](#connect-a-model) |
+
+The first two were converted to ONNX, and their steps were written again in TypeScript. Tests compare every step around the network with the original Python. The website itself fits in Cloudflare's free plan, so anyone can open Voxa and try a real model at no cost.
+
+The open samples in the demo show saved results, so they open at once. An upload is always read live.
+
 ## What it does
 
 - **Opens real scans.** DICOM folders (plain, RLE, JPEG, JPEG Lossless, JPEG-LS, JPEG 2000), NIfTI, PNG and JPEG.
 - **Removes names before upload.** The browser rebuilds the scan from its pixels. The original DICOM never leaves the computer.
 - **Works without AI.** A doctor can open, measure and report on a scan with no model connected.
+- **Reads brain MRI and chest X-rays with no server.** The model runs on the doctor's own computer.
 - **Takes any model, and recommends the right one.** One Python file connects your own. For each scan Voxa puts the best fit first and [says why](docs/engineering/06-models.md).
 - **Belongs to the hospital.** Admins add the health files, invite doctors, connect models and see the activity. Doctors choose a file and read. No hospital can see another.
 - **Writes what the doctor says.** Reports and notes can be spoken in Arabic or English, in Chrome and Edge.
@@ -50,13 +66,13 @@ Choose the person, open their CT, MRI, mammogram or X-ray in the browser, measur
 
 ```mermaid
 flowchart LR
-  browser["Browser<br/>opens DICOM, removes names,<br/>draws and measures"]
+  browser["Browser<br/>opens DICOM, removes names,<br/>draws, measures, and runs light models"]
   subgraph cloudflare [Cloudflare]
     worker["Astro on Workers<br/>pages and API"]
     d1[("D1<br/>accounts, cases")]
     r2[("R2<br/>scans, results")]
   end
-  gpu["Your model server<br/>FastAPI, on any GPU"]
+  gpu["Your model server, for heavy models<br/>FastAPI, on any GPU"]
   browser <--> worker
   worker <--> d1 & r2
   worker -- "links that stop after 30 minutes" --> gpu
@@ -68,6 +84,7 @@ flowchart LR
 | Website and API | Astro, TypeScript, Tailwind CSS. No UI framework |
 | Viewer | Written for Voxa on Canvas, with Three.js for the 3D view |
 | Data | Cloudflare D1 (SQLite) and R2 |
+| Models in the browser | ONNX Runtime Web, in a worker |
 | Model server | Python, FastAPI, PyTorch, MONAI |
 | Tests | Vitest and pytest |
 
@@ -98,9 +115,11 @@ npm test             # scans, measurements, reports
 npm run test:api     # the whole site, while npm run dev is running
 ```
 
-The demo can read your own uploads too. Install the model server's requirements as below, then keep `npm run models` running in a second terminal **before** you press **Try it now**. It starts the three open models on your computer.
+The demo reads your own brain MRI and chest X-rays at once. For mammograms, install the model server's requirements as below, then keep `npm run models` running in a second terminal **before** you press **Try it now**.
 
 ## Connect a model
+
+The brain and chest models need none of this. This is for heavy models and your own.
 
 ```bash
 cd models
