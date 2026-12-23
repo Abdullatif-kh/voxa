@@ -23,7 +23,7 @@ const measures: [string, IconName, Text, Text, string][] = [
 ];
 const actions: [string, IconName, Text, string][] = [
   ['invert', 'invert', ['Invert', 'اعكس الألوان'], 'I'], ['flip-x', 'flip', ['Flip', 'اقلب'], 'H'], ['turn', 'redo', ['Rotate', 'دوّر'], 'R'],
-  ['film', 'play', ['Play slices', 'شغّل المقاطع'], 'C'], ['reset', 'cross', ['Reset the view', 'أعد الضبط'], t('Space', 'مسافة')],
+  ['film', 'play', ['Play slices', 'شغّل المقاطع'], 'C'], ['picture', 'save', ['Save as a picture', 'احفظها صورة'], 'S'], ['reset', 'cross', ['Reset the view', 'أعد الضبط'], t('Space', 'مسافة')],
 ];
 const dir = Astro.locals.lang === 'ar' ? 'rtl' : 'ltr';
 ---
@@ -51,6 +51,7 @@ const dir = Astro.locals.lang === 'ar' ? 'rtl' : 'ltr';
     </div>
     <div data-id="measure-menu" class="viewer-menu" dir={dir} hidden>
       {measures.map(([tool, icon, name, text, key]) => <button type="button" data-tool={tool} aria-pressed="false"><Icon name={icon} /><span class="grow"><span class="block">{t(name)}</span><span class="block text-mist">{t(text)}</span></span><kbd>{key}</kbd></button>)}
+      <button type="button" data-id="undo" data-act="undo" hidden><Icon name="redo" class="-scale-x-100" /><span class="grow">{t('Undo', 'تراجع')}</span><kbd>Ctrl Z</kbd></button>
       <button type="button" data-id="erase" data-act="erase" hidden><Icon name="trash" /><span class="grow"><span class="block">{t('Delete', 'حذف')}</span><span class="block text-mist">{t('The chosen one, or all of them', 'المختار، أو كل القياسات')}</span></span><kbd>Del</kbd></button>
     </div>
     <div data-id="more-menu" class="viewer-menu" dir={dir} hidden>
@@ -69,11 +70,11 @@ const dir = Astro.locals.lang === 'ar' ? 'rtl' : 'ltr';
   </div>
   <p data-id="caption" class="px-4 py-3 text-sm text-mist" dir="auto" hidden>{t('A radiologist drew the orange line. This model gives a score, not a place.', 'الخط البرتقالي رسمه طبيب أشعة. هذا النموذج يعطي درجة ولا يحدد مكانًا.')}</p>
   <div data-id="slices" class="slices flex flex-wrap items-center gap-x-4 px-2 pb-1 sm:py-1" hidden>
-    <div data-id="layouts" class="flex gap-0.5 overflow-x-auto max-lg:order-2 max-lg:w-full" style="scrollbar-width:none" hidden>
-      {layouts.map(([id, name, text]) => <button type="button" class="viewer-tab" dir={dir} data-layout={id} aria-pressed="false" data-tip={t(name)} data-tip-text={t(text)} hidden={id === '3d' || id === 'compare'}>{t(name)}</button>)}
+    <div data-id="layouts" class="flex gap-0.5 max-lg:order-2 max-lg:w-full max-sm:flex-wrap" hidden>
+      {layouts.map(([id, name, text]) => <button type="button" class="viewer-tab max-sm:grow" dir={dir} data-layout={id} aria-pressed="false" data-tip={t(name)} data-tip-text={t(text)} hidden={id === '3d' || id === 'compare'}>{t(name)}</button>)}
     </div>
     <label class="slices-control flex min-w-0 flex-1 items-center gap-3 px-2">
-      <input data-id="slider" class="range" type="range" min="0" max="1" aria-label={t('Slice', 'المقطع')} />
+      <span class="relative flex min-w-0 flex-1"><input data-id="slider" class="range" type="range" min="0" max="1" aria-label={t('Slice', 'المقطع')} /><span data-id="found" class="pointer-events-none absolute inset-x-2.5 bottom-1.5 h-1 rounded-sm" dir="ltr"></span></span>
       <span data-id="counter" class="min-w-20 text-end text-sm whitespace-nowrap tabular-nums text-mist"></span>
     </label>
   </div>

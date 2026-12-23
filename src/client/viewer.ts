@@ -51,6 +51,7 @@ export class Viewer {
   private volumes: Volume[] = [];
   private windows: Window[] = [];
   private mask?: { series: number; data: Uint8Array; labels: Region[] };
+  private found: Uint8Array[] = []; // for each axis, which slices hold a finding
   private marksOn = true;
   private only: number | null = null;
   private layout: Layout = 'axial';
@@ -65,6 +66,8 @@ export class Viewer {
   private tool: Tool;
   private marks: Mark[] = [];
   private chosen: Mark | null = null;
+  private saved = '[]'; // the measurements as they are now, and before that
+  private earlier: string[] = [];
   private drawing: Mark | null = null;
   private pointer: { pane: Pane; at: Point } | null = null;
   private frame = 0;
@@ -89,6 +92,8 @@ export class Viewer {
   async open(study: Study, marks: Mark[] = []): Promise<void> {
     this.study = study;
     this.marks = marks;
+    this.saved = JSON.stringify(marks);
+    this.earlier = [];
     this.say(t('Opening the scan…', 'جارٍ فتح الأشعة…'));
     const tabs = byId(this.root, 'series');
     tabs.replaceChildren(
@@ -161,6 +166,7 @@ export class Viewer {
   /** Puts a model's regions on the scan. Pass null to clear them. */
   async setResult(result: ModelResult | null): Promise<void> {
     this.mask = undefined;
+    this.found = [];
     this.only = null;
     const mask = result?.mask;
     if (this.study?.kind !== 'volume') return;
@@ -170,6 +176,7 @@ export class Viewer {
       if (turned.dims.join() === first.dims.join()) {
         const abnormal = new Set(result.grades.filter((g) => g.abnormal).map((g) => `Disc ${g.level}`));
         this.mask = { series: 0, data: turned.data as Uint8Array, labels: mask.labels.map((l) => ({ value: l.value, key: l.key, color: abnormal.has(l.label) ? '#FF4F1F' : hexOf(l.key) })) };
+        this.found = this.findSlices();
       }
     }
     this.show('regions', Boolean(this.mask));
@@ -177,6 +184,18 @@ export class Viewer {
     if (this.layout === '3d') this.setLayout('axial');
     if (this.mask) this.focus(null);
     else this.refresh();
+  }
+
+  /** The slices to colour under the slider. Healthy bones and discs are not findings. */
+  private findSlices(): Uint8Array[] {
+    const { data, labels } = this.mask!;
+    const { dims } = this.volumes[0]!;
+    const wanted = new Set(labels.filter((l) => !/^(v\d+|canal)$/.test(l.key) && (!/^d\d+$/.test(l.key) || l.color === '#FF4F1F')).map((l) => l.value));
+    const found = dims.map((d) => new Uint8Array(d));
+    for (let z = 0, i = 0; z < dims[2]; z++)
+      for (let y = 0; y < dims[1]; y++)
+        for (let x = 0; x < dims[0]; x++, i++) if (data[i] && wanted.has(data[i]!)) found[0]![x] = found[1]![y] = found[2]![z] = 1;
+    return found;
   }
 
   /** Goes to the slice where a region is largest. Without a key, it goes to the main finding. */
@@ -297,6 +316,17 @@ export class Viewer {
       this.slider.value = String(index);
       this.slider.style.setProperty('--fill', `${n > 1 ? (index / (n - 1)) * 100 : 0}%`);
       byId(this.root, 'counter').textContent = `${index + 1} / ${n}`;
+      const found = this.marksOn && pane.series === 0 ? this.found[PLANES[pane.plane].through] : undefined;
+      const stops: string[] = [];
+      for (let i = 0, from = -1; found && i <= n; i++) {
+        if (found[i] && from < 0) from = i;
+        else if (!found[i] && from >= 0) {
+          const [a, b] = [(from / n) * 100, (i / n) * 100];
+          stops.push(`transparent ${a}%`, `var(--color-signal) ${a}%`, `var(--color-signal) ${b}%`, `transparent ${b}%`);
+          from = -1;
+        }
+      }
+      byId(this.root, 'found').style.background = stops.length ? `linear-gradient(to right, ${stops.join()})` : 'none';
     }
     this.draw();
   }
@@ -432,7 +462,7 @@ export class Viewer {
       context.fillStyle = color;
       context.fillText(text, x, y);
     };
-    context.font = '500 14px Geologica, Alexandria, sans-serif';
+    context.font = '500 14px Geologica, "Plex Arabic", sans-serif';
     context.lineJoin = 'round';
     context.textBaseline = 'middle';
     const [left, right, top, bottom] = [box.x + 12, box.x + box.w - 12, box.y + 17, box.y + box.h - 16];
@@ -536,7 +566,7 @@ export class Viewer {
     }
     if (!mark.text) return;
     const lines = mark.text.split('\n');
-    context.font = '500 15px Geologica, Alexandria, sans-serif';
+    context.font = '500 15px Geologica, "Plex Arabic", sans-serif';
     const width = Math.max(...lines.map((l) => context.measureText(l).width)) + 16;
     const height = lines.length * 20 + 8;
     const end = points.reduce((best, p) => (p[0] > best[0] ? p : best));
@@ -572,7 +602,24 @@ export class Viewer {
   }
 
   private changed(): void {
+    const now = JSON.stringify(this.marks);
+    if (now !== this.saved) this.earlier.push(this.saved);
+    this.saved = now;
+    this.keep();
+  }
+
+  private undo(): void {
+    const last = this.earlier.pop();
+    if (!last) return;
+    this.saved = last;
+    this.marks = JSON.parse(last) as Mark[];
+    this.chosen = this.drawing = null;
+    this.keep();
+  }
+
+  private keep(): void {
     this.show('erase', this.marks.length > 0);
+    this.show('undo', this.earlier.length > 0);
     this.options.onMarks?.(this.marks);
     this.draw();
   }
@@ -603,7 +650,7 @@ export class Viewer {
   private setMarks(on: boolean): void {
     this.marksOn = on;
     byId(this.root, 'regions').setAttribute('aria-pressed', String(on));
-    this.draw();
+    this.refresh();
   }
 
   private move(by: number, pane = this.panes[this.active]): void {
@@ -685,6 +732,16 @@ export class Viewer {
     }, 90);
   }
 
+  /** Saves what is on the screen as a picture, with its measurements. */
+  private picture(): void {
+    this.canvas.toBlob((blob) => {
+      if (!blob) return;
+      const link = el('a', { href: URL.createObjectURL(blob), download: `voxa-${this.task}.png` });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    });
+  }
+
   private act(name: string): void {
     if (name === 'invert') { this.invert = !this.invert; this.draw(); }
     else if (name === 'flip-x') this.change((v) => { if (v.turn % 180) v.flipY = !v.flipY; else v.flipX = !v.flipX; });
@@ -693,6 +750,8 @@ export class Viewer {
     else if (name === 'film') this.playFilm();
     else if (name === 'reset') this.reset();
     else if (name === 'erase') this.erase();
+    else if (name === 'undo') this.undo();
+    else if (name === 'picture') this.picture();
   }
 
   private paneAt([x, y]: Point): Pane | undefined {
@@ -949,14 +1008,19 @@ export class Viewer {
       KeyL: () => this.setTool('length'), KeyA: () => this.setTool('angle'), KeyE: () => this.setTool('area'), KeyU: () => this.setTool('point'),
       KeyM: () => { if (!byId(root, 'regions').hidden) this.setMarks(!this.marksOn); },
       KeyI: () => this.act('invert'), KeyH: () => this.act('flip-x'), KeyV: () => this.act('flip-y'), KeyR: () => this.act('turn'), KeyC: () => this.act('film'),
-      KeyF: () => full.click(),
+      KeyF: () => full.click(), KeyS: () => { if (this.layout !== '3d') this.picture(); },
       Delete: () => { if (this.chosen) this.erase(); }, Backspace: () => { if (this.chosen) this.erase(); },
     };
     const onKey = (e: KeyboardEvent) => {
       if (!root.isConnected) return document.removeEventListener('keydown', onKey);
       const target = e.target as HTMLElement;
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || target.closest('input:not([type="range"]), textarea, select, [contenteditable]')) return;
+      if (e.altKey || document.querySelector('dialog[open]') || target.closest('input:not([type="range"]), textarea, select, [contenteditable]')) return;
       const isFull = root.classList.contains('viewer-full');
+      if (e.ctrlKey || e.metaKey) {
+        if (e.code !== 'KeyZ' || e.shiftKey || !this.earlier.length || !(over || isFull || this.options.keys)) return;
+        e.preventDefault();
+        return this.undo();
+      }
       if (e.key === 'Escape') {
         closeMenus();
         if (this.drawing) { this.drawing = null; this.draw(); }
