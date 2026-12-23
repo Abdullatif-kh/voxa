@@ -263,6 +263,47 @@ describe('models', () => {
   });
 });
 
+describe('models in the browser', () => {
+  const answer = { status: 'done', result: { model: { name: 'BraTS SegResNet', version: '0.5.4', variant: 'fast' }, measurements: [{ key: 'diameter', label: 'Longest width', value: 41, unit: 'mm' }] } };
+  const readers = async (person: Person) => [...JSON.stringify((await person.ask('GET', '/app/hospital?tab=models')).data).matchAll(/data-drop=\\"(mod_[\w-]+)\\"[^>]*data-name=\\"([^"\\]+)/g)].map(([, id, name]) => ({ id: id!, name: name! }));
+  test('every hospital has them from the first day, and can remove and add them', async () => {
+    const all = await readers(other);
+    expect(all.map((m) => m.name).sort()).toEqual(['BraTS SegResNet', 'TorchXRayVision']);
+    const chest = all.find((m) => m.name === 'TorchXRayVision')!;
+    expect((await other.ask('DELETE', `/api/models/${chest.id}`)).status).toBe(200);
+    for (let i = 0; i < 2; i++) expect((await other.ask('POST', '/api/models', { reader: 'chest' })).status).toBe(200);
+    expect(await readers(other)).toHaveLength(2); // never twice
+  });
+  test('only the doctor of the scan can bring the answer, once, and only for a model without a server', async () => {
+    const brain = (await readers(admin)).find((m) => m.name === 'BraTS SegResNet')!;
+    const { data: item } = await admin.ask('POST', '/api/cases', { task: 'brain_mri', patient: await fileOf(admin) });
+    const start = () => admin.ask('POST', `/api/cases/${item.id}/runs`, { model: brain.id, variant: 'fast' });
+    expect((await start()).status).toBe(422); // the series are missing
+    for (const role of ['t1c', 't1', 't2', 'flair']) expect((await admin.ask('PUT', `/api/cases/${item.id}/files?role=${role}`, scan)).status).toBe(200);
+    const { data: run } = await start();
+    expect((await admin.ask('GET', `/api/runs/${run.id}`)).data.status).toBe('running');
+    const path = `/api/runs/${run.id}/result`;
+    expect((await other.ask('PUT', path, answer)).status).toBe(404);
+    expect((await doctor.ask('PUT', path, answer)).status).toBe(403);
+    expect((await admin.ask('PUT', path, { hello: 1 })).status).toBe(422);
+    expect((await admin.ask('PUT', path, answer)).status).toBe(200);
+    expect((await admin.ask('GET', path)).data.measurements[0].value).toBe(41);
+    await admin.ask('PUT', path, { status: 'failed', error: 'late' });
+    expect((await admin.ask('GET', `/api/runs/${run.id}`)).data.status).toBe('done');
+
+    const server = /data-test=\\"(mod_[\w-]+)/.exec(JSON.stringify((await admin.ask('GET', '/app/hospital?tab=models')).data))![1]!;
+    mode = 'done';
+    const { data: other_ } = await admin.ask('POST', `/api/cases/${await newCase(admin)}/runs`, { model: server, variant: 'one' });
+    expect((await admin.ask('PUT', `/api/runs/${other_.id}/result`, answer)).status).toBe(404);
+  });
+  test('an admin sees the scans of each doctor, and nobody else does', async () => {
+    const id = /doctors\/(usr_[\w-]+)/.exec(JSON.stringify((await admin.ask('GET', '/app/hospital')).data))![1]!;
+    expect((await admin.ask('GET', `/app/hospital/doctors/${id}`)).status).toBe(200);
+    expect((await other.ask('GET', `/app/hospital/doctors/${id}`)).status).toBe(404);
+    expect((await doctor.ask('GET', `/app/hospital/doctors/${id}`)).status).toBe(302);
+  });
+});
+
 test('the demo is private, takes scans, and cannot connect models', async () => {
   const [visitor, second] = [new Person(), new Person()];
   for (const person of [visitor, second]) expect((await person.ask('POST', '/api/demo')).status).toBe(200);

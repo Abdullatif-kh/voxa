@@ -2,20 +2,10 @@
  *
  *  The order of the checks follows the published advice for choosing imaging AI (see docs/engineering/06-models.md):
  *  what the model was made for comes first, then whether the scan has what it needs, then how it did in this hospital. */
-import { TASKS, type Task, type Text } from './tasks';
+import type { Reader } from './open-models';
+import { BODY, BODY_IDS, TASKS, type Body, type Task, type Text } from './tasks';
 
-export const BODY = {
-  head: ['the head', 'الرأس'],
-  neck: ['the neck', 'الرقبة'],
-  chest: ['the chest', 'الصدر'],
-  breast: ['the breast', 'الثدي'],
-  abdomen: ['the abdomen', 'البطن'],
-  pelvis: ['the pelvis', 'الحوض'],
-  spine: ['the spine', 'العمود الفقري'],
-  limb: ['the arms and legs', 'الأطراف'],
-} as const satisfies Record<string, Text>;
-export type Body = keyof typeof BODY;
-export const BODY_IDS = Object.keys(BODY) as [Body, ...Body[]];
+export { BODY, BODY_IDS, type Body };
 
 export interface Fits { body?: Body[]; max_slice_mm?: number }
 export interface Offer {
@@ -26,6 +16,7 @@ export interface Offer {
   fits: Fits;
   answers: number; // how often this hospital's doctors answered it
   agree: number;
+  reader?: Reader; // it runs in the doctor's browser
 }
 export interface Facts { task: Task; roles: string[]; body?: Body; slice?: number }
 export interface Choice {
@@ -35,6 +26,8 @@ export interface Choice {
   text: string;
   state: 'recommended' | 'fits' | 'careful' | 'no';
   why?: Text;
+  needs?: Text; // the series it must have
+  reader?: Reader;
 }
 
 /** Fewer answers than this say nothing about a model. */
@@ -88,12 +81,13 @@ function judge(offer: Offer, scan: Facts): { state: 'fits' | 'careful' | 'no'; s
 
 /** Every version of every model for this exam, the best one first. The first version of a model is the one its maker chose as the default. */
 export function recommend(offers: Offer[], scan: Facts): Choice[] {
+  const series = (roles: string[]) => join(roles.map((role) => TASKS[scan.task].roles[role] ?? [role, role]));
   const judged = offers.map((offer) => ({ offer, ...judge(offer, scan) })).sort((a, b) => b.score - a.score);
   const best = judged[0]?.state === 'fits' ? judged[0] : undefined;
   return judged.flatMap(({ offer, state, why }) =>
     offer.variants.map((v, i): Choice => {
       const top = offer === best?.offer && i === 0;
-      return { value: `${offer.id}|${v.id}`, name: offer.name, version: offer.variants.length > 1 ? v.name : '', text: v.description, state: top ? 'recommended' : state, why: top || state !== 'fits' ? why : undefined };
+      return { value: `${offer.id}|${v.id}`, name: offer.name, version: offer.variants.length > 1 ? v.name : '', text: v.description, state: top ? 'recommended' : state, why: top || state !== 'fits' ? why : undefined, needs: TASKS[scan.task].sorted && offer.required.length ? series(offer.required) : undefined, reader: offer.reader };
     }),
   );
 }

@@ -9,12 +9,13 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "npm run db:local && astro dev",
-    "build": "astro build",
-    "check": "tsc --noEmit -p . && astro build",
+    "dev": "npm run ort && npm run db:local && astro dev",
+    "ort": "node tools/ort.mjs",
+    "build": "npm run ort && astro build",
+    "check": "tsc --noEmit -p . && npm run build",
     "test": "vitest run tests/unit",
     "db:local": "node tools/db-local.mjs",
-    "deploy": "astro build && cf deploy",
+    "deploy": "npm run build && cf deploy",
     "models": "node tools/models.mjs",
     "test:api": "vitest run tests/api"
   },
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@types/three": "^0.188.0",
     "cf": "^0.15.0",
+    "onnxruntime-web": "1.31.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

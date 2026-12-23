@@ -18,3 +18,7 @@ export const formatDate = (lang: Lang, at: number, withTime = false) =>
   new Intl.DateTimeFormat(locale(lang), { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(at);
 
 export const formatNumber = (lang: Lang, value: number) => new Intl.NumberFormat(locale(lang)).format(value);
+
+/** A list the way people say it: "T1, T2 and FLAIR". */
+export const listed = (items: string[], lang: Lang): string =>
+  lang === 'ar' ? items.join(' و') : items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;

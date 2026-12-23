@@ -10,7 +10,7 @@ export const POST = route({ access: 'doctor', body }, async ({ body, user, conte
   const item = await getCase(user, context.params.id!, 'write');
   if (body.model !== 'recorded') return { id: await startLiveRun(user, item, body.model, body.variant, context.url.origin) };
   if (!item.sample) throw new Problem(422, ['Connect a model to read your own scans.', 'اربط نموذجًا لقراءة أشعتك.'], 'no_model');
-  const { id, statement } = recordedRun(item.id, item.task, body.variant);
-  await batch([statement, sql('UPDATE cases SET updated_at = ? WHERE id = ?', Date.now(), item.id), logActivity(user.hospitalId, user.name, 'run_started', item.title)]);
+  const { id, statements } = recordedRun(item.id, item.task, body.variant);
+  await batch([...statements, sql('UPDATE cases SET updated_at = ? WHERE id = ?', Date.now(), item.id), logActivity(user.hospitalId, user.name, 'run_started', item.title)]);
   return { id };
 });

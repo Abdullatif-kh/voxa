@@ -67,3 +67,10 @@ export const versionOf = (words: string): Text => [words, VERSIONS[words] ?? wor
 export const RECALL_LEVEL: Record<string, number> = { Mammoscreen: 0.0127 };
 /** The same, for models that score many findings. TorchXRayVision moves every finding so that 0.5 is its cut-off. */
 export const FINDING_LEVEL: Record<string, number> = { TorchXRayVision: 0.5 };
+
+/** What the open models are best for, in the words of their makers. A model we do not know says it in its own description. */
+export const BEST_FOR: Record<string, Text> = {
+  'BraTS SegResNet': ['Best for gliomas, a kind of brain tumour. It marks the tumour and measures it.', 'الأفضل لأورام الدماغ الدبقية، يحدد الورم ويقيسه.'],
+  TorchXRayVision: ['Best for a chest X-ray of an adult, taken from the front.', 'الأفضل لأشعة صدر البالغين من الأمام.'],
+  Mammoscreen: ['Best for breast cancer screening. It gives a score and does not say where.', 'الأفضل للكشف المبكر عن سرطان الثدي، يعطي درجة ولا يحدد المكان.'],
+};

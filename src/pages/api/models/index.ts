@@ -3,10 +3,18 @@ import { encrypt, newId } from '~/lib/crypto';
 import { batch, logActivity, sql } from '~/lib/db';
 import { notInDemo } from '~/lib/demo';
 import { route } from '~/lib/http';
-import { askHealth, cleanAddress, fitsOf } from '~/lib/models';
+import { addReader, askHealth, cleanAddress, fitsOf } from '~/lib/models';
+import { OPEN_MODELS, READERS } from '~/lib/open-models';
 
-/** Connects a model. It is saved only after its server answers correctly. */
-export const POST = route({ access: 'admin', body: z.object({ address: z.string().min(8).max(300), key: z.string().trim().min(16).max(300) }) }, async ({ body, user }) => {
+const body = z.union([z.object({ reader: z.enum(READERS) }), z.object({ address: z.string().min(8).max(300), key: z.string().trim().min(16).max(300) })]);
+
+/** Connects a model. One with a server is saved only after the server answers correctly. */
+export const POST = route({ access: 'admin', body }, async ({ body, user }) => {
+  if ('reader' in body) {
+    const { name } = OPEN_MODELS[body.reader];
+    await batch([addReader(user.hospitalId, body.reader), logActivity(user.hospitalId, user.name, 'model_connected', name)]);
+    return { name };
+  }
   notInDemo(user);
   const address = cleanAddress(body.address);
   const health = await askHealth(address, body.key);

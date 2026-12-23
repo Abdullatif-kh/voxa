@@ -3,6 +3,7 @@ AGENTS.md
 .claude/
 node_modules/
 dist/
+public/ort/
 .astro/
 .cloudflare/
 .output/

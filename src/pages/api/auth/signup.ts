@@ -4,6 +4,7 @@ import { sendCode } from '~/lib/codes';
 import { emailHash, seal } from '~/lib/contact';
 import { hashPassword, newId } from '~/lib/crypto';
 import { allow, batch, logActivity, one, sql } from '~/lib/db';
+import { allReaders } from '~/lib/models';
 import * as fields from '~/lib/fields';
 import { Problem, route } from '~/lib/http';
 
@@ -32,6 +33,7 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   const plan = body.kind === 'individual' ? 'solo' : 'clinic';
   await batch([
     sql('INSERT INTO hospitals (id, name, kind, plan, created_at) VALUES (?, ?, ?, ?, ?)', hospitalId, body.kind === 'hospital' ? body.hospital : body.name, body.kind, plan, now),
+    ...allReaders(hospitalId, now), // two open models are ready from the first day
     sql(`INSERT INTO users (id, hospital_id, name, email, email_sealed, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', 'pending', ?)`,
       user.id, hospitalId, body.name, await emailHash(body.email), await seal(body.email), await seal(body.phone), await hashPassword(body.password), now),
     logActivity(hospitalId, body.name, 'signed_up'),

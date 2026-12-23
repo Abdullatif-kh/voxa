@@ -7,6 +7,7 @@ export interface TaskInfo {
   sample?: string; // the folder of its open scan
   roles: Record<string, Text>;
   volume: boolean;
+  sorted: boolean; // each image has a meaning of its own, such as FLAIR or T2
 }
 
 function numbered(n: number, key: string, en: string, ar: string): Record<string, Text> {
@@ -18,6 +19,7 @@ export const TASKS: Record<Task, TaskInfo> = {
     name: ['Brain MRI', 'رنين الدماغ'],
     sample: 'brain',
     volume: true,
+    sorted: true,
     roles: {
       t1c: ['T1 with contrast', 'T1 مع الصبغة'],
       flair: ['FLAIR', 'FLAIR'],
@@ -25,32 +27,67 @@ export const TASKS: Record<Task, TaskInfo> = {
       t1: ['T1', 'T1'],
     },
   },
-  ct: { name: ['CT scan', 'أشعة مقطعية CT'], sample: 'chest', volume: true, roles: numbered(6, 's', 'Series', 'السلسلة') },
+  ct: { name: ['CT scan', 'أشعة مقطعية CT'], sample: 'chest', volume: true, sorted: false, roles: numbered(6, 's', 'Series', 'السلسلة') },
   mammogram: {
     name: ['Mammogram', 'أشعة الثدي'],
     sample: 'breast',
     volume: false,
+    sorted: true,
     roles: { cc: ['Top view (CC)', 'من الأعلى (CC)'], mlo: ['Side view (MLO)', 'من الجانب (MLO)'] },
   },
   lumbar_mri: {
     name: ['Lower back MRI', 'رنين أسفل الظهر'],
     sample: 'spine',
     volume: true,
+    sorted: false,
     roles: { t2: ['T2, side slices', 'T2، مقاطع جانبية'] },
   },
-  mri: { name: ['Other MRI', 'رنين آخر'], volume: true, roles: numbered(8, 's', 'Series', 'السلسلة') },
-  xray: { name: ['X-ray', 'أشعة سينية'], volume: false, roles: numbered(4, 'i', 'Image', 'الصورة') },
+  mri: { name: ['Other MRI', 'رنين آخر'], volume: true, sorted: false, roles: numbered(8, 's', 'Series', 'السلسلة') },
+  xray: { name: ['X-ray', 'أشعة سينية'], volume: false, sorted: false, roles: numbered(4, 'i', 'Image', 'الصورة') },
 };
 
-/** A scan nobody renamed is called after its exam, in the reader's language. */
-export const titleOf = (task: Task, title: string): Text => ((TASKS[task].name as readonly string[]).includes(title) ? TASKS[task].name : [title, title]);
+export const PLACES = {
+  right_front: ['front right', 'الأمامية اليمنى'], middle_front: ['front', 'الأمامية'], left_front: ['front left', 'الأمامية اليسرى'],
+  right_centre: ['right', 'اليمنى'], middle_centre: ['middle', 'الوسطى'], left_centre: ['left', 'اليسرى'],
+  right_back: ['back right', 'الخلفية اليمنى'], middle_back: ['back', 'الخلفية'], left_back: ['back left', 'الخلفية اليسرى'],
+} as const satisfies Record<string, Text>;
+export type Place = keyof typeof PLACES;
+export const PLACE_IDS = Object.keys(PLACES) as [Place, ...Place[]];
+
+export const BODY = {
+  head: ['the head', 'الرأس'],
+  neck: ['the neck', 'الرقبة'],
+  chest: ['the chest', 'الصدر'],
+  breast: ['the breast', 'الثدي'],
+  abdomen: ['the abdomen', 'البطن'],
+  pelvis: ['the pelvis', 'الحوض'],
+  spine: ['the spine', 'العمود الفقري'],
+  limb: ['the arms and legs', 'الأطراف'],
+} as const satisfies Record<string, Text>;
+export type Body = keyof typeof BODY;
+export const BODY_IDS = Object.keys(BODY) as [Body, ...Body[]];
+
+/** These exams can be of any part of the body, so the part is written beside the name. */
+export const isOpen = (task: Task) => task === 'ct' || task === 'mri' || task === 'xray';
+const SHORT: Partial<Record<Task, Text>> = { ct: ['CT', 'أشعة مقطعية'], mri: ['MRI', 'رنين'], xray: ['X-ray', 'أشعة سينية'] };
+const OF: Record<Body, Text> = {
+  head: ['Head', 'للرأس'], neck: ['Neck', 'للرقبة'], chest: ['Chest', 'للصدر'], breast: ['Breast', 'للثدي'], abdomen: ['Abdomen', 'للبطن'],
+  pelvis: ['Pelvis', 'للحوض'], spine: ['Spine', 'للعمود الفقري'], limb: ['Arm or leg', 'للأطراف'],
+};
+
+export function examOf(task: Task, body: Body | '' = ''): Text {
+  const short = SHORT[task];
+  return short && body ? [`${OF[body][0]} ${short[0]}`, `${short[1]} ${OF[body][1]}`] : TASKS[task].name;
+}
+/** A scan nobody renamed is called after its exam and the part of the body, in the reader's language. */
+export const titleOf = (task: Task, title: string, body: Body | '' = ''): Text => ((TASKS[task].name as readonly string[]).includes(title) ? examOf(task, body) : [title, title]);
 
 export const TASK_IDS = Object.keys(TASKS) as [Task, ...Task[]];
 export const isTask = (value: string): value is Task => value in TASKS;
 
 export interface Recorded {
   model: string;
-  variants: { id: string; name: Text; description: Text }[]; // the first one is recommended
+  variants: { id: string; name: Text; description: Text; finding: Text }[]; // finding is what findingOf() says about the saved result. The first one is recommended
   why?: Text;
 }
 
@@ -60,29 +97,29 @@ export const RECORDED: Partial<Record<Task, Recorded>> = {
     model: 'BraTS SegResNet',
     why: ['As close to the specialists here as the careful version, and faster.', 'قريب من رسم المختصين هنا مثل النسخة المتأنية، وأسرع منها.'],
     variants: [
-      { id: 'fast', name: ['Fast', 'سريع'], description: ['Reads the scan once', 'يقرأ الأشعة مرة واحدة'] },
-      { id: 'careful', name: ['Careful', 'متأنٍ'], description: ['Reads it eight times and averages the answers', 'يقرؤها ثماني مرات ويأخذ المتوسط'] },
-      { id: 'reference', name: ['Specialists', 'المختصون'], description: ['Drawn by hand by the specialists who published the scan', 'رسمها يدويًا المختصون الذين نشروا الأشعة'] },
+      { id: 'fast', name: ['Fast', 'سريع'], description: ['Reads the scan once', 'يقرأ الأشعة مرة واحدة'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
+      { id: 'careful', name: ['Careful', 'متأنٍ'], description: ['Reads it eight times and averages the answers', 'يقرؤها ثماني مرات ويأخذ المتوسط'], finding: ['Possible tumour, 7.0 cm, front of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية من الدماغ'] },
+      { id: 'reference', name: ['Specialists', 'المختصون'], description: ['Drawn by hand by the specialists who published the scan', 'رسمها يدويًا المختصون الذين نشروا الأشعة'], finding: ['Possible tumour, 7.0 cm, front left of the brain', 'ورم محتمل 7.0 سم في الجهة الأمامية اليسرى من الدماغ'] },
     ],
   },
   ct: {
     model: 'Expert reading',
     variants: [
-      { id: 'reference', name: ['LIDC', 'LIDC'], description: ['Read by four radiologists, each on their own', 'قرأها أربعة أطباء أشعة، كل واحد بمفرده'] },
+      { id: 'reference', name: ['LIDC', 'LIDC'], description: ['Read by four radiologists, each on their own', 'قرأها أربعة أطباء أشعة، كل واحد بمفرده'], finding: ['3 nodules in the lungs, the largest is 24 mm', '3 عقيدات في الرئة، أكبرها 24 مم'] },
     ],
   },
   mammogram: {
     model: 'Mammoscreen',
     why: ['Its makers built it to read with the three networks together.', 'صمّمه مطوّروه ليقرأ بالشبكات الثلاث معًا.'],
     variants: [
-      { id: 'ensemble', name: ['Full', 'كامل'], description: ['Three networks read each image', 'ثلاث شبكات تقرأ كل صورة'] },
-      { id: 'single', name: ['Quick', 'سريع'], description: ['One network reads each image', 'شبكة واحدة تقرأ كل صورة'] },
+      { id: 'ensemble', name: ['Full', 'كامل'], description: ['Three networks read each image', 'ثلاث شبكات تقرأ كل صورة'], finding: ['Suspicious, 62 of 100', 'اشتباه في الثدي، 62 من 100'] },
+      { id: 'single', name: ['Quick', 'سريع'], description: ['One network reads each image', 'شبكة واحدة تقرأ كل صورة'], finding: ['Suspicious, 74 of 100', 'اشتباه في الثدي، 74 من 100'] },
     ],
   },
   lumbar_mri: {
     model: 'Expert reading',
     variants: [
-      { id: 'reference', name: ['SPIDER', 'SPIDER'], description: ['Graded by the specialists who published the scan', 'تقييم المختصين الذين نشروا الأشعة'] },
+      { id: 'reference', name: ['SPIDER', 'SPIDER'], description: ['Graded by the specialists who published the scan', 'تقييم المختصين الذين نشروا الأشعة'], finding: ['Changes in the discs \u2066L5/S1\u2069, \u2066L4/L5\u2069, \u2066L3/L4\u2069, \u2066L2/L3\u2069', 'تغيّرات في الأقراص \u2066L5/S1\u2069، \u2066L4/L5\u2069، \u2066L3/L4\u2069، \u2066L2/L3\u2069'] },
     ],
   },
 };

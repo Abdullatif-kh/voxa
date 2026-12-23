@@ -28,11 +28,11 @@ export type Axes = string;
 const TARGET = 'LPI';
 const OPPOSITE: Record<string, string> = { R: 'L', L: 'R', A: 'P', P: 'A', S: 'I', I: 'S' };
 
-export function reorient<T extends Pick<Volume, 'dims' | 'spacing' | 'origin' | 'data'>>(volume: T, axes: Axes): T {
-  if (axes === TARGET) return volume;
+export function reorient<T extends Pick<Volume, 'dims' | 'spacing' | 'origin' | 'data'>>(volume: T, axes: Axes, target: Axes = TARGET): T {
+  if (axes === target) return volume;
   const { dims, spacing, origin, data } = volume;
   const strides = [1, dims[0], dims[0] * dims[1]];
-  const from = [...TARGET].map((letter) => {
+  const from = [...target].map((letter) => {
     const axis = [...axes].findIndex((a) => a === letter || OPPOSITE[a] === letter);
     return { axis, flip: axes[axis] !== letter };
   });

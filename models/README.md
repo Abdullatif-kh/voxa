@@ -42,6 +42,15 @@ max_slice_mm = 2.5    # the largest distance between slices it can read
 - **Docker**: the two commands are at the top of [`Dockerfile`](Dockerfile).
 - **Modal**, a GPU that stops by itself: the three commands are at the top of [`modal_app.py`](modal_app.py).
 
+## Make the browser files
+
+The brain and chest models also run inside the browser, with no server. This makes their files again in `public/models`:
+
+```
+pip install onnx
+python export_browser.py
+```
+
 ## Test it
 
 ```bash

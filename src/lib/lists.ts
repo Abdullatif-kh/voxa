@@ -1,11 +1,13 @@
 /** Reads used by the list pages. */
 import { all } from './db';
-import type { Task } from './tasks';
+import type { Body, Task } from './tasks';
 
 export interface CaseLine {
   id: string;
   title: string;
   task: Task;
+  body: Body | '';
+  finding: string; // JSON, or empty before the first opinion
   created_at: number;
   doctor: string;
   code: string | null;
@@ -14,7 +16,7 @@ export interface CaseLine {
   signed_at: number | null;
 }
 
-const LINES = `SELECT c.id, c.title, c.task, c.created_at, u.name AS doctor, p.code, p.name AS person, r.signed_at,
+const LINES = `SELECT c.id, c.title, c.task, c.body, c.finding, c.created_at, u.name AS doctor, p.code, p.name AS person, r.signed_at,
     (SELECT o.verdict FROM opinions o JOIN runs n ON n.id = o.run_id WHERE n.case_id = c.id ORDER BY o.updated_at DESC LIMIT 1) AS verdict
   FROM cases c JOIN users u ON u.id = c.doctor_id LEFT JOIN patients p ON p.id = c.patient_id LEFT JOIN reports r ON r.case_id = c.id`;
 

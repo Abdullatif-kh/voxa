@@ -4,6 +4,9 @@ import { newId, randomToken, sha256, decrypt, signFile } from './crypto';
 import { all, logActivity, one, run, sql, batch } from './db';
 import { NOT_FOUND, Problem } from './http';
 import { PLANS } from './plans';
+import { findingOf } from './summary';
+import type { ModelResult } from './contract';
+import { readerOf } from './open-models';
 import type { Body } from './recommend';
 import { RECORDED, TASKS, type Task } from './tasks';
 
@@ -21,6 +24,7 @@ export interface CaseRow {
   task: Task;
   sample: string | null;
   body: Body | '';
+  finding: string;
   slice_mm: number | null;
   marks: string;
   created_at: number;
@@ -35,6 +39,7 @@ export interface RunRow {
   variant: string;
   variant_name: string;
   source: 'live' | 'recorded';
+  address: string | null; // of the model, while the hospital still has it
   status: 'running' | 'done' | 'failed';
   error: string | null;
   created_at: number;
@@ -64,9 +69,9 @@ export async function getCase(user: SessionUser, id: string, access: 'read' | 'w
 
 export const getRuns = (caseId: string) =>
   all<RunRow>(
-    `SELECT r.id, r.case_id, r.model_id, r.model_name, r.variant, r.variant_name, r.source, r.error, r.created_at, r.finished_at,
+    `SELECT r.id, r.case_id, r.model_id, r.model_name, r.variant, r.variant_name, r.source, m.base_url AS address, r.error, r.created_at, r.finished_at,
             CASE WHEN r.status = 'running' AND r.created_at < ? THEN 'failed' ELSE r.status END AS status, o.verdict, o.note
-     FROM runs r LEFT JOIN opinions o ON o.run_id = r.id WHERE r.case_id = ? ORDER BY r.created_at, r.rowid`,
+     FROM runs r LEFT JOIN opinions o ON o.run_id = r.id LEFT JOIN models m ON m.id = r.model_id WHERE r.case_id = ? ORDER BY r.created_at, r.rowid`,
     Date.now() - HALF_HOUR, caseId,
   );
 
@@ -122,12 +127,13 @@ export const recordedRun = (caseId: string, task: Task, variantId: string, at = 
   const recorded = RECORDED[task]!;
   const variant = recorded.variants.find((v) => v.id === variantId) ?? recorded.variants[0]!;
   const id = newId('run');
+  const keep = sql('UPDATE cases SET finding = ? WHERE id = ?', JSON.stringify(variant.finding), caseId);
   const statement = sql(
     `INSERT INTO runs (id, case_id, model_name, variant, variant_name, source, status, result_url, created_at, finished_at)
      VALUES (?, ?, ?, ?, ?, 'recorded', 'done', ?, ?, ?)`,
     id, caseId, recorded.model, variant.id, variant.name[0], `/samples/${TASKS[task].sample}/${variant.id}.json`, at, at,
   );
-  return { id, statement };
+  return { id, statements: [statement, keep] };
 };
 
 interface ModelRow { id: string; name: string; task: Task; base_url: string; key_encrypted: string; variants: string; required: string }
@@ -154,6 +160,8 @@ export async function startLiveRun(user: SessionUser, item: CaseRow, modelId: st
     logActivity(user.hospitalId, user.name, 'run_started', item.title),
   ]);
 
+  if (readerOf(model.base_url)) return id; // the doctor's own browser does the reading
+
   const expires = Date.now() + HALF_HOUR;
   const body = {
     id,
@@ -176,6 +184,16 @@ export async function startLiveRun(user: SessionUser, item: CaseRow, modelId: st
     await run(`UPDATE runs SET status = 'failed', error = 'unreachable', finished_at = ? WHERE id = ? AND status = 'running'`, Date.now(), id);
   }
   return id;
+}
+
+/** Keeps a model's answer, and writes one line about it for the lists. */
+export async function keepAnswer(runId: string, item: Pick<CaseRow, 'id' | 'task' | 'body'>, answer: { status: 'done'; result: ModelResult } | { status: 'failed'; error: string }): Promise<void> {
+  const key = answer.status === 'done' ? `results/${runId}.json` : null;
+  if (answer.status === 'done') await env.FILES.put(key!, JSON.stringify(answer.result));
+  await batch([
+    ...(answer.status === 'done' ? [sql(`UPDATE cases SET finding = ? WHERE id = ? AND EXISTS (SELECT 1 FROM runs WHERE id = ? AND status = 'running')`, JSON.stringify(findingOf(item.task, answer.result, item.body)), item.id, runId)] : []),
+    sql(`UPDATE runs SET status = ?, error = ?, result_url = ?, finished_at = ?, callback_hash = NULL WHERE id = ? AND status = 'running'`, answer.status, answer.status === 'failed' ? answer.error : null, key, Date.now(), runId),
+  ]);
 }
 
 /** Removes the stored files of these cases. Call it before the rows are deleted. */

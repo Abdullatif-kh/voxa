@@ -1,7 +1,7 @@
 /** Turns a model's result into words. The case page, the demo and the report all use the same ones. */
 import type { ModelResult } from './contract';
 import { FINDING_LEVEL, labelOf, nameOf, RECALL_LEVEL, unitOf, valueOf } from './labels';
-import type { Task, Text } from './tasks';
+import { PLACES, type Body, type Task, type Text } from './tasks';
 
 type Say = (en: string | Text, ar?: string) => string;
 
@@ -69,6 +69,39 @@ export function headline(task: Task, result: ModelResult, t: Say): { title: stri
         alert: true,
       }
     : { title: t('Nothing to review', 'لا شيء للمراجعة'), text: t('No disc was graded as abnormal.', 'لا يوجد قرص بتقييم غير طبيعي.'), alert: false };
+}
+
+/** One short line for the lists: what was found, and where. */
+export function findingOf(task: Task, result: ModelResult, body: Body | '' = ''): Text {
+  const say = (n: 0 | 1): string => {
+    const t: Say = (en, ar) => (typeof en === 'string' ? (n ? ar! : en) : en[n]);
+    const head = headline(task, result, t);
+    if (!head.alert) return task === 'mammogram' ? `${head.title}` : t('Nothing was found to review', 'لا شيء للمراجعة');
+    if (task === 'brain_mri') {
+      const width = measure(result, 'diameter');
+      const size = width ? t(`${(width / 10).toFixed(1)} cm`, `${(width / 10).toFixed(1)} سم`) : t(`${measure(result, 'whole')!.toFixed(0)} mL`, `${measure(result, 'whole')!.toFixed(0)} مل`);
+      const place = result.place ? t(`, ${PLACES[result.place][0]} of the brain`, ` في الجهة ${PLACES[result.place][1]} من الدماغ`) : '';
+      return t(`Possible tumour, ${size}${place}`, `ورم محتمل ${size}${place}`);
+    }
+    if (task === 'ct') {
+      const nodules = result.measurements.filter((m) => m.unit === 'mm');
+      const largest = Math.max(...nodules.map((m) => m.value)).toFixed(0);
+      const count = nodules.length;
+      const place = body === 'chest' ? t(' in the lungs', ' في الرئة') : '';
+      return count === 1 ? t(`One nodule${place}, ${largest} mm`, `عقيدة واحدة${place}، ${largest} مم`) : t(`${count} nodules${place}, the largest is ${largest} mm`, `${count === 2 ? 'عقيدتان' : `${count} عقيدات`}${place}، أكبرها ${largest} مم`);
+    }
+    if (task === 'mammogram') return t(`Suspicious, ${((score(result, 'cancer') ?? 0) * 100).toFixed(0)} of 100`, `اشتباه في الثدي، ${((score(result, 'cancer') ?? 0) * 100).toFixed(0)} من 100`);
+    if (task === 'lumbar_mri') {
+      const levels = abnormalLevels(result, t).map((l) => `\u2066${l.level}\u2069`);
+      return t(`Changes in the discs ${levels.join(', ')}`, `تغيّرات في الأقراص ${levels.join('، ')}`);
+    }
+    const found = findings(result);
+    if (!found) return head.title;
+    const names = found.slice(0, 2).map((s) => t(labelOf(s.key, s.label))).join(t(', ', '، '));
+    const rest = found.length - 2;
+    return rest > 0 ? t(`${names}, and ${rest} more`, `${names}، ${rest === 1 ? 'وعلامة أخرى' : rest === 2 ? 'وعلامتان أخريان' : `و${rest} علامات أخرى`}`) : names;
+  };
+  return [say(0), say(1)];
 }
 
 /** The findings that reached the model's own cut-off, or undefined when its authors published none. */

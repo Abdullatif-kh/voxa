@@ -1,7 +1,7 @@
 /** The Voxa Model API, version 1. The Python side of it is models/voxa_models/contract.py. */
 import { z } from 'zod';
 import { BODY_IDS } from './recommend';
-import { TASK_IDS } from './tasks';
+import { PLACE_IDS, TASK_IDS } from './tasks';
 
 const task = z.enum(TASK_IDS);
 const short = z.string().min(1).max(80);
@@ -35,6 +35,7 @@ export const Result = z.object({
     .max(200)
     .default([]),
   mask: Mask.nullish(),
+  place: z.enum(PLACE_IDS).nullish(), // where in the brain the marked area is
 });
 
 export const Callback = z.discriminatedUnion('status', [

@@ -56,6 +56,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   headers.set('Referrer-Policy', 'same-origin');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Permissions-Policy', `camera=(), microphone=(${inApp ? 'self' : ''}), geolocation=()`); // the microphone is only for writing notes and reports by voice
+  // Both let a model in the browser use several processor cores.
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   if (!import.meta.env.DEV) headers.set('Content-Security-Policy', CSP);
   if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
   if (inApp || isApi || ownerSide) headers.set('Cache-Control', headers.get('Cache-Control') ?? 'no-store');
