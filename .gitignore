@@ -7,6 +7,7 @@ dist/
 .cloudflare/
 .output/
 .env*
+!.env.deploy.example
 .dev.vars
 __pycache__/
 .pytest_cache/

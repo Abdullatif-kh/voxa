@@ -1,4 +1,9 @@
+import { existsSync } from 'node:fs';
 import { bindings, defineConfig } from 'cf/config';
+
+// Your own addresses. They are read from .env.deploy, which is never committed. See .env.deploy.example.
+if (existsSync('.env.deploy')) process.loadEnvFile('.env.deploy');
+const { VOXA_DOMAIN = '', VOXA_OWNER_DOMAIN = '', VOXA_OWNER_EMAIL = '', VOXA_GOOGLE_CLIENT_ID = '', VOXA_EMAIL_FROM = '', VOXA_EMAIL_SERVICE = '' } = process.env;
 
 // Only for work on your own computer. On Cloudflare the database is found by its name.
 const LOCAL_DATABASE = '5d0c1a2e-7b34-4c56-8d90-1a2b3c4d5e6f';
@@ -10,13 +15,20 @@ export default defineConfig({
       name: 'voxa',
       compatibilityDate: '2026-12-01',
       observability: { enabled: true },
+      ...(!local && VOXA_DOMAIN ? { domains: [VOXA_DOMAIN, VOXA_OWNER_DOMAIN].filter(Boolean) } : {}),
       env: {
         // Both are created for you on the first deploy.
         DB: bindings.d1(local ? { name: 'voxa', id: LOCAL_DATABASE } : { name: 'voxa' }),
         FILES: bindings.r2({ name: 'voxa-files' }),
         EMAIL: bindings.sendEmail(),
-        // The address that sends codes, such as hello@your-domain.com. Leave it empty until Cloudflare Email Service is set up.
-        EMAIL_FROM: bindings.text(''),
+        // The address that sends codes. Empty until an email service is set up.
+        EMAIL_FROM: bindings.text(local ? '' : VOXA_EMAIL_FROM),
+        ...(!local && VOXA_EMAIL_SERVICE === 'resend' ? { RESEND_KEY: bindings.secret() } : {}),
+        // The site owner's page: its domain, and the Google account that may open it.
+        OWNER_DOMAIN: bindings.text(local ? 'admin.localhost' : VOXA_OWNER_DOMAIN),
+        OWNER_EMAIL: bindings.text(local ? '' : VOXA_OWNER_EMAIL),
+        GOOGLE_CLIENT_ID: bindings.text(local ? '' : VOXA_GOOGLE_CLIENT_ID),
+        ...(!local && VOXA_GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_SECRET: bindings.secret() } : {}),
         // 32 random bytes in base64. It protects model keys and scan links.
         ENCRYPTION_KEY: bindings.secret(),
         // Shows email codes on screen, because no email is sent from your own computer. Always off on Cloudflare.

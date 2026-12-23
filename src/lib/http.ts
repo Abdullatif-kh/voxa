@@ -12,7 +12,7 @@ export class Problem extends Error {
 
 export const NOT_FOUND: Text = ['We could not find that.', 'لم نجد ما تبحث عنه.'];
 
-type Access = 'public' | 'signed-in' | 'doctor' | 'admin';
+type Access = 'public' | 'signed-in' | 'doctor' | 'admin' | 'owner';
 
 interface Options<Body extends z.ZodType> {
   access: Access;
@@ -24,13 +24,15 @@ type Handler<Body, User> = (args: { body: Body; user: User; context: APIContext 
 /** Checks who is asking and what they sent, then runs the handler. Every API route goes through here. */
 export function route<Body extends z.ZodType, A extends Access>(
   options: Options<Body> & { access: A },
-  handler: Handler<z.infer<Body>, A extends 'public' ? SessionUser | null : SessionUser>,
+  handler: Handler<z.infer<Body>, A extends 'public' | 'owner' ? SessionUser | null : SessionUser>,
 ): APIRoute {
   return async (context) => {
     const say = (text: Text) => (context.locals.lang === 'ar' ? text[1] : text[0]);
     try {
       const { user } = context.locals;
-      if (options.access !== 'public') {
+      if (options.access === 'owner') {
+        if (!context.locals.owner) throw new Problem(401, ['Please sign in again.', 'سجّل الدخول مرة أخرى.'], 'signed_out');
+      } else if (options.access !== 'public') {
         if (!user) throw new Problem(401, ['Please sign in again.', 'سجّل الدخول مرة أخرى.'], 'signed_out');
         if (options.access !== 'signed-in' && user.status !== 'active')
           throw new Problem(403, ['Please confirm your email first.', 'أكّد بريدك الإلكتروني أولًا.'], 'unverified');

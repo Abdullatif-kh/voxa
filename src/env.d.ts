@@ -3,6 +3,7 @@ declare namespace App {
     lang: 'en' | 'ar';
     path: string; // the address without the language prefix
     user: import('./lib/auth').SessionUser | null;
+    owner: string | null; // the site owner's email, only on the owner's domain
   }
 }
 
@@ -13,6 +14,11 @@ declare module 'cloudflare:workers' {
     FILES: import('@cloudflare/workers-types').R2Bucket;
     EMAIL: import('@cloudflare/workers-types').SendEmail;
     EMAIL_FROM: string;
+    RESEND_KEY?: string;
+    OWNER_DOMAIN?: string;
+    OWNER_EMAIL?: string;
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
     ENCRYPTION_KEY: string;
     SHOW_CODES?: string; // local work only, see cloudflare.config.ts
     ALLOW_LOCAL_MODELS?: string; // local work only, see cloudflare.config.ts
