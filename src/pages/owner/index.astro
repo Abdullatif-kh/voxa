@@ -2,6 +2,7 @@
 import Icon from '~/components/Icon.astro';
 import Logo from '~/components/Logo.astro';
 import Base from '~/layouts/Base.astro';
+import { unseal } from '~/lib/contact';
 import { all, one } from '~/lib/db';
 import { formatDate, formatNumber, translator } from '~/lib/i18n';
 import { canSkipGoogle, hasGoogle } from '~/lib/owner';
@@ -15,13 +16,13 @@ const totals = owner ? await one<{ hospitals: number; doctors: number; scans: nu
           (SELECT COUNT(*) FROM users u JOIN hospitals h ON h.id = u.hospital_id WHERE h.is_demo = 0 AND u.status = 'active') AS doctors,
           (SELECT COUNT(*) FROM cases c JOIN hospitals h ON h.id = c.hospital_id WHERE h.is_demo = 0 AND c.created_at >= ?1) AS scans,
           (SELECT COUNT(*) FROM reports r JOIN cases c ON c.id = r.case_id JOIN hospitals h ON h.id = c.hospital_id WHERE h.is_demo = 0 AND r.signed_at >= ?1) AS reports`, month) : null;
-const hospitals = owner ? await all<{ id: string; name: string; kind: string; plan: PlanId; paused_at: number | null; created_at: number; doctors: number; scans: number; seen: number | null; email: string | null }>(
+const hospitals = owner ? await Promise.all((await all<{ id: string; name: string; kind: string; plan: PlanId; paused_at: number | null; created_at: number; doctors: number; scans: number; seen: number | null; email: string | null }>(
   `SELECT h.id, h.name, h.kind, h.plan, h.paused_at, h.created_at,
           (SELECT COUNT(*) FROM users WHERE hospital_id = h.id AND status = 'active') AS doctors,
           (SELECT COUNT(*) FROM cases WHERE hospital_id = h.id AND created_at >= ?) AS scans,
           (SELECT MAX(last_seen_at) FROM users WHERE hospital_id = h.id) AS seen,
-          (SELECT email FROM users WHERE hospital_id = h.id AND role = 'admin' ORDER BY created_at LIMIT 1) AS email
-   FROM hospitals h WHERE h.is_demo = 0 ORDER BY h.created_at DESC LIMIT 300`, month) : [];
+          (SELECT email_sealed FROM users WHERE hospital_id = h.id AND role = 'admin' ORDER BY created_at LIMIT 1) AS email
+   FROM hospitals h WHERE h.is_demo = 0 ORDER BY h.created_at DESC LIMIT 300`, month)).map(async (h) => ({ ...h, email: await unseal(h.email) }))) : [];
 const plans: [PlanId, string][] = [['solo', t('Solo', 'فردي')], ['clinic', t('Clinic', 'عيادة')], ['hospital', t('Hospital', 'مستشفى')]];
 const google = hasGoogle();
 const local = canSkipGoogle(Astro.url.hostname);

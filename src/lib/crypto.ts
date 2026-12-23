@@ -70,9 +70,11 @@ export async function decrypt(text: string): Promise<string> {
   return new TextDecoder().decode(plain);
 }
 
-/** A signature that lets the model server download one file until a set time, without an account. */
-export async function signFile(fileId: string, until: number): Promise<string> {
+/** Always the same for the same text, and useless without ENCRYPTION_KEY. */
+export async function keyedHash(text: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', fromBase64(env.ENCRYPTION_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mark = await crypto.subtle.sign('HMAC', key, encoder.encode(`file:${fileId}:${until}`));
-  return toBase64(new Uint8Array(mark)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return toBase64(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(text)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
+
+/** A signature that lets the model server download one file until a set time, without an account. */
+export const signFile = (fileId: string, until: number) => keyedHash(`file:${fileId}:${until}`);

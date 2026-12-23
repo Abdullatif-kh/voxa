@@ -1,14 +1,16 @@
 ---
 import Auth from '~/layouts/Auth.astro';
+import { contactOf } from '~/lib/contact';
 import { localPath, translator } from '~/lib/i18n';
 const { lang, user } = Astro.locals;
 const t = translator(lang);
 if (!user) return Astro.redirect(localPath(lang, '/signin'));
 if (user.status !== 'pending') return Astro.redirect(localPath(lang, '/app'));
+const { email } = await contactOf(user.id);
 ---
 <Auth title={t('Confirm your email', 'أكّد بريدك')}>
   <h1 class="text-4xl">{t('Check your email', 'راجع بريدك')}</h1>
-  <p id="sent" class="mt-4 text-muted">{t('We sent a 6-digit code to', 'أرسلنا رمزًا من 6 أرقام إلى')} <bdi class="font-medium text-ink">{user.email}</bdi></p>
+  <p id="sent" class="mt-4 text-muted">{t('We sent a 6-digit code to', 'أرسلنا رمزًا من 6 أرقام إلى')} <bdi class="font-medium text-ink">{email}</bdi></p>
   <p id="shown" class="mt-4 rounded-lg bg-film px-4 py-3" hidden></p>
   <form data-go data-send="/api/auth/verify" class="mt-7 grid gap-5">
     <input class="input min-h-18 text-center text-3xl font-medium tracking-[0.4em]" dir="ltr" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required aria-label={t('Code', 'الرمز')} autofocus />

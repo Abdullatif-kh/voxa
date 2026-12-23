@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { startSession } from '~/lib/auth';
 import { sendCode } from '~/lib/codes';
+import { emailHash, seal } from '~/lib/contact';
 import { hashPassword, newId } from '~/lib/crypto';
 import { allow, batch, logActivity, one, sql } from '~/lib/db';
 import * as fields from '~/lib/fields';
@@ -22,7 +23,7 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   if (!(await allow(`signup:${context.clientAddress}`, 10, 3_600_000)))
     throw new Problem(429, ['Too many new accounts. Try again in an hour.', 'محاولات كثيرة. حاول بعد ساعة.']);
 
-  const existing = await one<{ id: string }>('SELECT id FROM users WHERE email = ?', body.email);
+  const existing = await one<{ id: string }>('SELECT id FROM users WHERE email = ?', await emailHash(body.email));
   if (existing) throw new Problem(409, ['This email already has an account. Sign in instead.', 'هذا البريد مسجّل. سجّل الدخول بدلًا من ذلك.'], 'email_taken');
 
   const now = Date.now();
@@ -31,8 +32,8 @@ export const POST = route({ access: 'public', body }, async ({ body, context }) 
   const plan = body.kind === 'individual' ? 'solo' : 'clinic';
   await batch([
     sql('INSERT INTO hospitals (id, name, kind, plan, created_at) VALUES (?, ?, ?, ?, ?)', hospitalId, body.kind === 'hospital' ? body.hospital : body.name, body.kind, plan, now),
-    sql(`INSERT INTO users (id, hospital_id, name, email, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'admin', 'pending', ?)`,
-      user.id, hospitalId, body.name, body.email, body.phone, await hashPassword(body.password), now),
+    sql(`INSERT INTO users (id, hospital_id, name, email, email_sealed, phone, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'admin', 'pending', ?)`,
+      user.id, hospitalId, body.name, await emailHash(body.email), await seal(body.email), await seal(body.phone), await hashPassword(body.password), now),
     logActivity(hospitalId, body.name, 'signed_up'),
   ]);
   await startSession(context.cookies, user.id, context.url.protocol === 'https:');

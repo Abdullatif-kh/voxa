@@ -2,18 +2,20 @@
 import Field from '~/components/Field.astro';
 import Icon from '~/components/Icon.astro';
 import App from '~/layouts/App.astro';
+import { contactOf } from '~/lib/contact';
 import { localPath, translator } from '~/lib/i18n';
 const { lang, path } = Astro.locals;
 const user = Astro.locals.user!;
 const t = translator(lang);
+const { email, phone } = await contactOf(user.id);
 ---
 <App title={t('Account', 'الحساب')} active="account">
   <h1 class="text-3xl sm:text-4xl">{t('Account', 'الحساب')}</h1>
   <div class="mt-6 grid max-w-xl gap-4">
     <form id="me" data-send="/api/account" data-method="PATCH" class="card grid gap-5">
       <Field label={t('Name', 'الاسم')} name="name" value={user.name} minlength="2" autocomplete="name" />
-      <Field label={t('Phone', 'رقم الجوال')} name="phone" type="tel" value={user.phone} required={false} autocomplete="tel" />
-      {!user.isDemo && <p class="text-sm text-muted">{t('You sign in with', 'تسجّل الدخول بالبريد')} <bdi>{user.email}</bdi></p>}
+      <Field label={t('Phone', 'رقم الجوال')} name="phone" type="tel" value={phone} required={false} autocomplete="tel" />
+      {!user.isDemo && <p class="text-sm text-muted">{t('You sign in with', 'تسجّل الدخول بالبريد')} <bdi>{email}</bdi></p>}
       <p class="error" role="alert" hidden></p>
       <button class="btn btn-main justify-self-start">{t('Save', 'حفظ')}</button>
     </form>
@@ -29,6 +31,7 @@ const t = translator(lang);
       </details>
     )}
     <div class="flex flex-wrap gap-3">
+      <a href={localPath(lang, '/')} class="btn btn-quiet"><Icon name="next" class="rotate-180" size={20} />{t('Voxa’s home page', 'صفحة فوكسا الرئيسية')}</a>
       <a href={lang === 'ar' ? path : localPath('ar', path)} class="btn btn-quiet"><Icon name="globe" />{lang === 'ar' ? 'English' : 'العربية'}</a>
       <button type="button" id="out" class="btn btn-quiet"><Icon name="exit" />{t('Sign out', 'خروج')}</button>
     </div>

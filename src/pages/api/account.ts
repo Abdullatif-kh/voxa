@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { endAllSessions, startSession } from '~/lib/auth';
+import { seal } from '~/lib/contact';
 import { checkPassword, hashPassword } from '~/lib/crypto';
 import { allow, batch, one, run, sql } from '~/lib/db';
 import { notInDemo } from '~/lib/demo';
@@ -7,7 +8,7 @@ import * as fields from '~/lib/fields';
 import { Problem, route } from '~/lib/http';
 
 export const PATCH = route({ access: 'doctor', body: z.object({ name: fields.name, phone: fields.phone.or(z.literal('')) }) }, async ({ body, user }) => {
-  await run('UPDATE users SET name = ?, phone = ? WHERE id = ?', body.name, body.phone, user.id);
+  await run('UPDATE users SET name = ?, phone = ? WHERE id = ?', body.name, await seal(body.phone), user.id);
 });
 
 /** A new password signs out every other device. */

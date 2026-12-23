@@ -9,8 +9,6 @@ const LIFETIME = 1000 * 60 * 60 * 24 * 14;
 export interface SessionUser {
   id: string;
   name: string;
-  email: string;
-  phone: string;
   role: 'admin' | 'doctor';
   status: 'pending' | 'active' | 'suspended';
   hospitalId: string;
@@ -42,7 +40,7 @@ export async function readSession(cookies: AstroCookies): Promise<SessionUser | 
   if (!token) return null;
   const now = Date.now();
   const row = await one<Omit<SessionUser, 'isDemo'> & { isDemo: number }>(
-    `SELECT u.id, u.name, u.email, u.phone, u.role, u.status, h.id AS hospitalId, h.name AS hospitalName,
+    `SELECT u.id, u.name, u.role, u.status, h.id AS hospitalId, h.name AS hospitalName,
             h.kind AS hospitalKind, h.plan, h.files_by AS filesBy, h.is_demo AS isDemo
      FROM sessions s JOIN users u ON u.id = s.user_id JOIN hospitals h ON h.id = u.hospital_id
      WHERE s.token_hash = ? AND s.expires_at > ? AND u.status != 'suspended' AND h.paused_at IS NULL AND (h.expires_at IS NULL OR h.expires_at > ?)`,
